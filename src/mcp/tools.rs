@@ -273,7 +273,14 @@ fn validate_mcp_url(url: &str) -> Result<(), String> {
     if !matches!(parsed.scheme(), "http" | "https") || parsed.host().is_none() {
         return Err("Invalid arguments: url must be an absolute HTTP(S) URL".to_string());
     }
-    if !parsed.username().is_empty() || parsed.password().is_some() {
+    let authority = url
+        .strip_prefix("http://")
+        .or_else(|| url.strip_prefix("https://"))
+        .unwrap_or_default()
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or_default();
+    if authority.contains('@') || !parsed.username().is_empty() || parsed.password().is_some() {
         return Err(
             "Invalid arguments: url must not include embedded credentials; use an absolute HTTP(S) URL without user info"
                 .to_string(),
@@ -7053,6 +7060,10 @@ mod tests {
         }
         assert_eq!(
             validate_mcp_url("https://user:secret@example.com/page"),
+            Err("Invalid arguments: url must not include embedded credentials; use an absolute HTTP(S) URL without user info".to_string())
+        );
+        assert_eq!(
+            validate_mcp_url("https://@example.com/page"),
             Err("Invalid arguments: url must not include embedded credentials; use an absolute HTTP(S) URL without user info".to_string())
         );
         assert!(validate_mcp_url(" https://example.com/page ").is_ok());
