@@ -189,11 +189,19 @@ fn build_router(state: AppState) -> Router {
 
 fn validate_origin(origin: &str) -> Result<HeaderValue, Box<dyn std::error::Error>> {
     let parsed = url::Url::parse(origin)?;
+    let authority = origin
+        .strip_prefix("http://")
+        .or_else(|| origin.strip_prefix("https://"))
+        .unwrap_or_default()
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or_default();
     if !matches!(parsed.scheme(), "http" | "https")
         || parsed.host_str().is_none()
         || parsed.path() != "/"
         || parsed.query().is_some()
         || parsed.fragment().is_some()
+        || authority.contains('@')
         || !parsed.username().is_empty()
         || parsed.password().is_some()
     {
@@ -730,6 +738,12 @@ mod tests {
     use axum::body::{to_bytes, Body};
     use axum::http::{Method, Request};
     use tower::ServiceExt;
+
+    #[test]
+    fn origin_validation_rejects_empty_userinfo() {
+        assert!(validate_origin("https://@example.com/").is_err());
+        assert!(validate_origin("https://example.com/").is_ok());
+    }
 
     const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 
