@@ -208,7 +208,11 @@ fn validate_origin(origin: &str) -> Result<HeaderValue, Box<dyn std::error::Erro
     {
         return Err("allowed MCP Origin must be an exact http(s) origin".into());
     }
-    Ok(HeaderValue::from_str(origin.trim_end_matches('/'))?)
+    // Origin headers use URL origin serialization: schemes and hosts are
+    // case-insensitive, and default ports are omitted. Canonicalizing here
+    // lets configuration written as `HTTPS://Example.com:443/` match the
+    // browser's `https://example.com` header without broadening the origin.
+    Ok(HeaderValue::from_str(&parsed.origin().ascii_serialization())?)
 }
 
 async fn authorize_request(
@@ -757,6 +761,21 @@ mod tests {
     fn origin_validation_accepts_missing_trailing_slash() {
         let header = validate_origin("https://example.com").unwrap();
         assert_eq!(header, "https://example.com");
+    }
+
+    #[test]
+    fn origin_validation_canonicalizes_scheme_host_and_default_port() {
+        let header = validate_origin(" HTTPS://Example.COM:443/ ").unwrap();
+        assert_eq!(header, "https://example.com");
+
+        let header = validate_origin("HTTP://Example.COM:80").unwrap();
+        assert_eq!(header, "http://example.com");
+    }
+
+    #[test]
+    fn origin_validation_preserves_non_default_port() {
+        let header = validate_origin("https://Example.COM:8443/").unwrap();
+        assert_eq!(header, "https://example.com:8443");
     }
 
     const TOKEN: &str = "0123456789abcdef0123456789abcdef";
