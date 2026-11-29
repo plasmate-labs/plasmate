@@ -190,8 +190,8 @@ fn build_router(state: AppState) -> Router {
 fn validate_origin(origin: &str) -> Result<HeaderValue, Box<dyn std::error::Error>> {
     let parsed = url::Url::parse(origin)?;
     let authority = origin
-        .strip_prefix("http://")
-        .or_else(|| origin.strip_prefix("https://"))
+        .split_once("://")
+        .map(|(_, remainder)| remainder)
         .unwrap_or_default()
         .split(['/', '?', '#'])
         .next()
@@ -742,6 +742,7 @@ mod tests {
     #[test]
     fn origin_validation_rejects_empty_userinfo() {
         assert!(validate_origin("https://@example.com/").is_err());
+        assert!(validate_origin("HTTPS://@example.com/").is_err());
         assert!(validate_origin("https://example.com/").is_ok());
     }
 
