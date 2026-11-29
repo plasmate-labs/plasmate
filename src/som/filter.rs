@@ -8423,9 +8423,9 @@ mod tests {
     #[test]
     fn test_current_selector_matches_meaningful_aria_current_values() {
         let mut som = make_test_som();
-        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-current": "page"}));
-        som.regions[0].elements[1].attrs = Some(serde_json::json!({"aria-current": " NONE "}));
-        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"current": " step "}}));
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria": {"current": " step "}}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-current": "page"}));
+        som.regions[1].elements[1].attrs = Some(serde_json::json!({"aria-current": " NONE "}));
 
         for selector in [
             "current",
@@ -8443,16 +8443,16 @@ mod tests {
                 .flat_map(|region| region.elements.iter())
                 .map(|element| element.id.as_str())
                 .collect();
-            assert_eq!(ids, vec!["save", "e-content"], "selector: {selector}");
+            assert_eq!(ids, vec!["e1", "e2"], "selector: {selector}");
         }
     }
 
     #[test]
     fn test_selected_selector_matches_meaningful_aria_selected_values() {
         let mut som = make_test_som();
-        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-selected": "true"}));
-        som.regions[0].elements[1].attrs = Some(serde_json::json!({"aria-selected": " none "}));
-        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"selected": true}}));
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria": {"selected": true}}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-selected": "true"}));
+        som.regions[1].elements[1].attrs = Some(serde_json::json!({"aria-selected": " none "}));
 
         for selector in [
             "selected",
@@ -8470,7 +8470,7 @@ mod tests {
                 .flat_map(|region| region.elements.iter())
                 .map(|element| element.id.as_str())
                 .collect();
-            assert_eq!(ids, vec!["save", "e-content"], "selector: {selector}");
+            assert_eq!(ids, vec!["e1", "e2"], "selector: {selector}");
         }
     }
 
