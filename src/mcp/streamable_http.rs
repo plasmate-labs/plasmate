@@ -199,7 +199,7 @@ fn validate_origin(origin: &str) -> Result<HeaderValue, Box<dyn std::error::Erro
         .unwrap_or_default();
     if !matches!(parsed.scheme(), "http" | "https")
         || parsed.host_str().is_none()
-        || parsed.path() != "/"
+        || !matches!(parsed.path(), "" | "/")
         || parsed.query().is_some()
         || parsed.fragment().is_some()
         || authority.contains('@')
@@ -750,6 +750,12 @@ mod tests {
     #[test]
     fn origin_validation_trims_configuration_whitespace() {
         let header = validate_origin("  https://example.com/  ").unwrap();
+        assert_eq!(header, "https://example.com");
+    }
+
+    #[test]
+    fn origin_validation_accepts_missing_trailing_slash() {
+        let header = validate_origin("https://example.com").unwrap();
         assert_eq!(header, "https://example.com");
     }
 
