@@ -225,6 +225,8 @@ through `selector="h6"` (or `heading1` through `heading6`) to isolate a
 heading level.
 Use `selector="current"` (or `current item`) to isolate elements with a
 meaningful `aria-current` value such as `page` or `step`.
+Use `selector="busy"` or `selector="not-busy"` to isolate elements by their
+effective `aria-busy` state, including nested ARIA metadata.
 Use `selector="required"` or `selector="optional"` to isolate form controls
 by effective required state, including `aria-required="true"`.
 Use `selector="readonly"` (also `read-only`, `read_only`, `read only`, or
