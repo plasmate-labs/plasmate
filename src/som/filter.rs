@@ -730,7 +730,11 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     let pressed_selector = selector
         .to_ascii_lowercase()
         .replace(" = ", "=")
-        .replace(" : ", ":");
+        .replace(" : ", ":")
+        .replace("= ", "=")
+        .replace(" =", "=")
+        .replace(": ", ":")
+        .replace(" :", ":");
     if matches!(
         pressed_selector.as_str(),
         "pressed"
@@ -4445,8 +4449,12 @@ mod tests {
             ("pressed", "e-pressed"),
             ("pressed=true", "e-pressed"),
             ("pressed = true", "e-pressed"),
+            ("pressed= true", "e-pressed"),
+            ("pressed =true", "e-pressed"),
             ("pressed:false", "e-unpressed"),
             ("pressed : false", "e-unpressed"),
+            ("pressed: false", "e-unpressed"),
+            ("pressed :false", "e-unpressed"),
             ("unpressed", "e-unpressed"),
         ] {
             let filtered = apply_selector(&som, selector);
