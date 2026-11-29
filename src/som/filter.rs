@@ -10,7 +10,7 @@ use super::types::{Element, ElementRole, RegionRole, ShadowRoot, Som};
 pub const MAX_SELECTOR_BYTES: usize = 256;
 
 const UNKNOWN_SELECTOR_GUIDANCE: &str =
-    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, current for the aria-current item, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
+    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, current or selected for the aria-current/aria-selected item, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
 
 /// Filter a SOM to a specific region or element by semantic selector.
 ///
@@ -157,8 +157,9 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   `toggle`, `submit`, `reset`), or `action:<verb>` forms (including
 ///   `action : <verb>` and `action = <verb>`). The text and
 ///   select aliases mirror the corresponding MCP interaction tool names.
-/// - State surfaces: `current` / `current item` / `aria-current` match elements
-///   with a meaningful `aria-current` value (anything other than `false` or
+/// - State surfaces: `current` / `current item` / `aria-current` and
+///   `selected` / `selected item` / `aria-selected` match elements with a
+///   meaningful corresponding ARIA value (anything other than `false` or
 ///   `none`).
 /// - Label/text search: `label:<text>` / `label=<text>` (also `text:<text>` /
 ///   `text=<text>`, `name:<text>` /
@@ -641,6 +642,43 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                         .get("aria")
                         .and_then(serde_json::Value::as_object)
                         .and_then(|aria| aria.get("current"))
+                        .is_some_and(is_meaningful)
+            })
+        });
+    }
+
+    // Match selected tabs, options, rows, and other widgets without requiring
+    // callers to know which ARIA widget role owns the selection state.
+    if matches!(
+        selector.to_ascii_lowercase().as_str(),
+        "selected"
+            | "selected item"
+            | "selected-item"
+            | "selected_item"
+            | "aria-selected"
+            | "aria_selected"
+            | "aria selected"
+    ) {
+        return filter_som_elements(som, selector, |element| {
+            let is_meaningful = |value: &serde_json::Value| match value {
+                serde_json::Value::Bool(value) => *value,
+                serde_json::Value::String(value) => {
+                    let value = value.trim();
+                    !value.is_empty()
+                        && !value.eq_ignore_ascii_case("false")
+                        && !value.eq_ignore_ascii_case("none")
+                }
+                _ => false,
+            };
+            element.attrs.as_ref().is_some_and(|attrs| {
+                attrs
+                    .get("aria-selected")
+                    .or_else(|| attrs.get("aria_selected"))
+                    .is_some_and(is_meaningful)
+                    || attrs
+                        .get("aria")
+                        .and_then(serde_json::Value::as_object)
+                        .and_then(|aria| aria.get("selected"))
                         .is_some_and(is_meaningful)
             })
         });
@@ -8397,6 +8435,33 @@ mod tests {
             "aria-current",
             "aria_current",
             "aria current",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, vec!["save", "e-content"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selected_selector_matches_meaningful_aria_selected_values() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-selected": "true"}));
+        som.regions[0].elements[1].attrs = Some(serde_json::json!({"aria-selected": " none "}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"selected": true}}));
+
+        for selector in [
+            "selected",
+            "selected item",
+            "selected-item",
+            "selected_item",
+            "aria-selected",
+            "aria_selected",
+            "aria selected",
         ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
