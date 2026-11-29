@@ -10,7 +10,7 @@ use super::types::{Element, ElementRole, RegionRole, ShadowRoot, Som};
 pub const MAX_SELECTOR_BYTES: usize = 256;
 
 const UNKNOWN_SELECTOR_GUIDANCE: &str =
-    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, current or selected for the aria-current/aria-selected item, busy, indeterminate/mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
+    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, current or selected for the aria-current/aria-selected item, pressed/unpressed, busy, indeterminate/mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
 
 /// Filter a SOM to a specific region or element by semantic selector.
 ///
@@ -162,6 +162,8 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   meaningful corresponding ARIA value (anything other than `false` or
 ///   `none`). `expanded`/`open` and `collapsed`/`closed` (and `aria-expanded`) match the
 ///   corresponding boolean state, including nested `aria` metadata.
+///   `pressed`/`unpressed` (and `aria-pressed`) match toggle controls with the
+///   corresponding boolean state; `mixed` remains excluded from both.
 ///   `indeterminate`/`mixed` (and `aria-checked`) match controls with the ARIA
 ///   `mixed` state, including nested `aria` metadata.
 /// - Label/text search: `label:<text>` / `label=<text>` (also `text:<text>` /
@@ -716,6 +718,48 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                         .and_then(serde_json::Value::as_object)
                         .and_then(|aria| aria.get("selected"))
                         .is_some_and(is_meaningful)
+            })
+        });
+    }
+
+    // Match toggle-button state without requiring callers to know whether the
+    // compiler flattened aria-pressed or retained it under nested aria data.
+    if matches!(
+        selector.to_ascii_lowercase().as_str(),
+        "pressed"
+            | "pressed item"
+            | "pressed-item"
+            | "pressed_item"
+            | "unpressed"
+            | "unpressed item"
+            | "unpressed-item"
+            | "unpressed_item"
+            | "aria-pressed"
+            | "aria_pressed"
+            | "aria pressed"
+    ) {
+        let wants_pressed = selector.to_ascii_lowercase().starts_with("pressed")
+            || selector.eq_ignore_ascii_case("aria-pressed")
+            || selector.eq_ignore_ascii_case("aria_pressed")
+            || selector.eq_ignore_ascii_case("aria pressed");
+        return filter_som_elements(som, selector, |element| {
+            let matches_state = |value: &serde_json::Value| match value {
+                serde_json::Value::Bool(value) => *value == wants_pressed,
+                serde_json::Value::String(value) => value
+                    .trim()
+                    .eq_ignore_ascii_case(if wants_pressed { "true" } else { "false" }),
+                _ => false,
+            };
+            element.attrs.as_ref().is_some_and(|attrs| {
+                attrs
+                    .get("aria-pressed")
+                    .or_else(|| attrs.get("aria_pressed"))
+                    .is_some_and(matches_state)
+                    || attrs
+                        .get("aria")
+                        .and_then(serde_json::Value::as_object)
+                        .and_then(|aria| aria.get("pressed"))
+                        .is_some_and(matches_state)
             })
         });
     }
@@ -4313,6 +4357,36 @@ mod tests {
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements[0].id, "e-aria-state-presence-hook");
+        }
+    }
+
+    #[test]
+    fn test_selector_matches_pressed_and_unpressed_state() {
+        let mut som = make_test_som();
+        for (id, attrs) in [
+            ("e-pressed", serde_json::json!({"aria-pressed": "true"})),
+            ("e-unpressed", serde_json::json!({"aria": {"pressed": false}})),
+            ("e-mixed", serde_json::json!({"aria-pressed": "mixed"})),
+        ] {
+            som.regions[1].elements.push(Element {
+                id: id.to_string(),
+                role: ElementRole::Button,
+                html_id: None,
+                text: None,
+                label: None,
+                actions: None,
+                attrs: Some(attrs),
+                children: None,
+                hints: None,
+                shadow: None,
+            });
+        }
+
+        for (selector, expected) in [("pressed", "e-pressed"), ("unpressed", "e-unpressed")] {
+            let filtered = apply_selector(&som, selector);
+            assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements[0].id, expected);
         }
     }
 
