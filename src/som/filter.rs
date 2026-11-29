@@ -10,7 +10,7 @@ use super::types::{Element, ElementRole, RegionRole, ShadowRoot, Som};
 pub const MAX_SELECTOR_BYTES: usize = 256;
 
 const UNKNOWN_SELECTOR_GUIDANCE: &str =
-    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, current or selected for the aria-current/aria-selected item, pressed/unpressed, busy, indeterminate/mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
+    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, current or selected for the aria-current/aria-selected item, pressed/unpressed, busy/loading or not-busy/loaded, indeterminate/mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
 
 /// Filter a SOM to a specific region or element by semantic selector.
 ///
@@ -811,18 +811,51 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match controls and regions that are currently busy/loading without
     // requiring callers to know whether the compiler flattened ARIA metadata.
+    let busy_selector = selector.to_ascii_lowercase();
     if matches!(
-        selector.to_ascii_lowercase().as_str(),
-        "busy" | "busy item" | "busy-item" | "busy_item" | "aria-busy" | "aria_busy" | "aria busy"
+        busy_selector.as_str(),
+        "busy"
+            | "busy item"
+            | "busy-item"
+            | "busy_item"
+            | "loading"
+            | "not busy"
+            | "not-busy"
+            | "not_busy"
+            | "loaded"
+            | "aria-busy"
+            | "aria_busy"
+            | "aria busy"
+            | "busy=false"
+            | "busy:false"
+            | "aria-busy=false"
+            | "aria-busy:false"
+            | "aria_busy=false"
+            | "aria_busy:false"
+            | "aria busy=false"
+            | "aria busy:false"
     ) {
+        let wants_busy = !matches!(
+            busy_selector.as_str(),
+            "not busy"
+                | "not-busy"
+                | "not_busy"
+                | "loaded"
+                | "busy=false"
+                | "busy:false"
+                | "aria-busy=false"
+                | "aria-busy:false"
+                | "aria_busy=false"
+                | "aria_busy:false"
+                | "aria busy=false"
+                | "aria busy:false"
+        );
         return filter_som_elements(som, selector, |element| {
-            let is_meaningful = |value: &serde_json::Value| match value {
-                serde_json::Value::Bool(value) => *value,
+            let matches_state = |value: &serde_json::Value| match value {
+                serde_json::Value::Bool(value) => *value == wants_busy,
                 serde_json::Value::String(value) => {
                     let value = value.trim();
-                    !value.is_empty()
-                        && !value.eq_ignore_ascii_case("false")
-                        && !value.eq_ignore_ascii_case("none")
+                    value.eq_ignore_ascii_case(if wants_busy { "true" } else { "false" })
                 }
                 _ => false,
             };
@@ -830,12 +863,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 attrs
                     .get("aria-busy")
                     .or_else(|| attrs.get("aria_busy"))
-                    .is_some_and(is_meaningful)
+                    .is_some_and(matches_state)
                     || attrs
                         .get("aria")
                         .and_then(serde_json::Value::as_object)
                         .and_then(|aria| aria.get("busy"))
-                        .is_some_and(is_meaningful)
+                        .is_some_and(matches_state)
             })
         });
     }
@@ -1329,13 +1362,19 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
         });
     }
 
-    // A bare current selector is a semantic shorthand for elements carrying
-    // a meaningful aria-current value. Keep aria-current="false" excluded so
-    // callers can target the active/current item without matching opt-outs.
+    // A current selector is a semantic shorthand for aria-current. Bare
+    // current matches any meaningful token; current:<token> and current=<token>
+    // narrow it to a specific state such as page, step, or location.
+    let current_selector_value = selector_lower
+        .strip_prefix("current:")
+        .or_else(|| selector_lower.strip_prefix("current="))
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
     if matches!(
         selector_lower.as_str(),
         "current" | "current item" | "current-item" | "current_item"
-    ) {
+    ) || current_selector_value.is_some()
+    {
         return filter_som_elements(som, selector, |element| {
             element.attrs.as_ref().is_some_and(|attrs| {
                 ["aria-current", "aria_current"]
@@ -1345,7 +1384,11 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                         serde_json::Value::Bool(current) => *current,
                         serde_json::Value::String(current) => {
                             let current = current.trim();
-                            !current.is_empty() && !current.eq_ignore_ascii_case("false")
+                            !current.is_empty()
+                                && !current.eq_ignore_ascii_case("false")
+                                && current_selector_value.map_or(true, |wanted| {
+                                    current.eq_ignore_ascii_case(wanted)
+                                })
                         }
                         _ => false,
                     })
@@ -8695,11 +8738,29 @@ mod tests {
                 hints: None,
                 shadow: None,
             },
+            Element {
+                id: "e-current-step".to_string(),
+                role: ElementRole::Link,
+                html_id: None,
+                text: Some("Step".to_string()),
+                label: None,
+                actions: None,
+                attrs: Some(serde_json::json!({"aria-current": "step"})),
+                children: None,
+                hints: None,
+                shadow: None,
+            },
         ]);
 
         for selector in ["current", "current item", "current-item", "current_item"] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements[0].id, "e-current");
+        }
+
+        for selector in ["current:page", "current=page"] {
+            let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements[0].id, "e-current");
         }
@@ -8869,7 +8930,7 @@ mod tests {
             shadow: None,
         });
 
-        for selector in ["busy", "aria-busy", "busy_item"] {
+        for selector in ["busy", "loading", "aria-busy", "busy_item"] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
                 .regions
@@ -8878,6 +8939,51 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e2", "e-nested-busy"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_not_busy_matches_false_aria_state() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "false"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
+
+        for selector in ["not-busy", "not_busy", "not busy", "loaded"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_busy_false_aliases_match_false_aria_state() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "false"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
+
+        for selector in [
+            "busy=false",
+            "busy:false",
+            "aria-busy=false",
+            "aria-busy:false",
+            "aria_busy=false",
+            "aria_busy:false",
+            "aria busy=false",
+            "aria busy:false",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
         }
     }
 
