@@ -10,7 +10,7 @@ use super::types::{Element, ElementRole, RegionRole, ShadowRoot, Som};
 pub const MAX_SELECTOR_BYTES: usize = 256;
 
 const UNKNOWN_SELECTOR_GUIDANCE: &str =
-    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, current or selected for the aria-current/aria-selected item, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
+    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, current or selected for the aria-current/aria-selected item, busy, indeterminate/mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
 
 /// Filter a SOM to a specific region or element by semantic selector.
 ///
@@ -157,10 +157,13 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   `toggle`, `submit`, `reset`), or `action:<verb>` forms (including
 ///   `action : <verb>` and `action = <verb>`). The text and
 ///   select aliases mirror the corresponding MCP interaction tool names.
-/// - State surfaces: `current` / `current item` / `aria-current` and
+/// - State surfaces: `current` / `current item` / `aria-current`,
 ///   `selected` / `selected item` / `aria-selected` match elements with a
 ///   meaningful corresponding ARIA value (anything other than `false` or
-///   `none`).
+///   `none`). `expanded`/`open` and `collapsed`/`closed` (and `aria-expanded`) match the
+///   corresponding boolean state, including nested `aria` metadata.
+///   `indeterminate`/`mixed` (and `aria-checked`) match controls with the ARIA
+///   `mixed` state, including nested `aria` metadata.
 /// - Label/text search: `label:<text>` / `label=<text>` (also `text:<text>` /
 ///   `text=<text>`, `name:<text>` /
 ///   `name=<text>` and
@@ -391,6 +394,39 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             region.elements.clear();
         }
         return refresh_meta(result);
+    }
+
+    // Match tri-state controls such as partially selected checkboxes. ARIA
+    // exposes this state as the string value `mixed` on aria-checked.
+    if matches!(
+        selector.to_ascii_lowercase().as_str(),
+        "indeterminate"
+            | "indeterminate item"
+            | "indeterminate-item"
+            | "indeterminate_item"
+            | "mixed"
+            | "mixed item"
+            | "mixed-item"
+            | "mixed_item"
+            | "aria-checked"
+            | "aria_checked"
+            | "aria checked"
+    ) {
+        let matches_mixed = |value: &serde_json::Value| {
+            value.as_str().is_some_and(|value| value.eq_ignore_ascii_case("mixed"))
+        };
+        return filter_som_elements(som, selector, |element| {
+            element.attrs.as_ref().is_some_and(|attrs| {
+                attrs
+                    .get("aria-checked")
+                    .or_else(|| attrs.get("aria_checked"))
+                    .is_some_and(matches_mixed)
+                    || attrs
+                        .get("aria")
+                        .and_then(|aria| aria.get("checked"))
+                        .is_some_and(matches_mixed)
+            })
+        });
     }
 
     // Try to match a region role
@@ -679,6 +715,72 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                         .get("aria")
                         .and_then(serde_json::Value::as_object)
                         .and_then(|aria| aria.get("selected"))
+                        .is_some_and(is_meaningful)
+            })
+        });
+    }
+
+    // Match disclosure controls by their expanded/collapsed state without
+    // requiring callers to know the control's widget role.
+    if matches!(
+        selector.to_ascii_lowercase().as_str(),
+        "expanded" | "expanded item" | "expanded-item" | "expanded_item" | "open"
+            | "collapsed" | "collapsed item" | "collapsed-item" | "collapsed_item" | "closed"
+            | "aria-expanded" | "aria_expanded" | "aria expanded"
+    ) {
+        let wants_expanded = selector.to_ascii_lowercase().starts_with("expanded")
+            || selector.eq_ignore_ascii_case("open")
+            || selector.eq_ignore_ascii_case("aria-expanded")
+            || selector.eq_ignore_ascii_case("aria_expanded")
+            || selector.eq_ignore_ascii_case("aria expanded");
+        return filter_som_elements(som, selector, |element| {
+            let matches_state = |value: &serde_json::Value| match value {
+                serde_json::Value::Bool(value) => *value == wants_expanded,
+                serde_json::Value::String(value) => value
+                    .trim()
+                    .eq_ignore_ascii_case(if wants_expanded { "true" } else { "false" }),
+                _ => false,
+            };
+            element.attrs.as_ref().is_some_and(|attrs| {
+                attrs
+                    .get("aria-expanded")
+                    .or_else(|| attrs.get("aria_expanded"))
+                    .is_some_and(matches_state)
+                    || attrs
+                        .get("aria")
+                        .and_then(serde_json::Value::as_object)
+                        .and_then(|aria| aria.get("expanded"))
+                        .is_some_and(matches_state)
+            })
+        });
+    }
+
+    // Match controls and regions that are currently busy/loading without
+    // requiring callers to know whether the compiler flattened ARIA metadata.
+    if matches!(
+        selector.to_ascii_lowercase().as_str(),
+        "busy" | "busy item" | "busy-item" | "busy_item" | "aria-busy" | "aria_busy" | "aria busy"
+    ) {
+        return filter_som_elements(som, selector, |element| {
+            let is_meaningful = |value: &serde_json::Value| match value {
+                serde_json::Value::Bool(value) => *value,
+                serde_json::Value::String(value) => {
+                    let value = value.trim();
+                    !value.is_empty()
+                        && !value.eq_ignore_ascii_case("false")
+                        && !value.eq_ignore_ascii_case("none")
+                }
+                _ => false,
+            };
+            element.attrs.as_ref().is_some_and(|attrs| {
+                attrs
+                    .get("aria-busy")
+                    .or_else(|| attrs.get("aria_busy"))
+                    .is_some_and(is_meaningful)
+                    || attrs
+                        .get("aria")
+                        .and_then(serde_json::Value::as_object)
+                        .and_then(|aria| aria.get("busy"))
                         .is_some_and(is_meaningful)
             })
         });
@@ -8657,6 +8759,77 @@ mod tests {
         let som = make_test_som();
         let filtered = apply_selector(&som, "dialog");
         assert_eq!(filtered.regions.len(), 2); // Full SOM returned
+    }
+
+    #[test]
+    fn test_selector_busy_matches_flattened_and_nested_aria_state() {
+        let mut som = make_test_som();
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
+        som.regions[1].elements.push(Element {
+            id: "e-nested-busy".to_string(),
+            role: ElementRole::Status,
+            html_id: None,
+            text: Some("Loading".to_string()),
+            label: None,
+            actions: None,
+            attrs: Some(serde_json::json!({"aria": {"busy": true}})),
+            children: None,
+            hints: None,
+            shadow: None,
+        });
+
+        for selector in ["busy", "aria-busy", "busy_item"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e2", "e-nested-busy"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_expanded_and_collapsed_match_aria_state() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-expanded": "true"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"expanded": false}}));
+
+        for (selector, expected) in [
+            ("expanded", vec!["e1"]),
+            ("open", vec!["e1"]),
+            ("aria-expanded", vec!["e1"]),
+            ("collapsed", vec!["e2"]),
+            ("closed", vec!["e2"]),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, expected, "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_indeterminate_matches_flattened_and_nested_aria_checked() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-checked": "mixed"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"checked": "mixed"}}));
+
+        for selector in ["indeterminate", "mixed", "aria-checked"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
+        }
     }
 
     #[test]
