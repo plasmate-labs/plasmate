@@ -188,6 +188,7 @@ fn build_router(state: AppState) -> Router {
 }
 
 fn validate_origin(origin: &str) -> Result<HeaderValue, Box<dyn std::error::Error>> {
+    let origin = origin.trim();
     let parsed = url::Url::parse(origin)?;
     let authority = origin
         .split_once("://")
@@ -744,6 +745,12 @@ mod tests {
         assert!(validate_origin("https://@example.com/").is_err());
         assert!(validate_origin("HTTPS://@example.com/").is_err());
         assert!(validate_origin("https://example.com/").is_ok());
+    }
+
+    #[test]
+    fn origin_validation_trims_configuration_whitespace() {
+        let header = validate_origin("  https://example.com/  ").unwrap();
+        assert_eq!(header, "https://example.com");
     }
 
     const TOKEN: &str = "0123456789abcdef0123456789abcdef";
