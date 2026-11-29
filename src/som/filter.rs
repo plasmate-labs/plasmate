@@ -1359,13 +1359,19 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
         });
     }
 
-    // A bare current selector is a semantic shorthand for elements carrying
-    // a meaningful aria-current value. Keep aria-current="false" excluded so
-    // callers can target the active/current item without matching opt-outs.
+    // A current selector is a semantic shorthand for aria-current. Bare
+    // current matches any meaningful token; current:<token> and current=<token>
+    // narrow it to a specific state such as page, step, or location.
+    let current_selector_value = selector_lower
+        .strip_prefix("current:")
+        .or_else(|| selector_lower.strip_prefix("current="))
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
     if matches!(
         selector_lower.as_str(),
         "current" | "current item" | "current-item" | "current_item"
-    ) {
+    ) || current_selector_value.is_some()
+    {
         return filter_som_elements(som, selector, |element| {
             element.attrs.as_ref().is_some_and(|attrs| {
                 ["aria-current", "aria_current"]
@@ -1375,7 +1381,11 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                         serde_json::Value::Bool(current) => *current,
                         serde_json::Value::String(current) => {
                             let current = current.trim();
-                            !current.is_empty() && !current.eq_ignore_ascii_case("false")
+                            !current.is_empty()
+                                && !current.eq_ignore_ascii_case("false")
+                                && current_selector_value.map_or(true, |wanted| {
+                                    current.eq_ignore_ascii_case(wanted)
+                                })
                         }
                         _ => false,
                     })
@@ -8725,11 +8735,29 @@ mod tests {
                 hints: None,
                 shadow: None,
             },
+            Element {
+                id: "e-current-step".to_string(),
+                role: ElementRole::Link,
+                html_id: None,
+                text: Some("Step".to_string()),
+                label: None,
+                actions: None,
+                attrs: Some(serde_json::json!({"aria-current": "step"})),
+                children: None,
+                hints: None,
+                shadow: None,
+            },
         ]);
 
         for selector in ["current", "current item", "current-item", "current_item"] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements[0].id, "e-current");
+        }
+
+        for selector in ["current:page", "current=page"] {
+            let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements[0].id, "e-current");
         }
