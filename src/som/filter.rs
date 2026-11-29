@@ -10,7 +10,7 @@ use super::types::{Element, ElementRole, RegionRole, ShadowRoot, Som};
 pub const MAX_SELECTOR_BYTES: usize = 256;
 
 const UNKNOWN_SELECTOR_GUIDANCE: &str =
-    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, current or selected for the aria-current/aria-selected item, pressed/unpressed, busy, indeterminate/mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
+    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, current or selected for the aria-current/aria-selected item, pressed/unpressed, busy/loading or not-busy/loaded, indeterminate/mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
 
 /// Filter a SOM to a specific region or element by semantic selector.
 ///
@@ -818,9 +818,11 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "busy item"
             | "busy-item"
             | "busy_item"
+            | "loading"
             | "not busy"
             | "not-busy"
             | "not_busy"
+            | "loaded"
             | "aria-busy"
             | "aria_busy"
             | "aria busy"
@@ -838,6 +840,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             "not busy"
                 | "not-busy"
                 | "not_busy"
+                | "loaded"
                 | "busy=false"
                 | "busy:false"
                 | "aria-busy=false"
@@ -8927,7 +8930,7 @@ mod tests {
             shadow: None,
         });
 
-        for selector in ["busy", "aria-busy", "busy_item"] {
+        for selector in ["busy", "loading", "aria-busy", "busy_item"] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
                 .regions
@@ -8945,7 +8948,7 @@ mod tests {
         som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "false"}));
         som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
 
-        for selector in ["not-busy", "not_busy", "not busy"] {
+        for selector in ["not-busy", "not_busy", "not busy", "loaded"] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
                 .regions
