@@ -37,6 +37,7 @@ const MAX_MCP_URL_BYTES: usize = 4096;
 const MAX_MCP_SELECTOR_BYTES: usize = crate::som::filter::MAX_SELECTOR_BYTES;
 const MCP_ABSOLUTE_PAGE_URL_DESCRIPTION: &str =
     "Absolute HTTP(S) URL without embedded credentials.";
+const MCP_ABSOLUTE_HTTP_URL_PATTERN: &str = r"^https?://";
 
 /// MCP tool definition structure.
 #[derive(Debug, Serialize)]
@@ -272,7 +273,14 @@ fn validate_mcp_url(url: &str) -> Result<(), String> {
     if !matches!(parsed.scheme(), "http" | "https") || parsed.host().is_none() {
         return Err("Invalid arguments: url must be an absolute HTTP(S) URL".to_string());
     }
-    if !parsed.username().is_empty() || parsed.password().is_some() {
+    let authority = url
+        .strip_prefix("http://")
+        .or_else(|| url.strip_prefix("https://"))
+        .unwrap_or_default()
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or_default();
+    if authority.contains('@') || !parsed.username().is_empty() || parsed.password().is_some() {
         return Err(
             "Invalid arguments: url must not include embedded credentials; use an absolute HTTP(S) URL without user info"
                 .to_string(),
@@ -519,6 +527,7 @@ pub fn fetch_page_definition() -> ToolDefinition {
                 "url": {
                     "type": "string",
                     "format": "uri",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "minLength": 1,
                     "maxLength": MAX_MCP_URL_BYTES,
                     "description": MCP_ABSOLUTE_PAGE_URL_DESCRIPTION
@@ -556,6 +565,7 @@ pub fn extract_text_definition() -> ToolDefinition {
                 "url": {
                     "type": "string",
                     "format": "uri",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "minLength": 1,
                     "maxLength": MAX_MCP_URL_BYTES,
                     "description": MCP_ABSOLUTE_PAGE_URL_DESCRIPTION
@@ -1146,6 +1156,7 @@ pub fn extract_links_definition() -> ToolDefinition {
                 "url": {
                     "type": "string",
                     "format": "uri",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "minLength": 1,
                     "maxLength": MAX_MCP_URL_BYTES,
                     "description": MCP_ABSOLUTE_PAGE_URL_DESCRIPTION
@@ -1183,6 +1194,7 @@ pub fn ard_discover_definition() -> ToolDefinition {
                 "url": {
                     "type": "string",
                     "format": "uri",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "minLength": 1,
                     "maxLength": MAX_MCP_URL_BYTES,
                     "description": format!(
@@ -1232,6 +1244,7 @@ pub fn crawl_policy_definition() -> ToolDefinition {
                 "url": {
                     "type": "string",
                     "format": "uri",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "minLength": 1,
                     "maxLength": 4096,
                     "description": format!(
@@ -1293,6 +1306,7 @@ pub fn inspect_page_definition() -> ToolDefinition {
                 "url": {
                     "type": "string",
                     "format": "uri",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "minLength": 1,
                     "maxLength": MAX_MCP_URL_BYTES,
                     "description": MCP_ABSOLUTE_PAGE_URL_DESCRIPTION
@@ -3969,6 +3983,7 @@ pub fn screenshot_page_definition() -> ToolDefinition {
                 "url": {
                     "type": "string",
                     "format": "uri",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "minLength": 1,
                     "maxLength": MAX_MCP_URL_BYTES,
                     "description": MCP_ABSOLUTE_PAGE_URL_DESCRIPTION
@@ -4205,6 +4220,7 @@ pub fn open_page_definition() -> ToolDefinition {
                 "url": {
                     "type": "string",
                     "format": "uri",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "minLength": 1,
                     "maxLength": MAX_MCP_URL_BYTES,
                     "description": MCP_ABSOLUTE_PAGE_URL_DESCRIPTION
@@ -6976,6 +6992,12 @@ mod tests {
                 "{} must advertise absolute URL validation",
                 definition.name
             );
+            assert_eq!(
+                definition.input_schema["properties"]["url"]["pattern"],
+                MCP_ABSOLUTE_HTTP_URL_PATTERN,
+                "{} must advertise HTTP(S)-only URL validation",
+                definition.name
+            );
             assert!(
                 definition.input_schema["properties"]["url"]["description"]
                     .as_str()
@@ -7038,6 +7060,10 @@ mod tests {
         }
         assert_eq!(
             validate_mcp_url("https://user:secret@example.com/page"),
+            Err("Invalid arguments: url must not include embedded credentials; use an absolute HTTP(S) URL without user info".to_string())
+        );
+        assert_eq!(
+            validate_mcp_url("https://@example.com/page"),
             Err("Invalid arguments: url must not include embedded credentials; use an absolute HTTP(S) URL without user info".to_string())
         );
         assert!(validate_mcp_url(" https://example.com/page ").is_ok());
