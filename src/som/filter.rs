@@ -160,7 +160,7 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 /// - State surfaces: `current` / `current item` / `aria-current`,
 ///   `selected` / `selected item` / `aria-selected` match elements with a
 ///   meaningful corresponding ARIA value (anything other than `false` or
-///   `none`). `expanded`/`collapsed` (and `aria-expanded`) match the
+///   `none`). `expanded`/`open` and `collapsed`/`closed` (and `aria-expanded`) match the
 ///   corresponding boolean state, including nested `aria` metadata.
 /// - Label/text search: `label:<text>` / `label=<text>` (also `text:<text>` /
 ///   `text=<text>`, `name:<text>` /
@@ -689,11 +689,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     // requiring callers to know the control's widget role.
     if matches!(
         selector.to_ascii_lowercase().as_str(),
-        "expanded" | "expanded item" | "expanded-item" | "expanded_item"
-            | "collapsed" | "collapsed item" | "collapsed-item" | "collapsed_item"
+        "expanded" | "expanded item" | "expanded-item" | "expanded_item" | "open"
+            | "collapsed" | "collapsed item" | "collapsed-item" | "collapsed_item" | "closed"
             | "aria-expanded" | "aria_expanded" | "aria expanded"
     ) {
         let wants_expanded = selector.to_ascii_lowercase().starts_with("expanded")
+            || selector.eq_ignore_ascii_case("open")
             || selector.eq_ignore_ascii_case("aria-expanded")
             || selector.eq_ignore_ascii_case("aria_expanded")
             || selector.eq_ignore_ascii_case("aria expanded");
@@ -8762,8 +8763,10 @@ mod tests {
 
         for (selector, expected) in [
             ("expanded", vec!["e1"]),
+            ("open", vec!["e1"]),
             ("aria-expanded", vec!["e1"]),
             ("collapsed", vec!["e2"]),
+            ("closed", vec!["e2"]),
         ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
