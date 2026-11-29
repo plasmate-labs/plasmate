@@ -724,8 +724,9 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match toggle-button state without requiring callers to know whether the
     // compiler flattened aria-pressed or retained it under nested aria data.
+    let pressed_selector = selector.to_ascii_lowercase();
     if matches!(
-        selector.to_ascii_lowercase().as_str(),
+        pressed_selector.as_str(),
         "pressed"
             | "pressed item"
             | "pressed-item"
@@ -737,11 +738,13 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria-pressed"
             | "aria_pressed"
             | "aria pressed"
+            | "pressed=true"
+            | "pressed:true"
+            | "pressed=false"
+            | "pressed:false"
     ) {
-        let wants_pressed = selector.to_ascii_lowercase().starts_with("pressed")
-            || selector.eq_ignore_ascii_case("aria-pressed")
-            || selector.eq_ignore_ascii_case("aria_pressed")
-            || selector.eq_ignore_ascii_case("aria pressed");
+        let wants_pressed = !pressed_selector.ends_with("=false")
+            && !pressed_selector.ends_with(":false");
         return filter_som_elements(som, selector, |element| {
             let matches_state = |value: &serde_json::Value| match value {
                 serde_json::Value::Bool(value) => *value == wants_pressed,
@@ -4382,7 +4385,12 @@ mod tests {
             });
         }
 
-        for (selector, expected) in [("pressed", "e-pressed"), ("unpressed", "e-unpressed")] {
+        for (selector, expected) in [
+            ("pressed", "e-pressed"),
+            ("pressed=true", "e-pressed"),
+            ("pressed:false", "e-unpressed"),
+            ("unpressed", "e-unpressed"),
+        ] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
