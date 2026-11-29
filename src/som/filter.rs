@@ -157,10 +157,11 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   `toggle`, `submit`, `reset`), or `action:<verb>` forms (including
 ///   `action : <verb>` and `action = <verb>`). The text and
 ///   select aliases mirror the corresponding MCP interaction tool names.
-/// - State surfaces: `current` / `current item` / `aria-current` and
+/// - State surfaces: `current` / `current item` / `aria-current`,
 ///   `selected` / `selected item` / `aria-selected` match elements with a
 ///   meaningful corresponding ARIA value (anything other than `false` or
-///   `none`).
+///   `none`). `expanded`/`collapsed` (and `aria-expanded`) match the
+///   corresponding boolean state, including nested `aria` metadata.
 /// - Label/text search: `label:<text>` / `label=<text>` (also `text:<text>` /
 ///   `text=<text>`, `name:<text>` /
 ///   `name=<text>` and
@@ -680,6 +681,40 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                         .and_then(serde_json::Value::as_object)
                         .and_then(|aria| aria.get("selected"))
                         .is_some_and(is_meaningful)
+            })
+        });
+    }
+
+    // Match disclosure controls by their expanded/collapsed state without
+    // requiring callers to know the control's widget role.
+    if matches!(
+        selector.to_ascii_lowercase().as_str(),
+        "expanded" | "expanded item" | "expanded-item" | "expanded_item"
+            | "collapsed" | "collapsed item" | "collapsed-item" | "collapsed_item"
+            | "aria-expanded" | "aria_expanded" | "aria expanded"
+    ) {
+        let wants_expanded = selector.to_ascii_lowercase().starts_with("expanded")
+            || selector.eq_ignore_ascii_case("aria-expanded")
+            || selector.eq_ignore_ascii_case("aria_expanded")
+            || selector.eq_ignore_ascii_case("aria expanded");
+        return filter_som_elements(som, selector, |element| {
+            let matches_state = |value: &serde_json::Value| match value {
+                serde_json::Value::Bool(value) => *value == wants_expanded,
+                serde_json::Value::String(value) => value
+                    .trim()
+                    .eq_ignore_ascii_case(if wants_expanded { "true" } else { "false" }),
+                _ => false,
+            };
+            element.attrs.as_ref().is_some_and(|attrs| {
+                attrs
+                    .get("aria-expanded")
+                    .or_else(|| attrs.get("aria_expanded"))
+                    .is_some_and(matches_state)
+                    || attrs
+                        .get("aria")
+                        .and_then(serde_json::Value::as_object)
+                        .and_then(|aria| aria.get("expanded"))
+                        .is_some_and(matches_state)
             })
         });
     }
@@ -8716,6 +8751,28 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e2", "e-nested-busy"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_expanded_and_collapsed_match_aria_state() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-expanded": "true"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"expanded": false}}));
+
+        for (selector, expected) in [
+            ("expanded", vec!["e1"]),
+            ("aria-expanded", vec!["e1"]),
+            ("collapsed", vec!["e2"]),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, expected, "selector: {selector}");
         }
     }
 
