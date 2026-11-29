@@ -724,7 +724,13 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match toggle-button state without requiring callers to know whether the
     // compiler flattened aria-pressed or retained it under nested aria data.
-    let pressed_selector = selector.to_ascii_lowercase();
+    // Permit the same optional whitespace around the state operator that
+    // forwarded selectors already accept elsewhere (for example,
+    // `pressed = true`).
+    let pressed_selector = selector
+        .to_ascii_lowercase()
+        .replace(" = ", "=")
+        .replace(" : ", ":");
     if matches!(
         pressed_selector.as_str(),
         "pressed"
@@ -743,7 +749,8 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "pressed=false"
             | "pressed:false"
     ) {
-        let wants_pressed = !pressed_selector.ends_with("=false")
+        let wants_pressed = !pressed_selector.starts_with("unpressed")
+            && !pressed_selector.ends_with("=false")
             && !pressed_selector.ends_with(":false");
         return filter_som_elements(som, selector, |element| {
             let matches_state = |value: &serde_json::Value| match value {
@@ -4388,13 +4395,15 @@ mod tests {
         for (selector, expected) in [
             ("pressed", "e-pressed"),
             ("pressed=true", "e-pressed"),
+            ("pressed = true", "e-pressed"),
             ("pressed:false", "e-unpressed"),
+            ("pressed : false", "e-unpressed"),
             ("unpressed", "e-unpressed"),
         ] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
-            assert_eq!(filtered.regions[0].elements[0].id, expected);
+            assert_eq!(filtered.regions[0].elements[0].id, expected, "selector: {selector}");
         }
     }
 
@@ -8849,7 +8858,7 @@ mod tests {
         som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
         som.regions[1].elements.push(Element {
             id: "e-nested-busy".to_string(),
-            role: ElementRole::Status,
+            role: ElementRole::Paragraph,
             html_id: None,
             text: Some("Loading".to_string()),
             label: None,
