@@ -2662,6 +2662,7 @@ fn build_element_attrs(
         ("aria-valuetext", "valuetext"),
         ("aria-label", "label"),
         ("aria-braillelabel", "braillelabel"),
+        ("aria-description", "description"),
         ("aria-labelledby", "labelledby"),
         ("aria-describedby", "describedby"),
     ];
@@ -13885,6 +13886,30 @@ plasmate fetch https://example.test</code></pre>
                 .and_then(|attrs| attrs.get("src"))
                 .is_none(),
             "whitespace src must be omitted: {blank:?}"
+        );
+    }
+
+    #[test]
+    fn test_aria_description_is_retained_in_aria_attrs() {
+        let som = compile(
+            r#"<main><button id="save" aria-description="Saves the document">Save</button></main>"#,
+            "https://example.test/aria-description",
+        )
+        .unwrap();
+        let button = som
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .find(|element| element.html_id.as_deref() == Some("save"))
+            .expect("button should compile");
+
+        assert_eq!(
+            button
+                .attrs
+                .as_ref()
+                .and_then(|attrs| attrs.get("aria"))
+                .and_then(|aria| aria.get("description")),
+            Some(&json!("Saves the document"))
         );
     }
 }
