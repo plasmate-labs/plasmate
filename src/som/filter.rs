@@ -830,6 +830,14 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria-busy"
             | "aria_busy"
             | "aria busy"
+            | "busy=true"
+            | "busy:true"
+            | "aria-busy=true"
+            | "aria-busy:true"
+            | "aria_busy=true"
+            | "aria_busy:true"
+            | "aria busy=true"
+            | "aria busy:true"
             | "busy=false"
             | "busy:false"
             | "aria-busy=false"
@@ -8969,6 +8977,27 @@ mod tests {
                 .iter()
                 .flat_map(|region| region.elements.iter())
                 .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_busy_explicit_aliases_match_true_aria_state() {
+        let mut som = test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": true}}));
+
+        for selector in [
+            "busy=true", "busy:true", "aria-busy=true", "aria-busy:true", "aria_busy=true",
+            "aria_busy:true", "aria busy=true", "aria busy:true",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .filter_map(|element| element.id.as_deref())
                 .collect();
             assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
         }
