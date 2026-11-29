@@ -811,14 +811,41 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match controls and regions that are currently busy/loading without
     // requiring callers to know whether the compiler flattened ARIA metadata.
+    let busy_selector = selector.to_ascii_lowercase();
     if matches!(
-        selector.to_ascii_lowercase().as_str(),
-        "busy" | "busy item" | "busy-item" | "busy_item" | "not busy" | "not-busy"
-            | "not_busy" | "aria-busy" | "aria_busy" | "aria busy"
+        busy_selector.as_str(),
+        "busy"
+            | "busy item"
+            | "busy-item"
+            | "busy_item"
+            | "not busy"
+            | "not-busy"
+            | "not_busy"
+            | "aria-busy"
+            | "aria_busy"
+            | "aria busy"
+            | "busy=false"
+            | "busy:false"
+            | "aria-busy=false"
+            | "aria-busy:false"
+            | "aria_busy=false"
+            | "aria_busy:false"
+            | "aria busy=false"
+            | "aria busy:false"
     ) {
         let wants_busy = !matches!(
-            selector.to_ascii_lowercase().as_str(),
-            "not busy" | "not-busy" | "not_busy"
+            busy_selector.as_str(),
+            "not busy"
+                | "not-busy"
+                | "not_busy"
+                | "busy=false"
+                | "busy:false"
+                | "aria-busy=false"
+                | "aria-busy:false"
+                | "aria_busy=false"
+                | "aria_busy:false"
+                | "aria busy=false"
+                | "aria busy:false"
         );
         return filter_som_elements(som, selector, |element| {
             let matches_state = |value: &serde_json::Value| match value {
@@ -8891,6 +8918,33 @@ mod tests {
         som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
 
         for selector in ["not-busy", "not_busy", "not busy"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_busy_false_aliases_match_false_aria_state() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "false"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
+
+        for selector in [
+            "busy=false",
+            "busy:false",
+            "aria-busy=false",
+            "aria-busy:false",
+            "aria_busy=false",
+            "aria_busy:false",
+            "aria busy=false",
+            "aria busy:false",
+        ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
                 .regions
