@@ -157,8 +157,9 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   `toggle`, `submit`, `reset`), or `action:<verb>` forms (including
 ///   `action : <verb>` and `action = <verb>`). The text and
 ///   select aliases mirror the corresponding MCP interaction tool names.
-/// - State surfaces: `current` / `current item` match elements with a meaningful
-///   `aria-current` value (anything other than `false` or `none`).
+/// - State surfaces: `current` / `current item` / `aria-current` match elements
+///   with a meaningful `aria-current` value (anything other than `false` or
+///   `none`).
 /// - Label/text search: `label:<text>` / `label=<text>` (also `text:<text>` /
 ///   `text=<text>`, `name:<text>` /
 ///   `name=<text>` and
@@ -612,7 +613,13 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     // widgets without requiring callers to know the exact aria-current token.
     if matches!(
         selector.to_ascii_lowercase().as_str(),
-        "current" | "current item" | "current-item" | "current_item"
+        "current"
+            | "current item"
+            | "current-item"
+            | "current_item"
+            | "aria-current"
+            | "aria_current"
+            | "aria current"
     ) {
         return filter_som_elements(som, selector, |element| {
             let is_meaningful = |value: &serde_json::Value| match value {
@@ -8382,7 +8389,15 @@ mod tests {
         som.regions[0].elements[1].attrs = Some(serde_json::json!({"aria-current": " NONE "}));
         som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"current": " step "}}));
 
-        for selector in ["current", "current item", "current-item", "current_item"] {
+        for selector in [
+            "current",
+            "current item",
+            "current-item",
+            "current_item",
+            "aria-current",
+            "aria_current",
+            "aria current",
+        ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
                 .regions
