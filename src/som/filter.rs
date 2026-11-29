@@ -1377,10 +1377,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     {
         return filter_som_elements(som, selector, |element| {
             element.attrs.as_ref().is_some_and(|attrs| {
-                ["aria-current", "aria_current"]
-                    .into_iter()
-                    .filter_map(|key| attrs.get(key))
-                    .any(|value| match value {
+                let matches_current = |value: &serde_json::Value| match value {
                         serde_json::Value::Bool(current) => *current,
                         serde_json::Value::String(current) => {
                             let current = current.trim();
@@ -1391,7 +1388,16 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                                 })
                         }
                         _ => false,
-                    })
+                    };
+                ["aria-current", "aria_current"]
+                    .into_iter()
+                    .filter_map(|key| attrs.get(key))
+                    .any(matches_current)
+                    || attrs
+                        .get("aria")
+                        .and_then(serde_json::Value::as_object)
+                        .and_then(|aria| aria.get("current"))
+                        .is_some_and(matches_current)
             })
         });
     }
