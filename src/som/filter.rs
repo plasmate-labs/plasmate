@@ -653,8 +653,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match the active item in navigation, pagination, breadcrumbs, and other
     // widgets without requiring callers to know the exact aria-current token.
+    let current_selector = selector
+        .to_ascii_lowercase()
+        .replace(" = ", "=")
+        .replace(" : ", ":");
     if matches!(
-        selector.to_ascii_lowercase().as_str(),
+        current_selector.as_str(),
         "current"
             | "current item"
             | "current-item"
@@ -662,15 +666,54 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria-current"
             | "aria_current"
             | "aria current"
+            | "current=true"
+            | "current:true"
+            | "aria-current=true"
+            | "aria-current:true"
+            | "aria_current=true"
+            | "aria_current:true"
+            | "aria current=true"
+            | "aria current:true"
+            | "current=false"
+            | "current:false"
+            | "aria-current=false"
+            | "aria-current:false"
+            | "aria_current=false"
+            | "aria_current:false"
+            | "aria current=false"
+            | "aria current:false"
+            | "not-current"
+            | "not_current"
+            | "not current"
     ) {
+        let wants_current = !matches!(
+            current_selector.as_str(),
+            "current=false"
+                | "current:false"
+                | "aria-current=false"
+                | "aria-current:false"
+                | "aria_current=false"
+                | "aria_current:false"
+                | "aria current=false"
+                | "aria current:false"
+                | "not-current"
+                | "not_current"
+                | "not current"
+        );
         return filter_som_elements(som, selector, |element| {
-            let is_meaningful = |value: &serde_json::Value| match value {
-                serde_json::Value::Bool(value) => *value,
+            let matches_state = |value: &serde_json::Value| match value {
+                serde_json::Value::Bool(value) => *value == wants_current,
                 serde_json::Value::String(value) => {
                     let value = value.trim();
-                    !value.is_empty()
-                        && !value.eq_ignore_ascii_case("false")
-                        && !value.eq_ignore_ascii_case("none")
+                    if wants_current {
+                        !value.is_empty()
+                            && !value.eq_ignore_ascii_case("false")
+                            && !value.eq_ignore_ascii_case("none")
+                    } else {
+                        value.is_empty()
+                            || value.eq_ignore_ascii_case("false")
+                            || value.eq_ignore_ascii_case("none")
+                    }
                 }
                 _ => false,
             };
@@ -678,12 +721,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 attrs
                     .get("aria-current")
                     .or_else(|| attrs.get("aria_current"))
-                    .is_some_and(is_meaningful)
+                    .is_some_and(matches_state)
                     || attrs
                         .get("aria")
                         .and_then(serde_json::Value::as_object)
                         .and_then(|aria| aria.get("current"))
-                        .is_some_and(is_meaningful)
+                        .is_some_and(matches_state)
             })
         });
     }
@@ -8824,6 +8867,48 @@ mod tests {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements[0].id, "e-current");
+        }
+    }
+
+    #[test]
+    fn test_selector_matches_current_boolean_aliases() {
+        let mut som = make_test_som();
+        som.regions[1].elements.extend([
+            Element {
+                id: "e-current-boolean".to_string(),
+                role: ElementRole::Link,
+                html_id: None,
+                text: None,
+                label: None,
+                actions: None,
+                attrs: Some(serde_json::json!({"aria": {"current": true}})),
+                children: None,
+                hints: None,
+                shadow: None,
+            },
+            Element {
+                id: "e-not-current-boolean".to_string(),
+                role: ElementRole::Link,
+                html_id: None,
+                text: None,
+                label: None,
+                actions: None,
+                attrs: Some(serde_json::json!({"aria-current": "false"})),
+                children: None,
+                hints: None,
+                shadow: None,
+            },
+        ]);
+
+        for selector in ["current=true", "current:true", "aria-current=true", "aria current=true"] {
+            let filtered = apply_selector(&som, selector);
+            assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements[0].id, "e-current-boolean");
+        }
+        for selector in ["current=false", "not-current", "not current"] {
+            let filtered = apply_selector(&som, selector);
+            assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements[0].id, "e-not-current-boolean");
         }
     }
 
