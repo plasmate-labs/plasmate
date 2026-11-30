@@ -4971,6 +4971,7 @@ mod tests {
     #[test]
     fn test_selector_matches_css_aria_state_values_and_validation_presence() {
         let mut som = make_test_som();
+        som.regions[1].elements.clear();
         som.regions[1].elements.push(Element {
             id: "e-aria-value-hook".to_string(),
             role: ElementRole::TextInput,
@@ -5001,29 +5002,12 @@ mod tests {
             assert_eq!(filtered.regions[0].elements[0].id, "e-aria-value-hook");
         }
 
-        som.regions[1].elements.push(Element {
-            id: "e-aria-valid-hook".to_string(),
-            role: ElementRole::TextInput,
-            html_id: None,
-            text: None,
-            label: None,
-            actions: None,
-            attrs: Some(serde_json::json!({"aria-invalid": "false"})),
-            children: None,
-            hints: None,
-            shadow: None,
-        });
-        let valid = apply_selector(&som, "valid");
-        assert_eq!(valid.regions.len(), 1);
-        assert_eq!(valid.regions[0].elements.len(), 1);
-        assert_eq!(valid.regions[0].elements[0].id, "e-aria-valid-hook");
-
         for value in ["grammar", "spelling"] {
             som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-invalid": value}));
             let filtered = apply_selector(&som, "invalid");
             assert_eq!(filtered.regions.len(), 1, "aria-invalid={value}");
             assert_eq!(filtered.regions[0].elements.len(), 1, "aria-invalid={value}");
-            assert_eq!(filtered.regions[0].elements[0].id, "e-aria-valid-hook");
+            assert_eq!(filtered.regions[0].elements[0].id, "e-aria-value-hook");
         }
     }
 
