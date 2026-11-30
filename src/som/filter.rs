@@ -909,6 +909,10 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria expanded=false" | "aria expanded:false"
             | "open=true" | "open:true" | "open=false" | "open:false"
             | "closed=true" | "closed:true" | "closed=false" | "closed:false"
+            | "data-state=open" | "data-state:open" | "data_state=open" | "data_state:open"
+            | "data-state=closed" | "data-state:closed" | "data_state=closed" | "data_state:closed"
+            | "data-state=expanded" | "data-state:expanded" | "data_state=expanded" | "data_state:expanded"
+            | "data-state=collapsed" | "data-state:collapsed" | "data_state=collapsed" | "data_state:collapsed"
     ) {
         let wants_expanded = !expanded_selector.starts_with("collapsed")
             && !expanded_selector.starts_with("not-expanded")
@@ -920,6 +924,14 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             && !(expanded_selector.starts_with("closed")
                 && !expanded_selector.ends_with("=false")
                 && !expanded_selector.ends_with(":false"))
+            && !expanded_selector.starts_with("data-state=closed")
+            && !expanded_selector.starts_with("data-state:closed")
+            && !expanded_selector.starts_with("data_state=closed")
+            && !expanded_selector.starts_with("data_state:closed")
+            && !expanded_selector.starts_with("data-state=collapsed")
+            && !expanded_selector.starts_with("data-state:collapsed")
+            && !expanded_selector.starts_with("data_state=collapsed")
+            && !expanded_selector.starts_with("data_state:collapsed")
             && !expanded_selector.ends_with("=false")
             && !expanded_selector.ends_with(":false")
             && expanded_selector != "closed";
@@ -941,6 +953,20 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                         .and_then(serde_json::Value::as_object)
                         .and_then(|aria| aria.get("expanded"))
                         .is_some_and(matches_state)
+                    || attrs
+                        .get("data-state")
+                        .or_else(|| attrs.get("data_state"))
+                        .is_some_and(|value| {
+                            let state = value.as_str().unwrap_or_default().trim();
+                            let is_open = state.eq_ignore_ascii_case("open")
+                                || state.eq_ignore_ascii_case("expanded");
+                            let is_closed = state.eq_ignore_ascii_case("closed")
+                                || state.eq_ignore_ascii_case("collapsed");
+                            if !is_open && !is_closed {
+                                return false;
+                            }
+                            is_open == wants_expanded
+                        })
             })
         });
     }
@@ -9466,6 +9492,83 @@ mod tests {
             ("open=false", vec!["e2"]),
             ("closed=true", vec!["e2"]),
             ("closed=false", vec!["e1"]),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, expected, "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_expanded_matches_data_state_aliases() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"data-state": "open"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"data_state": "closed"}));
+
+        for (selector, expected) in [
+            ("expanded", vec!["e1"]),
+            ("open", vec!["e1"]),
+            ("data-state=open", vec!["e1"]),
+            ("collapsed", vec!["e2"]),
+            ("closed", vec!["e2"]),
+            ("data_state:closed", vec!["e2"]),
+            ("data-state=expanded", vec!["e1"]),
+            ("data_state:collapsed", vec!["e2"]),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, expected, "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_expanded_matches_expanded_data_state_values() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs =
+            Some(serde_json::json!({"data-state": "expanded"}));
+        som.regions[1].elements[0].attrs =
+            Some(serde_json::json!({"data_state": "COLLAPSED"}));
+
+        for (selector, expected) in [
+            ("expanded", vec!["e1"]),
+            ("data-state=expanded", vec!["e1"]),
+            ("collapsed", vec!["e2"]),
+            ("data_state:collapsed", vec!["e2"]),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, expected, "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_expanded_trims_data_state_values() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs =
+            Some(serde_json::json!({"data-state": "  OPEN  "}));
+        som.regions[1].elements[0].attrs =
+            Some(serde_json::json!({"data_state": "\tcollapsed\n"}));
+
+        for (selector, expected) in [
+            ("expanded", vec!["e1"]),
+            ("data-state=open", vec!["e1"]),
+            ("collapsed", vec!["e2"]),
+            ("data_state:collapsed", vec!["e2"]),
         ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
