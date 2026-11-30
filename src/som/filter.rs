@@ -4686,7 +4686,8 @@ mod tests {
             actions: None,
             attrs: Some(serde_json::json!({
                 "aria-errormessage": "email-error",
-                "aria-placeholder": "name@example.com"
+                "aria-placeholder": "name@example.com",
+                "aria-invalid": "true"
             })),
             children: None,
             hints: None,
@@ -4698,6 +4699,8 @@ mod tests {
             "[aria-errormessage=email-error]",
             "[aria-placeholder]",
             "[aria-placeholder='name@example.com']",
+            "[aria-invalid]",
+            "[aria-invalid=true]",
         ] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
