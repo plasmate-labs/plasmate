@@ -229,6 +229,9 @@ Use `selector="current=true"` / `selector="current=false"` (or
 `not-current`) when the page uses boolean `aria-current` state.
 Use `selector="busy"` or `selector="not-busy"` to isolate elements by their
 effective `aria-busy` state, including nested ARIA metadata.
+Use `selector="open"`/`selector="expanded"` or
+`selector="not-open"`/`selector="closed"`/`selector="not-closed"` to
+isolate disclosure controls by effective `aria-expanded` state.
 Use `selector="required"` or `selector="optional"` to isolate form controls
 by effective required state, including `aria-required="true"`.
 Use `selector="readonly"` (also `read-only`, `read_only`, `read only`, or

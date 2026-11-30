@@ -896,6 +896,8 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
         "expanded" | "expanded item" | "expanded-item" | "expanded_item" | "open"
             | "collapsed" | "collapsed item" | "collapsed-item" | "collapsed_item" | "closed"
             | "not-expanded" | "not_expanded" | "not expanded"
+            | "not-open" | "not_open" | "not open"
+            | "not-closed" | "not_closed" | "not closed"
             | "aria-expanded" | "aria_expanded" | "aria expanded"
             | "expanded=true" | "expanded:true" | "expanded=false" | "expanded:false"
             | "collapsed=true" | "collapsed:true" | "collapsed=false" | "collapsed:false"
@@ -912,6 +914,9 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             && !expanded_selector.starts_with("not-expanded")
             && !expanded_selector.starts_with("not_expanded")
             && !expanded_selector.starts_with("not expanded")
+            && !expanded_selector.starts_with("not-open")
+            && !expanded_selector.starts_with("not_open")
+            && !expanded_selector.starts_with("not open")
             && !(expanded_selector.starts_with("closed")
                 && !expanded_selector.ends_with("=false")
                 && !expanded_selector.ends_with(":false"))
@@ -9427,6 +9432,12 @@ mod tests {
             ("not-expanded", vec!["e2"]),
             ("not_expanded", vec!["e2"]),
             ("not expanded", vec!["e2"]),
+            ("not-open", vec!["e2"]),
+            ("not_open", vec!["e2"]),
+            ("not open", vec!["e2"]),
+            ("not-closed", vec!["e1"]),
+            ("not_closed", vec!["e1"]),
+            ("not closed", vec!["e1"]),
         ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
