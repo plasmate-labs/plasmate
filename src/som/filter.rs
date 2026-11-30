@@ -1469,14 +1469,29 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
         return filter_som_elements(som, selector, |element| {
             element.attrs.as_ref().is_some_and(|attrs| {
                 let matches_current = |value: &serde_json::Value| match value {
-                        serde_json::Value::Bool(current) => *current,
+                        serde_json::Value::Bool(current) => current_selector_value.map_or(*current, |wanted| {
+                            match wanted {
+                                "true" => *current,
+                                "false" => !*current,
+                                _ => *current,
+                            }
+                        }),
                         serde_json::Value::String(current) => {
                             let current = current.trim();
-                            !current.is_empty()
-                                && !current.eq_ignore_ascii_case("false")
-                                && current_selector_value.map_or(true, |wanted| {
-                                    current.eq_ignore_ascii_case(wanted)
-                                })
+                            current_selector_value.map_or(
+                                !current.is_empty()
+                                    && !current.eq_ignore_ascii_case("false")
+                                    && !current.eq_ignore_ascii_case("none"),
+                                |wanted| match wanted {
+                                    "true" => !current.is_empty()
+                                        && !current.eq_ignore_ascii_case("false")
+                                        && !current.eq_ignore_ascii_case("none"),
+                                    "false" => current.is_empty()
+                                        || current.eq_ignore_ascii_case("false")
+                                        || current.eq_ignore_ascii_case("none"),
+                                    _ => current.eq_ignore_ascii_case(wanted),
+                                },
+                            )
                         }
                         _ => false,
                     };
@@ -8917,6 +8932,8 @@ mod tests {
             "current : true",
             "aria-current=true",
             "aria current=true",
+            "current=\"true\"",
+            "current:'true'",
         ] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
