@@ -164,7 +164,10 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   corresponding boolean state, including nested `aria` metadata.
 ///   `pressed`/`unpressed` (and `aria-pressed`) match toggle controls with the
 ///   corresponding boolean state; `mixed` remains excluded from both.
-///   `indeterminate`/`mixed` (and `aria-checked`) match controls with the ARIA
+///   `busy`/`loading` and `not-busy`/`not-loading` (and explicit `=true`/`:true`
+///   or `=false`/`:false` forms) match elements with the corresponding
+///   `aria-busy` state, including nested `aria` metadata. `indeterminate`/`mixed`
+///   (and `aria-checked`) match controls with the ARIA
 ///   `mixed` state, including nested `aria` metadata.
 /// - Label/text search: `label:<text>` / `label=<text>` (also `text:<text>` /
 ///   `text=<text>`, `name:<text>` /
@@ -823,6 +826,10 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "busy-item"
             | "busy_item"
             | "loading"
+            | "not loading"
+            | "not-loading"
+            | "not_loading"
+            | "idle"
             | "not busy"
             | "not-busy"
             | "not_busy"
@@ -838,6 +845,14 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria_busy:true"
             | "aria busy=true"
             | "aria busy:true"
+            | "loading=true"
+            | "loading:true"
+            | "not-loading=false"
+            | "not-loading:false"
+            | "not_loading=false"
+            | "not_loading:false"
+            | "loading=false"
+            | "loading:false"
             | "busy=false"
             | "busy:false"
             | "aria-busy=false"
@@ -853,6 +868,16 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "not-busy"
                 | "not_busy"
                 | "loaded"
+                | "not loading"
+                | "not-loading"
+                | "not_loading"
+                | "idle"
+                | "loading=false"
+                | "loading:false"
+                | "not-loading=false"
+                | "not-loading:false"
+                | "not_loading=false"
+                | "not_loading:false"
                 | "busy=false"
                 | "busy:false"
                 | "aria-busy=false"
@@ -9000,6 +9025,42 @@ mod tests {
                 .filter_map(|element| element.id.as_deref())
                 .collect();
             assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_loading_explicit_aliases_match_busy_state() {
+        let mut som = test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
+
+        for selector in ["loading=true", "loading:true"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .filter_map(|element| element.id.as_deref())
+                .collect();
+            assert_eq!(ids, ["e1"], "selector: {selector}");
+        }
+
+        for selector in [
+            "loading=false",
+            "loading:false",
+            "not-loading",
+            "not-loading=false",
+            "not-loading:false",
+            "idle",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .filter_map(|element| element.id.as_deref())
+                .collect();
+            assert_eq!(ids, ["e2"], "selector: {selector}");
         }
     }
 
