@@ -656,7 +656,11 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     let current_selector = selector
         .to_ascii_lowercase()
         .replace(" = ", "=")
-        .replace(" : ", ":");
+        .replace(" =", "=")
+        .replace("= ", "=")
+        .replace(" : ", ":")
+        .replace(" :", ":")
+        .replace(": ", ":");
     if matches!(
         current_selector.as_str(),
         "current"
@@ -8900,7 +8904,14 @@ mod tests {
             },
         ]);
 
-        for selector in ["current=true", "current:true", "aria-current=true", "aria current=true"] {
+        for selector in [
+            "current=true",
+            "current:true",
+            "current= true",
+            "current : true",
+            "aria-current=true",
+            "aria current=true",
+        ] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements[0].id, "e-current-boolean");
@@ -9108,7 +9119,7 @@ mod tests {
 
     #[test]
     fn test_selector_busy_explicit_aliases_match_true_aria_state() {
-        let mut som = test_som();
+        let mut som = make_test_som();
         som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
         som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": true}}));
 
@@ -9121,7 +9132,7 @@ mod tests {
                 .regions
                 .iter()
                 .flat_map(|region| region.elements.iter())
-                .filter_map(|element| element.id.as_deref())
+                .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
         }
@@ -9129,7 +9140,7 @@ mod tests {
 
     #[test]
     fn test_selector_loading_explicit_aliases_match_busy_state() {
-        let mut som = test_som();
+        let mut som = make_test_som();
         som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
         som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
 
@@ -9139,7 +9150,7 @@ mod tests {
                 .regions
                 .iter()
                 .flat_map(|region| region.elements.iter())
-                .filter_map(|element| element.id.as_deref())
+                .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e1"], "selector: {selector}");
         }
@@ -9157,7 +9168,7 @@ mod tests {
                 .regions
                 .iter()
                 .flat_map(|region| region.elements.iter())
-                .filter_map(|element| element.id.as_deref())
+                .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e2"], "selector: {selector}");
         }
