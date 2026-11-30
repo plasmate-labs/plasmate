@@ -911,6 +911,8 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "closed=true" | "closed:true" | "closed=false" | "closed:false"
             | "data-state=open" | "data-state:open" | "data_state=open" | "data_state:open"
             | "data-state=closed" | "data-state:closed" | "data_state=closed" | "data_state:closed"
+            | "data-state=expanded" | "data-state:expanded" | "data_state=expanded" | "data_state:expanded"
+            | "data-state=collapsed" | "data-state:collapsed" | "data_state=collapsed" | "data_state:collapsed"
     ) {
         let wants_expanded = !expanded_selector.starts_with("collapsed")
             && !expanded_selector.starts_with("not-expanded")
@@ -926,6 +928,10 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             && !expanded_selector.starts_with("data-state:closed")
             && !expanded_selector.starts_with("data_state=closed")
             && !expanded_selector.starts_with("data_state:closed")
+            && !expanded_selector.starts_with("data-state=collapsed")
+            && !expanded_selector.starts_with("data-state:collapsed")
+            && !expanded_selector.starts_with("data_state=collapsed")
+            && !expanded_selector.starts_with("data_state:collapsed")
             && !expanded_selector.ends_with("=false")
             && !expanded_selector.ends_with(":false")
             && expanded_selector != "closed";
@@ -9505,6 +9511,8 @@ mod tests {
             ("collapsed", vec!["e2"]),
             ("closed", vec!["e2"]),
             ("data_state:closed", vec!["e2"]),
+            ("data-state=expanded", vec!["e1"]),
+            ("data_state:collapsed", vec!["e2"]),
         ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
