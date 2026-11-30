@@ -805,17 +805,18 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 }
                 _ => false,
             };
-            element.attrs.as_ref().is_some_and(|attrs| {
+            let selected_value = element.attrs.as_ref().and_then(|attrs| {
                 attrs
                     .get("aria-selected")
                     .or_else(|| attrs.get("aria_selected"))
-                    .is_some_and(matches_state)
-                    || attrs
-                        .get("aria")
-                        .and_then(serde_json::Value::as_object)
-                        .and_then(|aria| aria.get("selected"))
-                        .is_some_and(matches_state)
-            })
+                    .or_else(|| {
+                        attrs
+                            .get("aria")
+                            .and_then(serde_json::Value::as_object)
+                            .and_then(|aria| aria.get("selected"))
+                    })
+            });
+            selected_value.map_or(!wants_selected, matches_state)
         });
     }
 
@@ -8904,6 +8905,22 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, expected, "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_negative_selected_selector_matches_missing_state() {
+        let som = make_test_som();
+
+        for selector in ["selected=false", "not-selected", "aria-selected:false"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e1", "e2", "e3"], "selector: {selector}");
         }
     }
 
