@@ -655,8 +655,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match the active item in navigation, pagination, breadcrumbs, and other
     // widgets without requiring callers to know the exact aria-current token.
-    let current_selector = selector
-        .to_ascii_lowercase()
+    let current_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
         .replace(" = ", "=")
         .replace(" =", "=")
         .replace("= ", "=")
@@ -739,8 +738,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match selected tabs, options, rows, and other widgets without requiring
     // callers to know which ARIA widget role owns the selection state.
-    let selected_selector = selector
-        .to_ascii_lowercase()
+    let selected_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
         .replace(" = ", "=")
         .replace(" : ", ":")
         .replace("= ", "=")
@@ -886,17 +884,45 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match disclosure controls by their expanded/collapsed state without
     // requiring callers to know the control's widget role.
+    let expanded_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
+        .replace(" = ", "=")
+        .replace(" : ", ":")
+        .replace("= ", "=")
+        .replace(" =", "=")
+        .replace(": ", ":")
+        .replace(" :", ":");
     if matches!(
-        selector.to_ascii_lowercase().as_str(),
+        expanded_selector.as_str(),
         "expanded" | "expanded item" | "expanded-item" | "expanded_item" | "open"
             | "collapsed" | "collapsed item" | "collapsed-item" | "collapsed_item" | "closed"
+            | "not-expanded" | "not_expanded" | "not expanded"
+            | "not-open" | "not_open" | "not open"
+            | "not-closed" | "not_closed" | "not closed"
             | "aria-expanded" | "aria_expanded" | "aria expanded"
+            | "expanded=true" | "expanded:true" | "expanded=false" | "expanded:false"
+            | "collapsed=true" | "collapsed:true" | "collapsed=false" | "collapsed:false"
+            | "aria-expanded=true" | "aria-expanded:true"
+            | "aria-expanded=false" | "aria-expanded:false"
+            | "aria_expanded=true" | "aria_expanded:true"
+            | "aria_expanded=false" | "aria_expanded:false"
+            | "aria expanded=true" | "aria expanded:true"
+            | "aria expanded=false" | "aria expanded:false"
+            | "open=true" | "open:true" | "open=false" | "open:false"
+            | "closed=true" | "closed:true" | "closed=false" | "closed:false"
     ) {
-        let wants_expanded = selector.to_ascii_lowercase().starts_with("expanded")
-            || selector.eq_ignore_ascii_case("open")
-            || selector.eq_ignore_ascii_case("aria-expanded")
-            || selector.eq_ignore_ascii_case("aria_expanded")
-            || selector.eq_ignore_ascii_case("aria expanded");
+        let wants_expanded = !expanded_selector.starts_with("collapsed")
+            && !expanded_selector.starts_with("not-expanded")
+            && !expanded_selector.starts_with("not_expanded")
+            && !expanded_selector.starts_with("not expanded")
+            && !expanded_selector.starts_with("not-open")
+            && !expanded_selector.starts_with("not_open")
+            && !expanded_selector.starts_with("not open")
+            && !(expanded_selector.starts_with("closed")
+                && !expanded_selector.ends_with("=false")
+                && !expanded_selector.ends_with(":false"))
+            && !expanded_selector.ends_with("=false")
+            && !expanded_selector.ends_with(":false")
+            && expanded_selector != "closed";
         return filter_som_elements(som, selector, |element| {
             let matches_state = |value: &serde_json::Value| match value {
                 serde_json::Value::Bool(value) => *value == wants_expanded,
@@ -8941,6 +8967,7 @@ mod tests {
         for (selector, expected) in [
             ("selected=true", vec!["e1", "e2"]),
             ("aria selected : true", vec!["e1", "e2"]),
+            ("aria\tselected\n:\ttrue", vec!["e1", "e2"]),
             ("selected=false", vec!["e3"]),
             ("not-selected", vec!["e3"]),
             ("not_selected", vec!["e3"]),
@@ -9069,6 +9096,7 @@ mod tests {
             "current:true",
             "current= true",
             "current : true",
+            "aria\tcurrent\n:\ttrue",
             "aria-current=true",
             "aria current=true",
             "current=\"true\"",
@@ -9401,6 +9429,43 @@ mod tests {
             ("aria-expanded", vec!["e1"]),
             ("collapsed", vec!["e2"]),
             ("closed", vec!["e2"]),
+            ("not-expanded", vec!["e2"]),
+            ("not_expanded", vec!["e2"]),
+            ("not expanded", vec!["e2"]),
+            ("not-open", vec!["e2"]),
+            ("not_open", vec!["e2"]),
+            ("not open", vec!["e2"]),
+            ("not-closed", vec!["e1"]),
+            ("not_closed", vec!["e1"]),
+            ("not closed", vec!["e1"]),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, expected, "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_expanded_accepts_explicit_boolean_aliases() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-expanded": true}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"expanded": "false"}}));
+
+        for (selector, expected) in [
+            ("expanded = true", vec!["e1"]),
+            ("aria expanded : true", vec!["e1"]),
+            ("aria\texpanded\n:\ttrue", vec!["e1"]),
+            ("collapsed=false", vec!["e1"]),
+            ("aria-expanded = false", vec!["e2"]),
+            ("collapsed : true", vec!["e2"]),
+            ("open=false", vec!["e2"]),
+            ("closed=true", vec!["e2"]),
+            ("closed=false", vec!["e1"]),
         ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
