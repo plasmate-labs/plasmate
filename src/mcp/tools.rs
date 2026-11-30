@@ -64,11 +64,11 @@ const SOM_PROGRESS_SELECTOR_DESCRIPTION: &str =
 const SOM_CLEAR_ACTION_SELECTOR_DESCRIPTION: &str =
     " Action aliases also accept type text and select option forms, including action:type text and action:select option. Clear actions also accept clear_text, clear-text, and clear text aliases, including action:clear_text, action:clear-text, and action:clear text.";
 const SOM_STATE_PRESENCE_SELECTOR_DESCRIPTION: &str =
-    " Explicit CSS presence selectors `[aria-modal]`, `[aria-checked]`, and `[inert]` match modal, checked-state, or inert elements without requiring a value; value forms such as `[aria-modal='true']` are also supported. Compact ARIA value forms such as `aria-pressed=true` and `aria-current:page` are supported too. Use `pressed`/`unpressed` or `pressed=true`/`pressed=false` (or `aria-pressed`) to match toggle state, including flattened or nested ARIA metadata; mixed states match neither. Busy-state selectors also accept explicit `busy=true`/`busy=false` and `aria-busy=true`/`aria-busy=false` forms, including `:` and spaced separators. Use `disabled`/`enabled`, `required`/`optional`, `readonly`/`editable`/`writable`, or `locked` to match effective control state; `required` includes `aria-required=true`, while `read-only`, `read_only`, `read only`, `readonly controls`, and `read-only-controls` are accepted readonly aliases, while `editable controls`, `editable-control`, `writable controls`, `writable-control`, and their underscore/spaced forms select the effective writable state. `locked control`, `locked controls`, `locked_control`, and `locked-control` are accepted locked aliases.";
+    " Explicit CSS presence selectors `[aria-modal]`, `[aria-checked]`, and `[inert]` match modal, checked-state, or inert elements without requiring a value; value forms such as `[aria-modal='true']` are also supported. Compact ARIA value forms such as `aria-pressed=true` and `aria-current:page` are supported too. Use `pressed`/`unpressed` or `pressed=true`/`pressed=false` (or `aria-pressed`) to match toggle state, including flattened or nested ARIA metadata; mixed states match neither. Busy-state selectors also accept explicit `busy=true`/`busy=false` and `aria-busy=true`/`aria-busy=false` forms, including `:` and spaced separators. Use `disabled`/`enabled`, `required`/`optional`, `invalid`/`valid`, `readonly`/`editable`/`writable`, or `locked` to match effective control state; `required` includes `aria-required=true`, while `invalid` includes `aria-invalid=true`, while `read-only`, `read_only`, `read only`, `readonly controls`, and `read-only-controls` are accepted readonly aliases, while `editable controls`, `editable-control`, `writable controls`, `writable-control`, and their underscore/spaced forms select the effective writable state. `locked control`, `locked controls`, `locked_control`, and `locked-control` are accepted locked aliases.";
 
 const SOM_TABLE_SELECTOR_DESCRIPTION: &str = " Table-like element selectors also include data_table/data_tables and data-table/data-tables, data-grid/data-grids, data_grid/data_grids, datagrid/datagrids, table_grid/table_grids, table-grid/table-grids, tablegrid/tablegrids, and spaced data table/data tables, data grid/data grids, or table grid/table grids forms.";
 const SOM_HTML_SELECTOR_DESCRIPTION: &str = " HTML tag aliases include div for SOM group elements, and picture/pictures/image_item/image-item/image item/imageitems for image elements. Document metadata selectors also include `lang`/`dir` presence, exact, prefix, suffix, substring, token, and dash-prefix forms such as `[lang|=en]` and `dir=rtl`.";
-const SOM_CSS_ATTRIBUTE_SELECTOR_DESCRIPTION: &str = " CSS-style attribute selectors such as [data-state='open'], [aria-label~='save'], and [role='button'] are supported. Class-token hooks also accept compact forms such as class~=card and class ~ = 'card'.";
+const SOM_CSS_ATTRIBUTE_SELECTOR_DESCRIPTION: &str = " CSS-style attribute selectors such as [data-state='open'], [aria-label~='save'], [aria-errormessage='email-error'], [aria-placeholder='name@example.com'], [aria-invalid='true'], and [role='button'] are supported. Class-token hooks also accept compact forms such as class~=card and class ~ = 'card'.";
 
 /// Parameters for fetch_page tool.
 #[derive(Debug, Deserialize)]
@@ -1169,7 +1169,7 @@ pub fn extract_links_definition() -> ToolDefinition {
                 "selector": {
                     "type": "string",
                     "maxLength": MAX_MCP_SELECTOR_BYTES,
-                    "description": format!("{SOM_SELECTOR_DESCRIPTION}{SOM_TEXTAREA_ALIAS_DESCRIPTION}{SOM_CLASS_STRING_OPERATOR_DESCRIPTION}{SOM_SELECTOR_QUOTING_DESCRIPTION}{SOM_ARIA_WIDGET_SELECTOR_DESCRIPTION}{SOM_LANDMARK_SELECTOR_DESCRIPTION}{SOM_LIVE_REGION_SELECTOR_DESCRIPTION}{SOM_INLINE_TEXT_TAG_ALIAS_DESCRIPTION}{SOM_TABLE_SELECTOR_DESCRIPTION}{SOM_COMPOUND_SELECTOR_DESCRIPTION}{SOM_BRAILLE_SELECTOR_DESCRIPTION}{SOM_PROGRESS_SELECTOR_DESCRIPTION}{SOM_CLEAR_ACTION_SELECTOR_DESCRIPTION}{SOM_STATE_PRESENCE_SELECTOR_DESCRIPTION}{SOM_HTML_SELECTOR_DESCRIPTION}")
+                    "description": format!("{SOM_SELECTOR_DESCRIPTION}{SOM_TEXTAREA_ALIAS_DESCRIPTION}{SOM_CLASS_STRING_OPERATOR_DESCRIPTION}{SOM_SELECTOR_QUOTING_DESCRIPTION}{SOM_ARIA_WIDGET_SELECTOR_DESCRIPTION}{SOM_LANDMARK_SELECTOR_DESCRIPTION}{SOM_LIVE_REGION_SELECTOR_DESCRIPTION}{SOM_INLINE_TEXT_TAG_ALIAS_DESCRIPTION}{SOM_TABLE_SELECTOR_DESCRIPTION}{SOM_COMPOUND_SELECTOR_DESCRIPTION}{SOM_BRAILLE_SELECTOR_DESCRIPTION}{SOM_PROGRESS_SELECTOR_DESCRIPTION}{SOM_CLEAR_ACTION_SELECTOR_DESCRIPTION}{SOM_STATE_PRESENCE_SELECTOR_DESCRIPTION}{SOM_HTML_SELECTOR_DESCRIPTION}{SOM_CSS_ATTRIBUTE_SELECTOR_DESCRIPTION}")
                 },
                 "max_links": {
                     "type": "integer",
@@ -4232,7 +4232,7 @@ pub fn open_page_definition() -> ToolDefinition {
                 "selector": {
                     "type": "string",
                     "maxLength": MAX_MCP_SELECTOR_BYTES,
-                    "description": format!("{SOM_SELECTOR_DESCRIPTION}{SOM_TEXTAREA_ALIAS_DESCRIPTION}{SOM_CLASS_STRING_OPERATOR_DESCRIPTION}{SOM_SELECTOR_QUOTING_DESCRIPTION}{SOM_ARIA_WIDGET_SELECTOR_DESCRIPTION}{SOM_LANDMARK_SELECTOR_DESCRIPTION}{SOM_LIVE_REGION_SELECTOR_DESCRIPTION}{SOM_TABLE_SELECTOR_DESCRIPTION}{SOM_COMPOUND_SELECTOR_DESCRIPTION}{SOM_BRAILLE_SELECTOR_DESCRIPTION}{SOM_PROGRESS_SELECTOR_DESCRIPTION}{SOM_CLEAR_ACTION_SELECTOR_DESCRIPTION}{SOM_HTML_SELECTOR_DESCRIPTION}")
+                    "description": format!("{SOM_SELECTOR_DESCRIPTION}{SOM_TEXTAREA_ALIAS_DESCRIPTION}{SOM_CLASS_STRING_OPERATOR_DESCRIPTION}{SOM_SELECTOR_QUOTING_DESCRIPTION}{SOM_ARIA_WIDGET_SELECTOR_DESCRIPTION}{SOM_LANDMARK_SELECTOR_DESCRIPTION}{SOM_LIVE_REGION_SELECTOR_DESCRIPTION}{SOM_TABLE_SELECTOR_DESCRIPTION}{SOM_COMPOUND_SELECTOR_DESCRIPTION}{SOM_BRAILLE_SELECTOR_DESCRIPTION}{SOM_PROGRESS_SELECTOR_DESCRIPTION}{SOM_CLEAR_ACTION_SELECTOR_DESCRIPTION}{SOM_HTML_SELECTOR_DESCRIPTION}{SOM_CSS_ATTRIBUTE_SELECTOR_DESCRIPTION}")
                 }
             },
             "required": ["url"],
@@ -7115,6 +7115,31 @@ mod tests {
     }
 
     #[test]
+    fn selector_schemas_advertise_error_and_placeholder_attributes() {
+        for definition in [
+            fetch_page_definition(),
+            extract_text_definition(),
+            extract_links_definition(),
+            inspect_page_definition(),
+            open_page_definition(),
+        ] {
+            let description = definition.input_schema["properties"]["selector"]["description"]
+                .as_str()
+                .unwrap_or_default();
+            assert!(
+                description.contains("[aria-errormessage='email-error']"),
+                "{} must advertise ARIA error-message selectors",
+                definition.name
+            );
+            assert!(
+                description.contains("[aria-placeholder='name@example.com']"),
+                "{} must advertise ARIA placeholder selectors",
+                definition.name
+            );
+        }
+    }
+
+    #[test]
     fn selector_schemas_advertise_plural_input_alias() {
         for definition in [
             fetch_page_definition(),
@@ -7150,6 +7175,7 @@ mod tests {
             assert!(
                 description.contains("[aria-current]")
                     && description.contains("[aria-checked]")
+                    && description.contains("[aria-invalid='true']")
                     && description.contains("[aria-pressed]")
                     && description.contains("[aria-sort]"),
                 "{} should advertise common ARIA state selectors",

@@ -164,6 +164,8 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   corresponding boolean state, including nested `aria` metadata.
 ///   `pressed`/`unpressed` (and `aria-pressed`) match toggle controls with the
 ///   corresponding boolean state; `mixed` remains excluded from both.
+///   `invalid`/`valid` match interactive controls with `aria-invalid=true` or
+///   its false/absent counterpart.
 ///   `busy`/`loading` and `not-busy`/`not-loading` (and explicit `=true`/`:true`
 ///   or `=false`/`:false` forms) match elements with the corresponding
 ///   `aria-busy` state, including nested `aria` metadata. `indeterminate`/`mixed`
@@ -1501,6 +1503,36 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                     .any(is_true)
             });
             is_required == want_required
+        });
+    }
+
+    // Bare invalid/valid selectors describe effective form validation state.
+    // ARIA exposes the state as a boolean-like value on aria-invalid; absent
+    // and false values are treated as valid for the inverse selector.
+    if matches!(selector_lower.as_str(), "invalid" | "valid") {
+        let want_invalid = selector_lower == "invalid";
+        return filter_som_elements(som, selector, |element| {
+            if !element.role.is_interactive() {
+                return false;
+            }
+            let is_invalid_value = |value: &serde_json::Value| {
+                value.as_bool().unwrap_or_else(|| {
+                    value.as_i64().is_some_and(|value| value == 1)
+                        || value.as_str().is_some_and(|value| {
+                            value.eq_ignore_ascii_case("true")
+                                || value.eq_ignore_ascii_case("grammar")
+                                || value.eq_ignore_ascii_case("spelling")
+                                || value == "1"
+                        })
+                })
+            };
+            let is_invalid = element.attrs.as_ref().is_some_and(|attrs| {
+                ["aria-invalid", "aria_invalid"]
+                    .into_iter()
+                    .filter_map(|key| attrs.get(key))
+                    .any(is_invalid_value)
+            });
+            is_invalid == want_invalid
         });
     }
 
@@ -4686,7 +4718,8 @@ mod tests {
             actions: None,
             attrs: Some(serde_json::json!({
                 "aria-errormessage": "email-error",
-                "aria-placeholder": "name@example.com"
+                "aria-placeholder": "name@example.com",
+                "aria-invalid": "true"
             })),
             children: None,
             hints: None,
@@ -4698,6 +4731,8 @@ mod tests {
             "[aria-errormessage=email-error]",
             "[aria-placeholder]",
             "[aria-placeholder='name@example.com']",
+            "[aria-invalid]",
+            "[aria-invalid=true]",
         ] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
@@ -4936,6 +4971,7 @@ mod tests {
     #[test]
     fn test_selector_matches_css_aria_state_values_and_validation_presence() {
         let mut som = make_test_som();
+        som.regions[1].elements.clear();
         som.regions[1].elements.push(Element {
             id: "e-aria-value-hook".to_string(),
             role: ElementRole::TextInput,
@@ -4958,10 +4994,19 @@ mod tests {
             "[aria-invalid]",
             "[aria_invalid='true']",
             "[aria-required]",
+            "invalid",
         ] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements[0].id, "e-aria-value-hook");
+        }
+
+        for value in ["grammar", "spelling"] {
+            som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-invalid": value}));
+            let filtered = apply_selector(&som, "invalid");
+            assert_eq!(filtered.regions.len(), 1, "aria-invalid={value}");
+            assert_eq!(filtered.regions[0].elements.len(), 1, "aria-invalid={value}");
             assert_eq!(filtered.regions[0].elements[0].id, "e-aria-value-hook");
         }
     }
