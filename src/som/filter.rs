@@ -1459,6 +1459,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
         .strip_prefix("current:")
         .or_else(|| selector_lower.strip_prefix("current="))
         .map(str::trim)
+        .map(strip_selector_quotes)
         .filter(|value| !value.is_empty());
     if matches!(
         selector_lower.as_str(),
@@ -8867,7 +8868,12 @@ mod tests {
             assert_eq!(filtered.regions[0].elements[0].id, "e-current");
         }
 
-        for selector in ["current:page", "current=page"] {
+        for selector in [
+            "current:page",
+            "current=page",
+            "current:\"page\"",
+            "current='page'",
+        ] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements[0].id, "e-current");
