@@ -1515,11 +1515,14 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             if !element.role.is_interactive() {
                 return false;
             }
-            let is_true = |value: &serde_json::Value| {
+            let is_invalid_value = |value: &serde_json::Value| {
                 value.as_bool().unwrap_or_else(|| {
                     value.as_i64().is_some_and(|value| value == 1)
                         || value.as_str().is_some_and(|value| {
-                            value.eq_ignore_ascii_case("true") || value == "1"
+                            value.eq_ignore_ascii_case("true")
+                                || value.eq_ignore_ascii_case("grammar")
+                                || value.eq_ignore_ascii_case("spelling")
+                                || value == "1"
                         })
                 })
             };
@@ -1527,7 +1530,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 ["aria-invalid", "aria_invalid"]
                     .into_iter()
                     .filter_map(|key| attrs.get(key))
-                    .any(is_true)
+                    .any(is_invalid_value)
             });
             is_invalid == want_invalid
         });
@@ -5014,6 +5017,14 @@ mod tests {
         assert_eq!(valid.regions.len(), 1);
         assert_eq!(valid.regions[0].elements.len(), 1);
         assert_eq!(valid.regions[0].elements[0].id, "e-aria-valid-hook");
+
+        for value in ["grammar", "spelling"] {
+            som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-invalid": value}));
+            let filtered = apply_selector(&som, "invalid");
+            assert_eq!(filtered.regions.len(), 1, "aria-invalid={value}");
+            assert_eq!(filtered.regions[0].elements.len(), 1, "aria-invalid={value}");
+            assert_eq!(filtered.regions[0].elements[0].id, "e-aria-valid-hook");
+        }
     }
 
     #[test]
