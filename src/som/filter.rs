@@ -958,7 +958,13 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                         .or_else(|| attrs.get("data_state"))
                         .is_some_and(|value| {
                             let state = value.as_str().unwrap_or_default();
-                            let is_open = state.eq_ignore_ascii_case("open");
+                            let is_open = state.eq_ignore_ascii_case("open")
+                                || state.eq_ignore_ascii_case("expanded");
+                            let is_closed = state.eq_ignore_ascii_case("closed")
+                                || state.eq_ignore_ascii_case("collapsed");
+                            if !is_open && !is_closed {
+                                return false;
+                            }
                             is_open == wants_expanded
                         })
             })
@@ -9512,6 +9518,31 @@ mod tests {
             ("closed", vec!["e2"]),
             ("data_state:closed", vec!["e2"]),
             ("data-state=expanded", vec!["e1"]),
+            ("data_state:collapsed", vec!["e2"]),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, expected, "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_expanded_matches_expanded_data_state_values() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs =
+            Some(serde_json::json!({"data-state": "expanded"}));
+        som.regions[1].elements[0].attrs =
+            Some(serde_json::json!({"data_state": "COLLAPSED"}));
+
+        for (selector, expected) in [
+            ("expanded", vec!["e1"]),
+            ("data-state=expanded", vec!["e1"]),
+            ("collapsed", vec!["e2"]),
             ("data_state:collapsed", vec!["e2"]),
         ] {
             let filtered = apply_selector(&som, selector);
