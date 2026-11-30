@@ -164,7 +164,10 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   corresponding boolean state, including nested `aria` metadata.
 ///   `pressed`/`unpressed` (and `aria-pressed`) match toggle controls with the
 ///   corresponding boolean state; `mixed` remains excluded from both.
-///   `indeterminate`/`mixed` (and `aria-checked`) match controls with the ARIA
+///   `busy`/`loading` and `not-busy`/`not-loading` (and explicit `=true`/`:true`
+///   or `=false`/`:false` forms) match elements with the corresponding
+///   `aria-busy` state, including nested `aria` metadata. `indeterminate`/`mixed`
+///   (and `aria-checked`) match controls with the ARIA
 ///   `mixed` state, including nested `aria` metadata.
 /// - Label/text search: `label:<text>` / `label=<text>` (also `text:<text>` /
 ///   `text=<text>`, `name:<text>` /
@@ -730,7 +733,11 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     let pressed_selector = selector
         .to_ascii_lowercase()
         .replace(" = ", "=")
-        .replace(" : ", ":");
+        .replace(" : ", ":")
+        .replace("= ", "=")
+        .replace(" =", "=")
+        .replace(": ", ":")
+        .replace(" :", ":");
     if matches!(
         pressed_selector.as_str(),
         "pressed"
@@ -819,6 +826,10 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "busy-item"
             | "busy_item"
             | "loading"
+            | "not loading"
+            | "not-loading"
+            | "not_loading"
+            | "idle"
             | "not busy"
             | "not-busy"
             | "not_busy"
@@ -826,6 +837,22 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria-busy"
             | "aria_busy"
             | "aria busy"
+            | "busy=true"
+            | "busy:true"
+            | "aria-busy=true"
+            | "aria-busy:true"
+            | "aria_busy=true"
+            | "aria_busy:true"
+            | "aria busy=true"
+            | "aria busy:true"
+            | "loading=true"
+            | "loading:true"
+            | "not-loading=false"
+            | "not-loading:false"
+            | "not_loading=false"
+            | "not_loading:false"
+            | "loading=false"
+            | "loading:false"
             | "busy=false"
             | "busy:false"
             | "aria-busy=false"
@@ -841,6 +868,16 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "not-busy"
                 | "not_busy"
                 | "loaded"
+                | "not loading"
+                | "not-loading"
+                | "not_loading"
+                | "idle"
+                | "loading=false"
+                | "loading:false"
+                | "not-loading=false"
+                | "not-loading:false"
+                | "not_loading=false"
+                | "not_loading:false"
                 | "busy=false"
                 | "busy:false"
                 | "aria-busy=false"
@@ -1377,10 +1414,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     {
         return filter_som_elements(som, selector, |element| {
             element.attrs.as_ref().is_some_and(|attrs| {
-                ["aria-current", "aria_current"]
-                    .into_iter()
-                    .filter_map(|key| attrs.get(key))
-                    .any(|value| match value {
+                let matches_current = |value: &serde_json::Value| match value {
                         serde_json::Value::Bool(current) => *current,
                         serde_json::Value::String(current) => {
                             let current = current.trim();
@@ -1391,7 +1425,16 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                                 })
                         }
                         _ => false,
-                    })
+                    };
+                ["aria-current", "aria_current"]
+                    .into_iter()
+                    .filter_map(|key| attrs.get(key))
+                    .any(matches_current)
+                    || attrs
+                        .get("aria")
+                        .and_then(serde_json::Value::as_object)
+                        .and_then(|aria| aria.get("current"))
+                        .is_some_and(matches_current)
             })
         });
     }
@@ -4439,8 +4482,12 @@ mod tests {
             ("pressed", "e-pressed"),
             ("pressed=true", "e-pressed"),
             ("pressed = true", "e-pressed"),
+            ("pressed= true", "e-pressed"),
+            ("pressed =true", "e-pressed"),
             ("pressed:false", "e-unpressed"),
             ("pressed : false", "e-unpressed"),
+            ("pressed: false", "e-unpressed"),
+            ("pressed :false", "e-unpressed"),
             ("unpressed", "e-unpressed"),
         ] {
             let filtered = apply_selector(&som, selector);
@@ -8957,6 +9004,63 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_busy_explicit_aliases_match_true_aria_state() {
+        let mut som = test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": true}}));
+
+        for selector in [
+            "busy=true", "busy:true", "aria-busy=true", "aria-busy:true", "aria_busy=true",
+            "aria_busy:true", "aria busy=true", "aria busy:true",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .filter_map(|element| element.id.as_deref())
+                .collect();
+            assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_loading_explicit_aliases_match_busy_state() {
+        let mut som = test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
+
+        for selector in ["loading=true", "loading:true"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .filter_map(|element| element.id.as_deref())
+                .collect();
+            assert_eq!(ids, ["e1"], "selector: {selector}");
+        }
+
+        for selector in [
+            "loading=false",
+            "loading:false",
+            "not-loading",
+            "not-loading=false",
+            "not-loading:false",
+            "idle",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .filter_map(|element| element.id.as_deref())
+                .collect();
+            assert_eq!(ids, ["e2"], "selector: {selector}");
         }
     }
 
