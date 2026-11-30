@@ -919,7 +919,11 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match controls and regions that are currently busy/loading without
     // requiring callers to know whether the compiler flattened ARIA metadata.
-    let busy_selector = selector.to_ascii_lowercase();
+    let busy_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
+        .replace("= ", "=")
+        .replace(" =", "=")
+        .replace(": ", ":")
+        .replace(" :", ":");
     if matches!(
         busy_selector.as_str(),
         "busy"
@@ -9284,6 +9288,32 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_busy_accepts_whitespace_around_state_operator() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
+
+        for selector in [
+            "busy = true",
+            "busy : true",
+            "aria-busy = true",
+            "aria busy : true",
+            "loading = false",
+            "not-loading : false",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            let expected = if selector.contains("false") { vec!["e2"] } else { vec!["e1"] };
+            assert_eq!(ids, expected, "selector: {selector}");
         }
     }
 
