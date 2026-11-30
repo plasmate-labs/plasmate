@@ -68,7 +68,7 @@ const SOM_STATE_PRESENCE_SELECTOR_DESCRIPTION: &str =
 
 const SOM_TABLE_SELECTOR_DESCRIPTION: &str = " Table-like element selectors also include data_table/data_tables and data-table/data-tables, data-grid/data-grids, data_grid/data_grids, datagrid/datagrids, table_grid/table_grids, table-grid/table-grids, tablegrid/tablegrids, and spaced data table/data tables, data grid/data grids, or table grid/table grids forms.";
 const SOM_HTML_SELECTOR_DESCRIPTION: &str = " HTML tag aliases include div for SOM group elements, and picture/pictures/image_item/image-item/image item/imageitems for image elements. Document metadata selectors also include `lang`/`dir` presence, exact, prefix, suffix, substring, token, and dash-prefix forms such as `[lang|=en]` and `dir=rtl`.";
-const SOM_CSS_ATTRIBUTE_SELECTOR_DESCRIPTION: &str = " CSS-style attribute selectors such as [data-state='open'], [aria-label~='save'], and [role='button'] are supported. Class-token hooks also accept compact forms such as class~=card and class ~ = 'card'.";
+const SOM_CSS_ATTRIBUTE_SELECTOR_DESCRIPTION: &str = " CSS-style attribute selectors such as [data-state='open'], [aria-label~='save'], [aria-errormessage='email-error'], [aria-placeholder='name@example.com'], and [role='button'] are supported. Class-token hooks also accept compact forms such as class~=card and class ~ = 'card'.";
 
 /// Parameters for fetch_page tool.
 #[derive(Debug, Deserialize)]
@@ -7112,6 +7112,31 @@ mod tests {
             Err("Invalid arguments: selector exceeds 256 bytes".to_string())
         );
         assert!(validate_mcp_selector(None).is_ok());
+    }
+
+    #[test]
+    fn selector_schemas_advertise_error_and_placeholder_attributes() {
+        for definition in [
+            fetch_page_definition(),
+            extract_text_definition(),
+            extract_links_definition(),
+            inspect_page_definition(),
+            open_page_definition(),
+        ] {
+            let description = definition.input_schema["properties"]["selector"]["description"]
+                .as_str()
+                .unwrap_or_default();
+            assert!(
+                description.contains("[aria-errormessage='email-error']"),
+                "{} must advertise ARIA error-message selectors",
+                definition.name
+            );
+            assert!(
+                description.contains("[aria-placeholder='name@example.com']"),
+                "{} must advertise ARIA placeholder selectors",
+                definition.name
+            );
+        }
     }
 
     #[test]
