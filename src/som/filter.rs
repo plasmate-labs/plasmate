@@ -751,6 +751,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria-pressed"
             | "aria_pressed"
             | "aria pressed"
+            | "aria-pressed=true"
+            | "aria-pressed:true"
+            | "aria_pressed=true"
+            | "aria_pressed:true"
+            | "aria pressed=true"
+            | "aria pressed:true"
             | "pressed=true"
             | "pressed:true"
             | "pressed=false"
@@ -4481,10 +4487,18 @@ mod tests {
         for (selector, expected) in [
             ("pressed", "e-pressed"),
             ("pressed=true", "e-pressed"),
+            ("aria-pressed=true", "e-pressed"),
+            ("aria-pressed:true", "e-pressed"),
+            ("aria_pressed=true", "e-pressed"),
+            ("aria pressed=true", "e-pressed"),
             ("pressed = true", "e-pressed"),
             ("pressed= true", "e-pressed"),
             ("pressed =true", "e-pressed"),
             ("pressed:false", "e-unpressed"),
+            ("aria-pressed=false", "e-unpressed"),
+            ("aria-pressed:false", "e-unpressed"),
+            ("aria_pressed=false", "e-unpressed"),
+            ("aria pressed=false", "e-unpressed"),
             ("pressed : false", "e-unpressed"),
             ("pressed: false", "e-unpressed"),
             ("pressed :false", "e-unpressed"),
