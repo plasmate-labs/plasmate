@@ -737,8 +737,16 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match selected tabs, options, rows, and other widgets without requiring
     // callers to know which ARIA widget role owns the selection state.
+    let selected_selector = selector
+        .to_ascii_lowercase()
+        .replace(" = ", "=")
+        .replace(" : ", ":")
+        .replace("= ", "=")
+        .replace(" =", "=")
+        .replace(": ", ":")
+        .replace(" :", ":");
     if matches!(
-        selector.to_ascii_lowercase().as_str(),
+        selected_selector.as_str(),
         "selected"
             | "selected item"
             | "selected-item"
@@ -746,15 +754,48 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria-selected"
             | "aria_selected"
             | "aria selected"
+            | "selected=true"
+            | "selected:true"
+            | "aria-selected=true"
+            | "aria-selected:true"
+            | "aria_selected=true"
+            | "aria_selected:true"
+            | "aria selected=true"
+            | "aria selected:true"
+            | "selected=false"
+            | "selected:false"
+            | "aria-selected=false"
+            | "aria-selected:false"
+            | "aria_selected=false"
+            | "aria_selected:false"
+            | "aria selected=false"
+            | "aria selected:false"
     ) {
+        let wants_selected = !matches!(
+            selected_selector.as_str(),
+            "selected=false"
+                | "selected:false"
+                | "aria-selected=false"
+                | "aria-selected:false"
+                | "aria_selected=false"
+                | "aria_selected:false"
+                | "aria selected=false"
+                | "aria selected:false"
+        );
         return filter_som_elements(som, selector, |element| {
-            let is_meaningful = |value: &serde_json::Value| match value {
-                serde_json::Value::Bool(value) => *value,
+            let matches_state = |value: &serde_json::Value| match value {
+                serde_json::Value::Bool(value) => *value == wants_selected,
                 serde_json::Value::String(value) => {
                     let value = value.trim();
-                    !value.is_empty()
-                        && !value.eq_ignore_ascii_case("false")
-                        && !value.eq_ignore_ascii_case("none")
+                    if wants_selected {
+                        !value.is_empty()
+                            && !value.eq_ignore_ascii_case("false")
+                            && !value.eq_ignore_ascii_case("none")
+                    } else {
+                        value.is_empty()
+                            || value.eq_ignore_ascii_case("false")
+                            || value.eq_ignore_ascii_case("none")
+                    }
                 }
                 _ => false,
             };
@@ -762,12 +803,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 attrs
                     .get("aria-selected")
                     .or_else(|| attrs.get("aria_selected"))
-                    .is_some_and(is_meaningful)
+                    .is_some_and(matches_state)
                     || attrs
                         .get("aria")
                         .and_then(serde_json::Value::as_object)
                         .and_then(|aria| aria.get("selected"))
-                        .is_some_and(is_meaningful)
+                        .is_some_and(matches_state)
             })
         });
     }
@@ -8831,6 +8872,29 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, vec!["e1", "e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selected_selector_accepts_explicit_boolean_state() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria": {"selected": true}}));
+        som.regions[0].elements[1].attrs = Some(serde_json::json!({"aria-selected": "false"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-selected": "page"}));
+
+        for (selector, expected) in [
+            ("selected=true", vec!["e1", "e3"]),
+            ("aria selected : true", vec!["e1", "e3"]),
+            ("selected=false", vec!["e2"]),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, expected, "selector: {selector}");
         }
     }
 
