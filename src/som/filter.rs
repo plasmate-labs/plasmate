@@ -884,8 +884,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match disclosure controls by their expanded/collapsed state without
     // requiring callers to know the control's widget role.
-    let expanded_selector = selector
-        .to_ascii_lowercase()
+    let expanded_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
         .replace(" = ", "=")
         .replace(" : ", ":")
         .replace("= ", "=")
@@ -9437,6 +9436,7 @@ mod tests {
         for (selector, expected) in [
             ("expanded = true", vec!["e1"]),
             ("aria expanded : true", vec!["e1"]),
+            ("aria\texpanded\n:\ttrue", vec!["e1"]),
             ("collapsed=false", vec!["e1"]),
             ("aria-expanded = false", vec!["e2"]),
             ("collapsed : true", vec!["e2"]),
