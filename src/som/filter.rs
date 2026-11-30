@@ -770,6 +770,9 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria_selected:false"
             | "aria selected=false"
             | "aria selected:false"
+            | "not-selected"
+            | "not_selected"
+            | "not selected"
     ) {
         let wants_selected = !matches!(
             selected_selector.as_str(),
@@ -781,6 +784,9 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "aria_selected:false"
                 | "aria selected=false"
                 | "aria selected:false"
+                | "not-selected"
+                | "not_selected"
+                | "not selected"
         );
         return filter_som_elements(som, selector, |element| {
             let matches_state = |value: &serde_json::Value| match value {
@@ -8879,13 +8885,16 @@ mod tests {
     fn test_selected_selector_accepts_explicit_boolean_state() {
         let mut som = make_test_som();
         som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria": {"selected": true}}));
-        som.regions[0].elements[1].attrs = Some(serde_json::json!({"aria-selected": "false"}));
+        som.regions[1].elements[1].attrs = Some(serde_json::json!({"aria-selected": "false"}));
         som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-selected": "page"}));
 
         for (selector, expected) in [
-            ("selected=true", vec!["e1", "e3"]),
-            ("aria selected : true", vec!["e1", "e3"]),
-            ("selected=false", vec!["e2"]),
+            ("selected=true", vec!["e1", "e2"]),
+            ("aria selected : true", vec!["e1", "e2"]),
+            ("selected=false", vec!["e3"]),
+            ("not-selected", vec!["e3"]),
+            ("not_selected", vec!["e3"]),
+            ("not selected", vec!["e3"]),
         ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
