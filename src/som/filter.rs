@@ -655,8 +655,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match the active item in navigation, pagination, breadcrumbs, and other
     // widgets without requiring callers to know the exact aria-current token.
-    let current_selector = selector
-        .to_ascii_lowercase()
+    let current_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
         .replace(" = ", "=")
         .replace(" =", "=")
         .replace("= ", "=")
@@ -739,8 +738,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match selected tabs, options, rows, and other widgets without requiring
     // callers to know which ARIA widget role owns the selection state.
-    let selected_selector = selector
-        .to_ascii_lowercase()
+    let selected_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
         .replace(" = ", "=")
         .replace(" : ", ":")
         .replace("= ", "=")
@@ -8941,6 +8939,7 @@ mod tests {
         for (selector, expected) in [
             ("selected=true", vec!["e1", "e2"]),
             ("aria selected : true", vec!["e1", "e2"]),
+            ("aria\tselected\n:\ttrue", vec!["e1", "e2"]),
             ("selected=false", vec!["e3"]),
             ("not-selected", vec!["e3"]),
             ("not_selected", vec!["e3"]),
@@ -9069,6 +9068,7 @@ mod tests {
             "current:true",
             "current= true",
             "current : true",
+            "aria\tcurrent\n:\ttrue",
             "aria-current=true",
             "aria current=true",
             "current=\"true\"",
