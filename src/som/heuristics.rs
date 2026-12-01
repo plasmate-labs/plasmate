@@ -240,6 +240,7 @@ fn normalize_inline_style(style: &str) -> String {
 fn inline_style_hides_element(style: &str) -> bool {
     style.contains("display:none")
         || style.contains("visibility:hidden")
+        || style.contains("content-visibility:hidden")
         || style.contains("opacity:0")
         || style.contains("font-size:0")
         || (style.contains("clip:rect(0") && style.contains("position:absolute"))

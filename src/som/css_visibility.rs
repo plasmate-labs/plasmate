@@ -86,6 +86,7 @@ impl VisibilityRules {
 
         let is_hidden = decl_lower.contains("display:none")
             || decl_lower.contains("visibility:hidden")
+            || decl_lower.contains("content-visibility:hidden")
             || decl_lower.contains("opacity:0")
             || (decl_lower.contains("clip:rect(0") && decl_lower.contains("position:absolute"))
             || (decl_lower.contains("height:0") && decl_lower.contains("overflow:hidden"))
