@@ -971,6 +971,34 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
         });
     }
 
+    // Match elements that are not explicitly hidden. This gives callers a
+    // semantic inverse to the existing `[hidden]` and `[aria-hidden]`
+    // attribute selectors without requiring knowledge of the source markup.
+    if matches!(
+        expanded_selector.as_str(),
+        "visible" | "shown" | "not-hidden" | "not_hidden" | "not hidden"
+    ) {
+        return filter_som_elements(som, selector, |element| {
+            let is_truthy = |value: &serde_json::Value| match value {
+                serde_json::Value::Bool(value) => *value,
+                serde_json::Value::Number(value) => value.as_i64().is_some_and(|value| value != 0),
+                serde_json::Value::String(value) => {
+                    !matches!(value.trim().to_ascii_lowercase().as_str(), "" | "false" | "0" | "none")
+                }
+                _ => false,
+            };
+            element.attrs.as_ref().is_none_or(|attrs| {
+                !attrs
+                    .get("hidden")
+                    .is_some_and(is_truthy)
+                    && !attrs
+                        .get("aria-hidden")
+                        .or_else(|| attrs.get("aria_hidden"))
+                        .is_some_and(is_truthy)
+            })
+        });
+    }
+
     // Match controls and regions that are currently busy/loading without
     // requiring callers to know whether the compiler flattened ARIA metadata.
     let busy_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
@@ -4491,6 +4519,25 @@ mod tests {
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements[0].id, "e2");
+        }
+    }
+
+    #[test]
+    fn test_selector_matches_visible_elements() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"hidden": true}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-hidden": "true"}));
+        som.regions[1].elements[1].attrs = Some(serde_json::json!({"aria-hidden": "false"}));
+
+        for selector in ["visible", "shown", "not-hidden", "not hidden"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, vec!["e3"], "selector: {selector}");
         }
     }
 
