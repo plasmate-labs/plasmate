@@ -221,6 +221,12 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 /// warning and selector recovery guidance) so callers always get usable output.
 pub fn apply_selector(som: &Som, selector: &str) -> Som {
     let selector = selector.trim();
+    if selector.len() > MAX_SELECTOR_BYTES {
+        eprintln!(
+            "Warning: selector exceeds the {MAX_SELECTOR_BYTES}-byte limit - returning full SOM"
+        );
+        return som.clone();
+    }
     // Accept the same quoted selector values that the role/action forms use.
     // This is convenient when selectors are passed through a shell or JSON
     // configuration layer that quotes every value uniformly.
@@ -260,12 +266,6 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     // keeps optional JSON/config fields quiet instead of emitting an
     // unknown-selector warning while preserving the full SOM contract.
     if selector.is_empty() {
-        return som.clone();
-    }
-    if selector.len() > MAX_SELECTOR_BYTES {
-        eprintln!(
-            "Warning: selector exceeds the {MAX_SELECTOR_BYTES}-byte limit - returning full SOM"
-        );
         return som.clone();
     }
     // Keep the caller's spelling for id selectors. Roles and actions are
@@ -9789,6 +9789,19 @@ mod tests {
                 "selector: {selector:?}"
             );
         }
+    }
+
+    #[test]
+    fn test_selector_limit_applies_before_whitespace_normalization() {
+        let som = make_test_som();
+        let oversized = format!("{}main", " ".repeat(MAX_SELECTOR_BYTES));
+
+        let filtered = apply_selector(&som, &oversized);
+
+        assert_eq!(
+            serde_json::to_value(&filtered).unwrap(),
+            serde_json::to_value(&som).unwrap()
+        );
     }
 
     #[test]

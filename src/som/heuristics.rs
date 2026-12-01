@@ -240,6 +240,7 @@ fn normalize_inline_style(style: &str) -> String {
 fn inline_style_hides_element(style: &str) -> bool {
     style.contains("display:none")
         || style.contains("visibility:hidden")
+        || style.contains("visibility:collapse")
         || style.contains("content-visibility:hidden")
         || inline_opacity_is_zero(style)
         || style.contains("font-size:0")
@@ -632,6 +633,13 @@ mod tests {
         assert!(inline_style_hides_element(&normalize_inline_style("opacity: 0")));
         assert!(!inline_style_hides_element(&normalize_inline_style("opacity: 0.5")));
         assert!(!inline_style_hides_element(&normalize_inline_style("opacity: 0.01")));
+    }
+
+    #[test]
+    fn inline_visibility_collapse_hides_element() {
+        assert!(inline_style_hides_element(&normalize_inline_style(
+            "visibility: collapse"
+        )));
     }
 }
 

@@ -101,6 +101,7 @@ impl VisibilityRules {
 
         let is_hidden = decl_lower.contains("display:none")
             || decl_lower.contains("visibility:hidden")
+            || decl_lower.contains("visibility:collapse")
             || decl_lower.contains("content-visibility:hidden")
             || opacity_is_zero
             || (decl_lower.contains("clip:rect(0") && decl_lower.contains("position:absolute"))
@@ -137,6 +138,15 @@ impl VisibilityRules {
                     continue;
                 }
 
+                // A compound selector such as `.modal.show` only makes the
+                // combination visible. It must not globally unhide `.modal`.
+                let is_simple_class_selector = segment.strip_prefix('.').is_some_and(|class| {
+                    !class.is_empty()
+                        && class
+                            .chars()
+                            .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_')
+                });
+
                 // Extract classes and IDs
                 let mut i = 0;
                 let bytes = segment.as_bytes();
@@ -156,7 +166,7 @@ impl VisibilityRules {
                             if is_hidden {
                                 self.hidden_classes.insert(class.to_string());
                             }
-                            if is_visible {
+                            if is_visible && is_simple_class_selector {
                                 self.visible_classes.insert(class.to_string());
                             }
                         }
@@ -279,6 +289,15 @@ mod tests {
     }
 
     #[test]
+    fn test_visibility_collapse() {
+        let html = r#"<html><head><style>
+            .collapsed { visibility: collapse; }
+        </style></head><body></body></html>"#;
+        let rules = VisibilityRules::from_html(html);
+        assert!(rules.is_hidden("tr", "collapsed", ""));
+    }
+
+    #[test]
     fn test_multiple_selectors() {
         let html = r#"<html><head><style>
             .hide, .d-none, .hidden { display: none; }
@@ -323,6 +342,16 @@ mod tests {
         let rules = VisibilityRules::from_html(html);
         assert!(rules.is_hidden("div", "d-none", ""));
         assert!(rules.is_hidden("div", "visually-hidden", ""));
+    }
+
+    #[test]
+    fn test_compound_visible_rule_does_not_unhide_base_class() {
+        let html = r#"<html><head><style>
+            .modal { display: none; }
+            .modal.show { display: block; }
+        </style></head><body></body></html>"#;
+        let rules = VisibilityRules::from_html(html);
+        assert!(rules.is_hidden("div", "modal", ""));
     }
 
     #[test]
