@@ -1004,7 +1004,13 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                         style.split(';').any(|declaration| {
                             let mut parts = declaration.splitn(2, ':');
                             let property = parts.next().unwrap_or_default().trim();
-                            let value = parts.next().unwrap_or_default().trim();
+                            let value = parts
+                                .next()
+                                .unwrap_or_default()
+                                .split('!')
+                                .next()
+                                .unwrap_or_default()
+                                .trim();
                             (property.eq_ignore_ascii_case("display")
                                 && value.eq_ignore_ascii_case("none"))
                                 || (property.eq_ignore_ascii_case("visibility")
@@ -4591,7 +4597,7 @@ mod tests {
             "style": "color: red; display: none"
         }));
         som.regions[1].elements[1].attrs = Some(serde_json::json!({
-            "style": "visibility: collapse"
+            "style": "visibility: collapse !important"
         }));
 
         let filtered = apply_selector(&som, "visible");
