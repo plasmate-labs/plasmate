@@ -988,13 +988,16 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 _ => false,
             };
             element.attrs.as_ref().is_none_or(|attrs| {
-                !attrs
-                    .get("hidden")
-                    .is_some_and(is_truthy)
-                    && !attrs
-                        .get("aria-hidden")
-                        .or_else(|| attrs.get("aria_hidden"))
-                        .is_some_and(is_truthy)
+                let aria_hidden = attrs
+                    .get("aria-hidden")
+                    .or_else(|| attrs.get("aria_hidden"))
+                    .or_else(|| {
+                        attrs
+                            .get("aria")
+                            .and_then(serde_json::Value::as_object)
+                            .and_then(|aria| aria.get("hidden"))
+                    });
+                !attrs.get("hidden").is_some_and(is_truthy) && !aria_hidden.is_some_and(is_truthy)
             })
         });
     }
@@ -4540,6 +4543,26 @@ mod tests {
                 .collect();
             assert_eq!(ids, vec!["e3"], "selector: {selector}");
         }
+    }
+
+    #[test]
+    fn test_selector_matches_visible_elements_with_nested_aria_hidden() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({
+            "aria": {"hidden": true}
+        }));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({
+            "aria": {"hidden": "false"}
+        }));
+
+        let filtered = apply_selector(&som, "visible");
+        let ids: Vec<_> = filtered
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .map(|element| element.id.as_str())
+            .collect();
+        assert_eq!(ids, vec!["e2", "e3"]);
     }
 
     #[test]
