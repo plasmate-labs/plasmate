@@ -1001,6 +1001,13 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                     .get("style")
                     .and_then(serde_json::Value::as_str)
                     .is_some_and(|style| {
+                        let is_zero_opacity = |value: &str| {
+                            value
+                                .strip_suffix('%')
+                                .or(Some(value))
+                                .and_then(|value| value.trim().parse::<f32>().ok())
+                                .is_some_and(|value| value == 0.0)
+                        };
                         style.split(';').any(|declaration| {
                             let mut parts = declaration.splitn(2, ':');
                             let property = parts.next().unwrap_or_default().trim();
@@ -1019,7 +1026,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                                         "hidden" | "collapse"
                                     ))
                                 || (property.eq_ignore_ascii_case("opacity")
-                                    && value == "0")
+                                    && is_zero_opacity(value))
                         })
                     });
                 !attrs.get("hidden").is_some_and(is_truthy)
@@ -4616,10 +4623,10 @@ mod tests {
     fn test_selector_matches_visible_elements_with_zero_opacity_hidden_style() {
         let mut som = make_test_som();
         som.regions[1].elements[0].attrs = Some(serde_json::json!({
-            "style": "opacity: 0"
+            "style": "opacity: 0%"
         }));
         som.regions[1].elements[1].attrs = Some(serde_json::json!({
-            "style": "opacity: 0 !important"
+            "style": "opacity: 0.0 !important"
         }));
 
         let filtered = apply_selector(&som, "visible");
