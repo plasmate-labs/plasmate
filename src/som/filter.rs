@@ -773,6 +773,13 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "not-selected"
             | "not_selected"
             | "not selected"
+            | "not-selected-item"
+            | "not_selected_item"
+            | "not selected item"
+            | "unselected"
+            | "unselected item"
+            | "unselected-item"
+            | "unselected_item"
     ) {
         let wants_selected = !matches!(
             selected_selector.as_str(),
@@ -787,6 +794,13 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "not-selected"
                 | "not_selected"
                 | "not selected"
+                | "not-selected-item"
+                | "not_selected_item"
+                | "not selected item"
+                | "unselected"
+                | "unselected item"
+                | "unselected-item"
+                | "unselected_item"
         );
         return filter_som_elements(som, selector, |element| {
             let matches_state = |value: &serde_json::Value| match value {
@@ -9178,7 +9192,16 @@ mod tests {
     fn test_negative_selected_selector_matches_missing_state() {
         let som = make_test_som();
 
-        for selector in ["selected=false", "not-selected", "aria-selected:false"] {
+        for selector in [
+            "selected=false",
+            "not-selected",
+            "not-selected-item",
+            "not_selected_item",
+            "not selected item",
+            "unselected",
+            "unselected item",
+            "aria-selected:false",
+        ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
                 .regions
