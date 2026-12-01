@@ -737,7 +737,9 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     }
 
     // Match selected tabs, options, rows, and other widgets without requiring
-    // callers to know which ARIA widget role owns the selection state.
+    // callers to know which ARIA widget role owns the selection state. Native
+    // <select> controls keep their option state under attrs.options, so expose
+    // the same selector semantics for that compiled representation too.
     let selected_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
         .replace(" = ", "=")
         .replace(" : ", ":")
@@ -830,7 +832,24 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                             .and_then(|aria| aria.get("selected"))
                     })
             });
-            selected_value.map_or(!wants_selected, matches_state)
+            if let Some(selected_value) = selected_value {
+                matches_state(selected_value)
+            } else if let Some(options) = element
+                .attrs
+                .as_ref()
+                .and_then(|attrs| attrs.get("options"))
+                .and_then(serde_json::Value::as_array)
+            {
+                let has_selected_option = options.iter().any(|option| {
+                    option
+                        .get("selected")
+                        .and_then(serde_json::Value::as_bool)
+                        .unwrap_or(false)
+                });
+                has_selected_option == wants_selected
+            } else {
+                !wants_selected
+            }
         });
     }
 
@@ -9210,6 +9229,43 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e1", "e2", "e3"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selected_selector_matches_native_select_options() {
+        let mut som = make_test_som();
+        som.regions[1].elements.push(Element {
+            id: "e-select".to_string(),
+            role: ElementRole::Select,
+            html_id: Some("region".to_string()),
+            text: None,
+            label: Some("Region".to_string()),
+            actions: Some(vec!["select".to_string()]),
+            attrs: Some(serde_json::json!({
+                "options": [
+                    {"value": "us", "text": "United States", "selected": true},
+                    {"value": "eu", "text": "Europe"}
+                ]
+            })),
+            children: None,
+            hints: None,
+            shadow: None,
+        });
+
+        for selector in ["selected", "selected=false", "unselected"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            if selector == "selected" {
+                assert_eq!(ids, ["e-select"], "selector: {selector}");
+            } else {
+                assert_eq!(ids, ["e1", "e2", "e3"], "selector: {selector}");
+            }
         }
     }
 
