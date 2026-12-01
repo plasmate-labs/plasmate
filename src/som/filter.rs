@@ -773,6 +773,9 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "not-selected"
             | "not_selected"
             | "not selected"
+            | "not-selected-item"
+            | "not_selected_item"
+            | "not selected item"
             | "unselected"
             | "unselected item"
             | "unselected-item"
@@ -791,6 +794,9 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "not-selected"
                 | "not_selected"
                 | "not selected"
+                | "not-selected-item"
+                | "not_selected_item"
+                | "not selected item"
                 | "unselected"
                 | "unselected item"
                 | "unselected-item"
@@ -9189,6 +9195,9 @@ mod tests {
         for selector in [
             "selected=false",
             "not-selected",
+            "not-selected-item",
+            "not_selected_item",
+            "not selected item",
             "unselected",
             "unselected item",
             "aria-selected:false",
