@@ -130,6 +130,7 @@ fn test_hidden_inline_styles_ignore_case_and_spacing() {
 <body><main>
     <p style="DISPLAY : none">Spaced display hidden</p>
     <p style="Visibility : hidden">Spaced visibility hidden</p>
+    <p style="content-visibility: hidden">Content-visibility hidden</p>
     <p style="Opacity : 0">Opacity hidden</p>
     <p aria-hidden="TRUE">Uppercase aria hidden</p>
     <p>Visible copy</p>
@@ -139,6 +140,7 @@ fn test_hidden_inline_styles_ignore_case_and_spacing() {
         serde_json::to_string(&compiler::compile(html, "https://example.com").unwrap()).unwrap();
     assert!(!json.contains("Spaced display hidden"));
     assert!(!json.contains("Spaced visibility hidden"));
+    assert!(!json.contains("Content-visibility hidden"));
     assert!(!json.contains("Opacity hidden"));
     assert!(!json.contains("Uppercase aria hidden"));
     assert!(json.contains("Visible copy"));

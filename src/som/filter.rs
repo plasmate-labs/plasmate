@@ -1025,6 +1025,8 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                                         value.to_ascii_lowercase().as_str(),
                                         "hidden" | "collapse"
                                     ))
+                                || (property.eq_ignore_ascii_case("content-visibility")
+                                    && value.eq_ignore_ascii_case("hidden"))
                                 || (property.eq_ignore_ascii_case("opacity")
                                     && is_zero_opacity(value))
                         })
@@ -4637,6 +4639,23 @@ mod tests {
             .map(|element| element.id.as_str())
             .collect();
         assert_eq!(ids, vec!["e1"]);
+    }
+
+    #[test]
+    fn test_selector_matches_visible_elements_with_hidden_content_visibility() {
+        let mut som = make_test_som();
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({
+            "style": "content-visibility: hidden"
+        }));
+
+        let filtered = apply_selector(&som, "visible");
+        let ids: Vec<_> = filtered
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .map(|element| element.id.as_str())
+            .collect();
+        assert_eq!(ids, vec!["e1", "e3"]);
     }
 
     #[test]

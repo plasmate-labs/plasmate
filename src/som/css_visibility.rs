@@ -84,9 +84,25 @@ impl VisibilityRules {
             .flat_map(|c| c.to_lowercase())
             .collect();
 
+        let declaration_value = |property: &str| {
+            declarations.split(';').find_map(|declaration| {
+                let (name, value) = declaration.split_once(':')?;
+                if name.trim().eq_ignore_ascii_case(property) {
+                    Some(value.split('!').next().unwrap_or_default().trim())
+                } else {
+                    None
+                }
+            })
+        };
+        let opacity_is_zero = declaration_value("opacity").is_some_and(|value| {
+            let value = value.strip_suffix('%').unwrap_or(value).trim();
+            value.parse::<f32>().is_ok_and(|value| value == 0.0)
+        });
+
         let is_hidden = decl_lower.contains("display:none")
             || decl_lower.contains("visibility:hidden")
-            || decl_lower.contains("opacity:0")
+            || decl_lower.contains("content-visibility:hidden")
+            || opacity_is_zero
             || (decl_lower.contains("clip:rect(0") && decl_lower.contains("position:absolute"))
             || (decl_lower.contains("height:0") && decl_lower.contains("overflow:hidden"))
             || (decl_lower.contains("width:0") && decl_lower.contains("overflow:hidden"))
@@ -344,5 +360,18 @@ mod tests {
         let rules = VisibilityRules::from_html(html);
         assert!(rules.is_hidden("div", "spaced", ""));
         assert!(rules.is_hidden("div", "collapsed", ""));
+    }
+
+    #[test]
+    fn test_opacity_requires_numeric_zero() {
+        let html = r#"<html><head><style>
+            .transparent { opacity: 0%; }
+            .important { opacity: 0 !important; }
+            .visible { opacity: 0.5; }
+        </style></head><body></body></html>"#;
+        let rules = VisibilityRules::from_html(html);
+        assert!(rules.is_hidden("div", "transparent", ""));
+        assert!(rules.is_hidden("div", "important", ""));
+        assert!(!rules.is_hidden("div", "visible", ""));
     }
 }

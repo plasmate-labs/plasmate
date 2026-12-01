@@ -240,12 +240,27 @@ fn normalize_inline_style(style: &str) -> String {
 fn inline_style_hides_element(style: &str) -> bool {
     style.contains("display:none")
         || style.contains("visibility:hidden")
-        || style.contains("opacity:0")
+        || style.contains("content-visibility:hidden")
+        || inline_opacity_is_zero(style)
         || style.contains("font-size:0")
         || (style.contains("clip:rect(0") && style.contains("position:absolute"))
         || (style.contains("height:0") && style.contains("overflow:hidden"))
         || (style.contains("width:0") && style.contains("overflow:hidden"))
         || (style.contains("max-height:0") && style.contains("overflow:hidden"))
+}
+
+fn inline_opacity_is_zero(style: &str) -> bool {
+    style.split(';').any(|declaration| {
+        let Some((property, value)) = declaration.split_once(':') else {
+            return false;
+        };
+        if property != "opacity" {
+            return false;
+        }
+        let value = value.split('!').next().unwrap_or_default();
+        let value = value.strip_suffix('%').unwrap_or(value);
+        value.parse::<f32>().is_ok_and(|value| value == 0.0)
+    })
 }
 
 /// Determine if a tag is a landmark that defines a region.
@@ -599,7 +614,7 @@ pub fn truncate_text(text: &str, max_chars: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::truncate_text;
+    use super::{inline_style_hides_element, normalize_inline_style, truncate_text};
 
     #[test]
     fn truncate_text_honors_tiny_character_budgets() {
@@ -607,6 +622,16 @@ mod tests {
         assert_eq!(truncate_text("Hello world", 1), "H");
         assert_eq!(truncate_text("Hello world", 2), "He");
         assert_eq!(truncate_text("Hello world", 3), "...");
+    }
+
+    #[test]
+    fn opacity_only_hides_numeric_zero() {
+        assert!(inline_style_hides_element(&normalize_inline_style(
+            "opacity: 0% !important"
+        )));
+        assert!(inline_style_hides_element(&normalize_inline_style("opacity: 0")));
+        assert!(!inline_style_hides_element(&normalize_inline_style("opacity: 0.5")));
+        assert!(!inline_style_hides_element(&normalize_inline_style("opacity: 0.01")));
     }
 }
 
