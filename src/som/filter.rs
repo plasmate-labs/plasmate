@@ -753,6 +753,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "selected item"
             | "selected-item"
             | "selected_item"
+            | "selected option"
+            | "selected-option"
+            | "selected_option"
+            | "selected options"
+            | "selected-options"
+            | "selected_options"
             | "aria-selected"
             | "aria_selected"
             | "aria selected"
@@ -778,10 +784,22 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "not-selected-item"
             | "not_selected_item"
             | "not selected item"
+            | "not-selected-option"
+            | "not_selected_option"
+            | "not selected option"
+            | "not-selected-options"
+            | "not_selected_options"
+            | "not selected options"
             | "unselected"
             | "unselected item"
             | "unselected-item"
             | "unselected_item"
+            | "unselected option"
+            | "unselected-option"
+            | "unselected_option"
+            | "unselected options"
+            | "unselected-options"
+            | "unselected_options"
     ) {
         let wants_selected = !matches!(
             selected_selector.as_str(),
@@ -799,10 +817,22 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "not-selected-item"
                 | "not_selected_item"
                 | "not selected item"
+                | "not-selected-option"
+                | "not_selected_option"
+                | "not selected option"
+                | "not-selected-options"
+                | "not_selected_options"
+                | "not selected options"
                 | "unselected"
                 | "unselected item"
                 | "unselected-item"
                 | "unselected_item"
+                | "unselected option"
+                | "unselected-option"
+                | "unselected_option"
+                | "unselected options"
+                | "unselected-options"
+                | "unselected_options"
         );
         return filter_som_elements(som, selector, |element| {
             let matches_state = |value: &serde_json::Value| match value {
@@ -9204,6 +9234,58 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, expected, "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selected_selector_accepts_option_aliases() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({
+            "options": [
+                {"text": "Free", "selected": false},
+                {"text": "Pro", "selected": true}
+            ]
+        }));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({
+            "options": [
+                {"text": "Free", "selected": true}
+            ]
+        }));
+
+        for selector in [
+            "selected option",
+            "selected-option",
+            "selected_option",
+            "selected options",
+            "selected-options",
+            "selected_options",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, vec!["e1", "e2"], "selector: {selector}");
+        }
+
+        for selector in [
+            "unselected option",
+            "unselected-option",
+            "unselected_option",
+            "not selected option",
+            "not-selected-option",
+            "not_selected_option",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, vec!["e3"], "selector: {selector}");
         }
     }
 
