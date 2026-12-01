@@ -10,7 +10,7 @@ use super::types::{Element, ElementRole, RegionRole, ShadowRoot, Som};
 pub const MAX_SELECTOR_BYTES: usize = 256;
 
 const UNKNOWN_SELECTOR_GUIDANCE: &str =
-    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, visible/shown/not-hidden for elements not marked hidden, current or selected for the aria-current/aria-selected item, pressed/unpressed, busy/loading or not-busy/loaded, indeterminate/mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
+    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, visible/shown/displayed/not-hidden for elements not marked hidden, current or selected for the aria-current/aria-selected item, pressed/unpressed, busy/loading or not-busy/loaded, indeterminate/mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
 
 /// Filter a SOM to a specific region or element by semantic selector.
 ///
@@ -976,7 +976,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     // attribute selectors without requiring knowledge of the source markup.
     if matches!(
         expanded_selector.as_str(),
-        "visible" | "shown" | "not-hidden" | "not_hidden" | "not hidden"
+        "visible" | "shown" | "displayed" | "not-hidden" | "not_hidden" | "not hidden"
     ) {
         return filter_som_elements(som, selector, |element| {
             let is_truthy = |value: &serde_json::Value| match value {
@@ -4530,7 +4530,7 @@ mod tests {
         som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-hidden": "true"}));
         som.regions[1].elements[1].attrs = Some(serde_json::json!({"aria-hidden": "false"}));
 
-        for selector in ["visible", "shown", "not-hidden", "not hidden"] {
+        for selector in ["visible", "shown", "displayed", "not-hidden", "not hidden"] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
                 .regions
