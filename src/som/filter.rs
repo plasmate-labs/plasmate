@@ -158,9 +158,10 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   `action : <verb>` and `action = <verb>`). The text and
 ///   select aliases mirror the corresponding MCP interaction tool names.
 /// - State surfaces: `current` / `current item` / `aria-current`,
-///   `selected` / `selected item` / `aria-selected` match elements with a
-///   meaningful corresponding ARIA value (anything other than `false` or
-///   `none`). `expanded`/`open` and `collapsed`/`closed` (and `aria-expanded`) match the
+///   `selected` / `selected item` / `selected option` / `aria-selected` match
+///   elements with a meaningful corresponding ARIA value (anything other than
+///   `false` or `none`) or a native select with a selected option.
+///   `expanded`/`open` and `collapsed`/`closed` (and `aria-expanded`) match the
 ///   corresponding boolean state, including nested `aria` metadata.
 ///   `pressed`/`unpressed` (and `aria-pressed`) match toggle controls with the
 ///   corresponding boolean state; `mixed` remains excluded from both.
@@ -737,7 +738,9 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     }
 
     // Match selected tabs, options, rows, and other widgets without requiring
-    // callers to know which ARIA widget role owns the selection state.
+    // callers to know which ARIA widget role owns the selection state. Native
+    // <select> controls keep their option state under attrs.options, so expose
+    // the same selector semantics for that compiled representation too.
     let selected_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
         .replace(" = ", "=")
         .replace(" : ", ":")
@@ -751,6 +754,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "selected item"
             | "selected-item"
             | "selected_item"
+            | "selected option"
+            | "selected-option"
+            | "selected_option"
+            | "selected options"
+            | "selected-options"
+            | "selected_options"
             | "aria-selected"
             | "aria_selected"
             | "aria selected"
@@ -776,10 +785,22 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "not-selected-item"
             | "not_selected_item"
             | "not selected item"
+            | "not-selected-option"
+            | "not_selected_option"
+            | "not selected option"
+            | "not-selected-options"
+            | "not_selected_options"
+            | "not selected options"
             | "unselected"
             | "unselected item"
             | "unselected-item"
             | "unselected_item"
+            | "unselected option"
+            | "unselected-option"
+            | "unselected_option"
+            | "unselected options"
+            | "unselected-options"
+            | "unselected_options"
     ) {
         let wants_selected = !matches!(
             selected_selector.as_str(),
@@ -797,10 +818,22 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "not-selected-item"
                 | "not_selected_item"
                 | "not selected item"
+                | "not-selected-option"
+                | "not_selected_option"
+                | "not selected option"
+                | "not-selected-options"
+                | "not_selected_options"
+                | "not selected options"
                 | "unselected"
                 | "unselected item"
                 | "unselected-item"
                 | "unselected_item"
+                | "unselected option"
+                | "unselected-option"
+                | "unselected_option"
+                | "unselected options"
+                | "unselected-options"
+                | "unselected_options"
         );
         return filter_som_elements(som, selector, |element| {
             let matches_state = |value: &serde_json::Value| match value {
@@ -830,7 +863,31 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                             .and_then(|aria| aria.get("selected"))
                     })
             });
-            selected_value.map_or(!wants_selected, matches_state)
+            if let Some(selected_value) = selected_value {
+                matches_state(selected_value)
+            } else if let Some(options) = element
+                .attrs
+                .as_ref()
+                .and_then(|attrs| attrs.get("options"))
+                .and_then(serde_json::Value::as_array)
+            {
+                let has_selected_option = options.iter().any(|option| {
+                    option
+                        .get("selected")
+                        .and_then(serde_json::Value::as_bool)
+                        .unwrap_or(false)
+                });
+                has_selected_option == wants_selected
+            } else if let Some(selected_values) = element
+                .attrs
+                .as_ref()
+                .and_then(|attrs| attrs.get("selected_values"))
+                .and_then(serde_json::Value::as_array)
+            {
+                (!selected_values.is_empty()) == wants_selected
+            } else {
+                !wants_selected
+            }
         });
     }
 
@@ -9189,6 +9246,58 @@ mod tests {
     }
 
     #[test]
+    fn test_selected_selector_accepts_option_aliases() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({
+            "options": [
+                {"text": "Free", "selected": false},
+                {"text": "Pro", "selected": true}
+            ]
+        }));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({
+            "options": [
+                {"text": "Free", "selected": true}
+            ]
+        }));
+
+        for selector in [
+            "selected option",
+            "selected-option",
+            "selected_option",
+            "selected options",
+            "selected-options",
+            "selected_options",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, vec!["e1", "e2"], "selector: {selector}");
+        }
+
+        for selector in [
+            "unselected option",
+            "unselected-option",
+            "unselected_option",
+            "not selected option",
+            "not-selected-option",
+            "not_selected_option",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, vec!["e3"], "selector: {selector}");
+        }
+    }
+
+    #[test]
     fn test_negative_selected_selector_matches_missing_state() {
         let som = make_test_som();
 
@@ -9211,6 +9320,78 @@ mod tests {
                 .collect();
             assert_eq!(ids, ["e1", "e2", "e3"], "selector: {selector}");
         }
+    }
+
+    #[test]
+    fn test_selected_selector_matches_native_select_options() {
+        let mut som = make_test_som();
+        som.regions[1].elements.push(Element {
+            id: "e-select".to_string(),
+            role: ElementRole::Select,
+            html_id: Some("region".to_string()),
+            text: None,
+            label: Some("Region".to_string()),
+            actions: Some(vec!["select".to_string()]),
+            attrs: Some(serde_json::json!({
+                "options": [
+                    {"value": "us", "text": "United States", "selected": true},
+                    {"value": "eu", "text": "Europe"}
+                ]
+            })),
+            children: None,
+            hints: None,
+            shadow: None,
+        });
+
+        for selector in ["selected", "selected=false", "unselected"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            if selector == "selected" {
+                assert_eq!(ids, ["e-select"], "selector: {selector}");
+            } else {
+                assert_eq!(ids, ["e1", "e2", "e3"], "selector: {selector}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_selected_selector_matches_compact_native_select_state() {
+        let mut som = make_test_som();
+        som.regions[1].elements.push(Element {
+            id: "e-compact-select".to_string(),
+            role: ElementRole::Select,
+            html_id: Some("compact-region".to_string()),
+            text: None,
+            label: Some("Compact region".to_string()),
+            actions: Some(vec!["select".to_string()]),
+            attrs: Some(serde_json::json!({"multiple": true, "selected_values": ["us"]})),
+            children: None,
+            hints: None,
+            shadow: None,
+        });
+
+        let selected = apply_selector(&som, "selected option");
+        let selected_ids: Vec<_> = selected
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .map(|element| element.id.as_str())
+            .collect();
+        assert_eq!(selected_ids, ["e-compact-select"]);
+
+        let unselected = apply_selector(&som, "unselected option");
+        let unselected_ids: Vec<_> = unselected
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .map(|element| element.id.as_str())
+            .collect();
+        assert_eq!(unselected_ids, ["e1", "e2", "e3"]);
     }
 
     #[test]
