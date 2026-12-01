@@ -4213,7 +4213,7 @@ struct ClosePageParams {
 pub fn open_page_definition() -> ToolDefinition {
     ToolDefinition {
         name: "open_page".to_string(),
-        description: "Open a URL in a persistent browser session. Returns a session_id, the initial SOM, and whether validated local page-state cache restored the SOM/effective HTML. Use this (instead of fetch_page) when you need to interact with the page - click buttons, fill forms, navigate, or run JavaScript. Pair with click, type_text, navigate_to, and evaluate. Use selector='main' or another targeted selector to reduce the initial response; class-string selectors such as selector='class^=card' can target matching elements; the full SOM stays available for session interactions.".to_string(),
+        description: "Open a URL in a persistent browser session. Returns a session_id, the initial SOM, and whether validated local page-state cache restored the SOM/effective HTML. Use this (instead of fetch_page) when you need to interact with the page - click buttons, fill forms, navigate, or run JavaScript. Pair with click, type_text, navigate_to, and evaluate. Use selector='main' or another targeted selector to reduce the initial response; class-string selectors such as selector='class^=card' can target matching elements; selector='submit' and selector='reset' also include native form controls identified by their button type; the full SOM stays available for session interactions.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -7648,6 +7648,15 @@ mod tests {
         );
         assert!(budget_description.contains("selector='main'"));
         assert!(budget_description.contains("preserving structured regions"));
+    }
+
+    #[test]
+    fn open_page_description_explains_native_form_action_selectors() {
+        let description = open_page_definition().description;
+
+        assert!(description.contains("selector='submit'"));
+        assert!(description.contains("selector='reset'"));
+        assert!(description.contains("native form controls identified by their button type"));
     }
 
     #[test]
