@@ -997,7 +997,26 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                             .and_then(serde_json::Value::as_object)
                             .and_then(|aria| aria.get("hidden"))
                     });
-                !attrs.get("hidden").is_some_and(is_truthy) && !aria_hidden.is_some_and(is_truthy)
+                let style_hidden = attrs
+                    .get("style")
+                    .and_then(serde_json::Value::as_str)
+                    .is_some_and(|style| {
+                        style.split(';').any(|declaration| {
+                            let mut parts = declaration.splitn(2, ':');
+                            let property = parts.next().unwrap_or_default().trim();
+                            let value = parts.next().unwrap_or_default().trim();
+                            (property.eq_ignore_ascii_case("display")
+                                && value.eq_ignore_ascii_case("none"))
+                                || (property.eq_ignore_ascii_case("visibility")
+                                    && matches!(
+                                        value.to_ascii_lowercase().as_str(),
+                                        "hidden" | "collapse"
+                                    ))
+                        })
+                    });
+                !attrs.get("hidden").is_some_and(is_truthy)
+                    && !aria_hidden.is_some_and(is_truthy)
+                    && !style_hidden
             })
         });
     }
@@ -4563,6 +4582,26 @@ mod tests {
             .map(|element| element.id.as_str())
             .collect();
         assert_eq!(ids, vec!["e2", "e3"]);
+    }
+
+    #[test]
+    fn test_selector_matches_visible_elements_with_hidden_styles() {
+        let mut som = make_test_som();
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({
+            "style": "color: red; display: none"
+        }));
+        som.regions[1].elements[1].attrs = Some(serde_json::json!({
+            "style": "visibility: collapse"
+        }));
+
+        let filtered = apply_selector(&som, "visible");
+        let ids: Vec<_> = filtered
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .map(|element| element.id.as_str())
+            .collect();
+        assert_eq!(ids, vec!["e1"]);
     }
 
     #[test]
