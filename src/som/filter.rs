@@ -158,9 +158,10 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   `action : <verb>` and `action = <verb>`). The text and
 ///   select aliases mirror the corresponding MCP interaction tool names.
 /// - State surfaces: `current` / `current item` / `aria-current`,
-///   `selected` / `selected item` / `aria-selected` match elements with a
-///   meaningful corresponding ARIA value (anything other than `false` or
-///   `none`). `expanded`/`open` and `collapsed`/`closed` (and `aria-expanded`) match the
+///   `selected` / `selected item` / `selected option` / `aria-selected` match
+///   elements with a meaningful corresponding ARIA value (anything other than
+///   `false` or `none`) or a native select with a selected option.
+///   `expanded`/`open` and `collapsed`/`closed` (and `aria-expanded`) match the
 ///   corresponding boolean state, including nested `aria` metadata.
 ///   `pressed`/`unpressed` (and `aria-pressed`) match toggle controls with the
 ///   corresponding boolean state; `mixed` remains excluded from both.
@@ -877,6 +878,13 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                         .unwrap_or(false)
                 });
                 has_selected_option == wants_selected
+            } else if let Some(selected_values) = element
+                .attrs
+                .as_ref()
+                .and_then(|attrs| attrs.get("selected_values"))
+                .and_then(serde_json::Value::as_array)
+            {
+                (!selected_values.is_empty()) == wants_selected
             } else {
                 !wants_selected
             }
@@ -9349,6 +9357,41 @@ mod tests {
                 assert_eq!(ids, ["e1", "e2", "e3"], "selector: {selector}");
             }
         }
+    }
+
+    #[test]
+    fn test_selected_selector_matches_compact_native_select_state() {
+        let mut som = make_test_som();
+        som.regions[1].elements.push(Element {
+            id: "e-compact-select".to_string(),
+            role: ElementRole::Select,
+            html_id: Some("compact-region".to_string()),
+            text: None,
+            label: Some("Compact region".to_string()),
+            actions: Some(vec!["select".to_string()]),
+            attrs: Some(serde_json::json!({"multiple": true, "selected_values": ["us"]})),
+            children: None,
+            hints: None,
+            shadow: None,
+        });
+
+        let selected = apply_selector(&som, "selected option");
+        let selected_ids: Vec<_> = selected
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .map(|element| element.id.as_str())
+            .collect();
+        assert_eq!(selected_ids, ["e-compact-select"]);
+
+        let unselected = apply_selector(&som, "unselected option");
+        let unselected_ids: Vec<_> = unselected
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .map(|element| element.id.as_str())
+            .collect();
+        assert_eq!(unselected_ids, ["e1", "e2", "e3"]);
     }
 
     #[test]
