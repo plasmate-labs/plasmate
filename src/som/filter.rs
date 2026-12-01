@@ -164,7 +164,9 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   `expanded`/`open` and `collapsed`/`closed` (and `aria-expanded`) match the
 ///   corresponding boolean state, including nested `aria` metadata.
 ///   `pressed`/`unpressed` (and `aria-pressed`) match toggle controls with the
-///   corresponding boolean state; `mixed` remains excluded from both.
+///   corresponding boolean state; `checked`/`unchecked` match checkbox and
+///   radio controls with their boolean checked state; `mixed` remains excluded
+///   from both.
 ///   `invalid`/`valid` match interactive controls with `aria-invalid=true` or
 ///   its false/absent counterpart.
 ///   `busy`/`loading` and `not-busy`/`not-loading` (and explicit `=true`/`:true`
@@ -888,6 +890,69 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             } else {
                 !wants_selected
             }
+        });
+    }
+
+    // Match boolean checkbox and radio state across native and ARIA metadata.
+    let checked_selector = collapse_selector_whitespace(&selector.to_ascii_lowercase())
+        .replace(" = ", "=")
+        .replace(" : ", ":")
+        .replace("= ", "=")
+        .replace(" =", "=")
+        .replace(": ", ":")
+        .replace(" :", ":");
+    if matches!(
+        checked_selector.as_str(),
+        "checked"
+            | "checked=true"
+            | "checked:true"
+            | "unchecked"
+            | "unchecked=true"
+            | "unchecked:true"
+            | "not-checked"
+            | "not_checked"
+            | "not checked"
+            | "checked=false"
+            | "checked:false"
+    ) {
+        let wants_checked = !matches!(
+            checked_selector.as_str(),
+            "unchecked"
+                | "unchecked=true"
+                | "unchecked:true"
+                | "not-checked"
+                | "not_checked"
+                | "not checked"
+                | "checked=false"
+                | "checked:false"
+        );
+        return filter_som_elements(som, selector, |element| {
+            let matches_state = |value: &serde_json::Value| match value {
+                serde_json::Value::Bool(value) => *value == wants_checked,
+                serde_json::Value::String(value) => {
+                    let value = value.trim();
+                    if wants_checked {
+                        value.eq_ignore_ascii_case("true")
+                            || value.eq_ignore_ascii_case("checked")
+                    } else {
+                        value.is_empty()
+                            || value.eq_ignore_ascii_case("false")
+                            || value.eq_ignore_ascii_case("unchecked")
+                    }
+                }
+                _ => false,
+            };
+            element
+                .attrs
+                .as_ref()
+                .and_then(|attrs| {
+                    attrs
+                        .get("checked")
+                        .or_else(|| attrs.get("aria-checked"))
+                        .or_else(|| attrs.get("aria_checked"))
+                        .or_else(|| attrs.get("aria").and_then(|aria| aria.get("checked")))
+                })
+                .is_some_and(matches_state)
         });
     }
 
@@ -9964,6 +10029,32 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e1", "e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_checked_matches_native_and_aria_state() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"checked": true}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-checked": "true"}));
+        som.regions[1].elements[1].attrs =
+            Some(serde_json::json!({"aria": {"checked": false}}));
+
+        for (selector, expected) in [
+            ("checked", vec!["e1", "e2"]),
+            ("checked=true", vec!["e1", "e2"]),
+            ("checked:false", vec!["e3"]),
+            ("unchecked", vec!["e3"]),
+            ("not checked", vec!["e3"]),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, expected, "selector: {selector}");
         }
     }
 
