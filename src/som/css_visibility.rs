@@ -101,6 +101,7 @@ impl VisibilityRules {
 
         let is_hidden = decl_lower.contains("display:none")
             || decl_lower.contains("visibility:hidden")
+            || decl_lower.contains("visibility:collapse")
             || decl_lower.contains("content-visibility:hidden")
             || opacity_is_zero
             || (decl_lower.contains("clip:rect(0") && decl_lower.contains("position:absolute"))
@@ -276,6 +277,15 @@ mod tests {
         </style></head><body></body></html>"#;
         let rules = VisibilityRules::from_html(html);
         assert!(rules.is_hidden("span", "invisible", ""));
+    }
+
+    #[test]
+    fn test_visibility_collapse() {
+        let html = r#"<html><head><style>
+            .collapsed { visibility: collapse; }
+        </style></head><body></body></html>"#;
+        let rules = VisibilityRules::from_html(html);
+        assert!(rules.is_hidden("tr", "collapsed", ""));
     }
 
     #[test]
