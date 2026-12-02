@@ -250,6 +250,18 @@ func FindByTag(som *Som, tag string) []Element {
 	var result []Element
 	query := normalizeRoleQuery(tag)
 	tag = normalizeElementRoleAlias(tag)
+	if currentToken := currentSelectorToken(query); currentToken != nil {
+		for _, element := range FlatElements(som) {
+			var current interface{}
+			if element.Attrs != nil && element.Attrs.Aria != nil {
+				current = element.Attrs.Aria.Current
+			}
+			if currentValueMatches(current, *currentToken) {
+				result = append(result, element)
+			}
+		}
+		return result
+	}
 	if sourceRole, ok := mediaTagAliases[tag]; ok {
 		for _, element := range FlatElements(som) {
 			if element.Attrs != nil && element.Attrs.SourceRole != nil && strings.EqualFold(*element.Attrs.SourceRole, sourceRole) {
@@ -615,6 +627,47 @@ func normalizeRoleQuery(value string) string {
 		}
 	}
 	return strings.Join(strings.Fields(strings.ReplaceAll(value, "-", " ")), "_")
+}
+
+// currentSelectorToken returns an exact aria-current token, or an empty
+// token for aliases that match any meaningful current value.
+func currentSelectorToken(value string) *string {
+	normalized := normalizeRoleQuery(value)
+	if normalized == "current" || normalized == "current_item" ||
+		normalized == "current_items" || normalized == "aria_current" {
+		token := ""
+		return &token
+	}
+	for _, prefix := range []string{"current:", "current=", "aria_current:", "aria_current="} {
+		if strings.HasPrefix(normalized, prefix) {
+			token := strings.TrimSpace(normalized[len(prefix):])
+			return &token
+		}
+	}
+	return nil
+}
+
+func currentValueMatches(current interface{}, token string) bool {
+	if token == "" {
+		return isCurrentValue(current)
+	}
+	if token == "true" || token == "false" {
+		return isCurrentValue(current) == (token == "true")
+	}
+	value, ok := current.(string)
+	return ok && strings.EqualFold(strings.TrimSpace(value), token)
+}
+
+func isCurrentValue(current interface{}) bool {
+	switch value := current.(type) {
+	case bool:
+		return value
+	case string:
+		value = strings.TrimSpace(value)
+		return value != "" && !strings.EqualFold(value, "false")
+	default:
+		return false
+	}
 }
 
 func collectByRole(elements []Element, role string, result *[]Element) {
@@ -1553,6 +1606,20 @@ func actionItemLabelValues(item ActionPlanItem) []*string {
 // FindActionTargetsByRole returns compact action targets whose SOM role matches
 // a canonical role or common HTML/ARIA alias.
 func FindActionTargetsByRole(som *Som, role string, enabledOnly ...bool) []ActionPlanItem {
+	roleQuery := normalizeRoleQuery(role)
+	if currentToken := currentSelectorToken(roleQuery); currentToken != nil {
+		plan := GetActionPlan(som)
+		if len(enabledOnly) > 0 && enabledOnly[0] {
+			plan = EnabledActionPlan(som)
+		}
+		result := make([]ActionPlanItem, 0)
+		for _, item := range plan {
+			if currentValueMatches(item.Current, *currentToken) {
+				result = append(result, item)
+			}
+		}
+		return result
+	}
 	normalizedRole := normalizeElementRoleAlias(role)
 	if headingLevel, ok := parseHeadingLevelSelector(role); ok {
 		plan := GetActionPlan(som)
