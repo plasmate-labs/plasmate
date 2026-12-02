@@ -1828,9 +1828,19 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     // A current selector is a semantic shorthand for aria-current. Bare
     // current matches any meaningful token; current:<token> and current=<token>
     // narrow it to a specific state such as page, step, or location.
-    let current_selector_value = selector_lower
+    // Apply the same forgiving operator-spacing normalization used by the
+    // boolean current aliases so token selectors such as `current = page`
+    // behave consistently with `current=page`.
+    let current_value_selector = collapse_selector_whitespace(&selector_lower)
+        .replace(" = ", "=")
+        .replace(" =", "=")
+        .replace("= ", "=")
+        .replace(" : ", ":")
+        .replace(" :", ":")
+        .replace(": ", ":");
+    let current_selector_value = current_value_selector
         .strip_prefix("current:")
-        .or_else(|| selector_lower.strip_prefix("current="))
+        .or_else(|| current_value_selector.strip_prefix("current="))
         .map(str::trim)
         .map(strip_selector_quotes)
         .filter(|value| !value.is_empty());
@@ -9547,6 +9557,8 @@ mod tests {
         for selector in [
             "current:page",
             "current=page",
+            "current : page",
+            "current = page",
             "current:\"page\"",
             "current='page'",
         ] {
