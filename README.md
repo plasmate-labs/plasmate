@@ -224,7 +224,12 @@ including `aria-disabled` and semantic disabled hints. Use `selector="h1"`
 through `selector="h6"` (or `heading1` through `heading6`) to isolate a
 heading level.
 Use `selector="current"` (or `current item`) to isolate elements with a
-meaningful `aria-current` value such as `page` or `step`.
+meaningful `aria-current` value such as `page` or `step`; use
+`selector="current:page"` or `selector="current=page"` to match one exact
+token. The equivalent `aria-current:page` and `aria-current=page` aliases are
+also accepted, including spaced forms such as `aria-current : page`.
+Operator spacing is accepted, so `current : page` and `current = page` are
+equivalent forms.
 Use `selector="current=true"` / `selector="current=false"` (or
 `not-current`) when the page uses boolean `aria-current` state.
 Use `selector="busy"` or `selector="not-busy"` to isolate elements by their
