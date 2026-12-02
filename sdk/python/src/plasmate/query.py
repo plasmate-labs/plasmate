@@ -425,7 +425,7 @@ def find_by_tag(som: Som, tag: str) -> List[SomElement]:
         "tree_grid": "table",
     }
     tag = _normalize_role_alias(tag)
-    if tag in {"current", "current_item"}:
+    if tag in {"current", "current_item", "current_items"}:
         return [element for element in flat_elements(som) if _is_current_element(element)]
     heading_level = _parse_heading_level_selector(tag)
     if tag in _TIME_INPUT_ALIASES:
@@ -507,6 +507,11 @@ def _is_time_element(element: SomElement) -> bool:
 def _is_current_element(element: SomElement) -> bool:
     """Return whether an element carries a meaningful aria-current value."""
     current = (element.attrs.aria or {}).get("current") if element.attrs else None
+    return _is_current_value(current)
+
+
+def _is_current_value(current: object) -> bool:
+    """Return whether a serialized aria-current value is meaningful."""
     if isinstance(current, bool):
         return current
     return isinstance(current, str) and bool(current.strip()) and current.casefold() != "false"
@@ -1026,6 +1031,8 @@ def find_action_targets_by_role(
                 )
             )
         ]
+    if normalized_alias in {"current", "current_item", "current_items", "aria_current"}:
+        return [item for item in plan if _is_current_value(item.get("current"))]
     if normalized_alias in {"output", "outputs"}:
         return [
             item
