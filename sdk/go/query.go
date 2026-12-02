@@ -633,6 +633,21 @@ func normalizeRoleQuery(value string) string {
 // token for aliases that match any meaningful current value.
 func currentSelectorToken(value string) *string {
 	normalized := normalizeRoleQuery(value)
+	// normalizeRoleQuery turns whitespace around a selector separator into
+	// underscores (for example, "current : page" becomes
+	// "current_:_page"). Remove those boundary underscores so the spaced
+	// forms remain equivalent to current:page and current=page.
+	for _, replacement := range []struct {
+		old string
+		new string
+	}{
+		{"_:", ":"},
+		{":_", ":"},
+		{"_=", "="},
+		{"=_", "="},
+	} {
+		normalized = strings.ReplaceAll(normalized, replacement.old, replacement.new)
+	}
 	if normalized == "current" || normalized == "current_item" ||
 		normalized == "current_items" || normalized == "aria_current" {
 		token := ""

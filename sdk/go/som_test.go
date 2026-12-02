@@ -335,7 +335,16 @@ func TestCurrentSelectorsMatchElementsAndActionTargets(t *testing.T) {
 			t.Errorf("FindActionTargetsByRole(%q) = %#v, want page, step, boolean", alias, got)
 		}
 	}
-	for _, alias := range []string{"current:page", "current=page", "aria-current:page", "aria-current=page"} {
+	for _, alias := range []string{
+		"current:page",
+		"current=page",
+		"current : page",
+		"current = page",
+		"aria-current:page",
+		"aria-current=page",
+		"aria-current : page",
+		"aria-current = page",
+	} {
 		if got := FindByTag(som, alias); len(got) != 1 || got[0].ID != "page" {
 			t.Errorf("FindByTag(%q) = %#v, want page", alias, got)
 		}
