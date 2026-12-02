@@ -545,6 +545,10 @@ def _current_value_matches(current: object, token: str) -> bool:
     """Match broad current aliases or one exact aria-current token."""
     if not token:
         return _is_current_value(current)
+    # An explicit false selector should match a present, non-current value,
+    # not elements that do not expose aria-current at all.
+    if current is None:
+        return False
     if token in {"true", "false"}:
         return _is_current_value(current) is (token == "true")
     return isinstance(current, str) and current.strip().casefold() == token
