@@ -742,6 +742,27 @@ describe('findByTag', () => {
     }
   });
 
+  it('finds elements with a meaningful aria-current value', () => {
+    const som: Som = {
+      ...fixture,
+      regions: [{
+        id: 'r_current',
+        role: 'main',
+        elements: [
+          { id: 'page', role: 'link', attrs: { aria: { current: 'page' } } },
+          { id: 'step', role: 'link', attrs: { aria: { current: ' step ' } } },
+          { id: 'false', role: 'link', attrs: { aria: { current: 'false' } } },
+          { id: 'empty', role: 'link', attrs: { aria: { current: '  ' } } },
+          { id: 'boolean', role: 'link', attrs: { aria: { current: true } } },
+        ],
+      }],
+    };
+
+    for (const alias of ['current', 'current-item', 'aria-current']) {
+      assert.deepEqual(findByTag(som, alias).map((el) => el.id), ['page', 'step', 'boolean'], alias);
+    }
+  });
+
   it('accepts anchor aliases for links in element and action queries', () => {
     for (const alias of ['a', 'anchor', 'anchors', 'links']) {
       assert.deepEqual(findByTag(fixture, alias).map((el) => el.id), ['e2'], alias);

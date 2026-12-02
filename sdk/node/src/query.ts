@@ -137,6 +137,9 @@ export function findByTag(som: Som, tag: ElementRole | string): SomElement[] {
       el.role === 'paragraph' && sourceRoleMatches(el.attrs?.source_tag, 'output'),
     );
   }
+  if (['current', 'current_item', 'aria_current'].includes(normalizedTag)) {
+    return flatElements(som).filter(isCurrentElement);
+  }
   if (['interactive', 'interactives', 'interactive_elements']
     .includes(normalizedTag)) {
     return findInteractive(som);
@@ -600,6 +603,13 @@ function isTimeElement(element: SomElement): boolean {
       sourceRoleMatches(element.attrs?.source_role, 'time');
   }
   return isTimeInputElement(element);
+}
+
+function isCurrentElement(element: SomElement): boolean {
+  const current = element.attrs?.aria?.current;
+  if (typeof current === 'boolean') return current;
+  return typeof current === 'string' && current.trim().length > 0 &&
+    current.trim().toLowerCase() !== 'false';
 }
 
 function isTimeInputElement(element: SomElement): boolean {
