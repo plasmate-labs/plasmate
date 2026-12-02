@@ -408,8 +408,16 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
 
     // Match tri-state controls such as partially selected checkboxes. ARIA
     // exposes this state as the string value `mixed` on aria-checked.
+    let mixed_selector = selector
+        .to_ascii_lowercase()
+        .replace(" = ", "=")
+        .replace(" : ", ":")
+        .replace("= ", "=")
+        .replace(" =", "=")
+        .replace(": ", ":")
+        .replace(" :", ":");
     if matches!(
-        selector.to_ascii_lowercase().as_str(),
+        mixed_selector.as_str(),
         "indeterminate"
             | "indeterminate item"
             | "indeterminate-item"
@@ -10051,8 +10059,11 @@ mod tests {
             "mixed",
             "aria-checked",
             "aria-checked=mixed",
+            "aria-checked = mixed",
             "aria_checked:mixed",
+            "aria_checked : mixed",
             "aria checked=mixed",
+            "aria checked : mixed",
         ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
