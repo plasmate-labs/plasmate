@@ -666,6 +666,11 @@ func currentValueMatches(current interface{}, token string) bool {
 	if token == "" {
 		return isCurrentValue(current)
 	}
+	// An explicit false selector should match a present, non-current value,
+	// not elements that do not expose aria-current at all.
+	if current == nil {
+		return false
+	}
 	if token == "true" || token == "false" {
 		return isCurrentValue(current) == (token == "true")
 	}
