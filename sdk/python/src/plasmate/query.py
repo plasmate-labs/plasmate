@@ -208,7 +208,7 @@ def find_by_placeholder(
 
 
 def find_by_tag(som: Som, tag: str) -> List[SomElement]:
-    """Find all elements matching an element role or common HTML tag alias."""
+    """Find elements by role/tag alias, including exact ``aria-current`` tokens."""
     role_aliases = {
         "a": "link",
         "area": "link",
@@ -425,8 +425,16 @@ def find_by_tag(som: Som, tag: str) -> List[SomElement]:
         "tree_grid": "table",
     }
     tag = _normalize_role_alias(tag)
-    if tag in {"current", "current_item", "current_items"}:
-        return [element for element in flat_elements(som) if _is_current_element(element)]
+    current_token = _current_selector_token(tag)
+    if current_token is not None:
+        return [
+            element
+            for element in flat_elements(som)
+            if _current_value_matches(
+                (element.attrs.aria or {}).get("current") if element.attrs else None,
+                current_token,
+            )
+        ]
     heading_level = _parse_heading_level_selector(tag)
     if tag in _TIME_INPUT_ALIASES:
         return [
@@ -504,17 +512,33 @@ def _is_time_element(element: SomElement) -> bool:
     )
 
 
-def _is_current_element(element: SomElement) -> bool:
-    """Return whether an element carries a meaningful aria-current value."""
-    current = (element.attrs.aria or {}).get("current") if element.attrs else None
-    return _is_current_value(current)
-
-
 def _is_current_value(current: object) -> bool:
     """Return whether a serialized aria-current value is meaningful."""
     if isinstance(current, bool):
         return current
     return isinstance(current, str) and bool(current.strip()) and current.casefold() != "false"
+
+
+def _current_selector_token(value: str) -> Optional[str]:
+    """Return an exact aria-current token, or an empty string for broad aliases."""
+    normalized = _normalize_role_alias(value)
+    if normalized in {"current", "current_item", "current_items", "aria_current"}:
+        return ""
+    for prefix in ("current", "aria_current"):
+        for separator in (":", "="):
+            marker = f"{prefix}{separator}"
+            if normalized.startswith(marker):
+                return normalized[len(marker) :].strip()
+    return None
+
+
+def _current_value_matches(current: object, token: str) -> bool:
+    """Match broad current aliases or one exact aria-current token."""
+    if not token:
+        return _is_current_value(current)
+    if token in {"true", "false"}:
+        return _is_current_value(current) is (token == "true")
+    return isinstance(current, str) and current.strip().casefold() == token
 
 
 def _source_role_value_matches(value: object, expected: str) -> bool:
@@ -976,7 +1000,8 @@ def find_action_targets_by_role(
     """Return compact action targets whose SOM role matches the requested role.
 
     Accept the same common HTML/ARIA role aliases as ``find_by_tag`` so callers
-    can use ``a``/``button``/``input`` and related spellings consistently.
+    can use ``a``/``button``/``input`` and related spellings consistently. Exact
+    current-item tokens such as ``current:page`` are also supported.
     """
     role_value = role.value if isinstance(role, ElementRole) else role
     normalized_alias = _normalize_role_alias(role_value)
@@ -1031,8 +1056,13 @@ def find_action_targets_by_role(
                 )
             )
         ]
-    if normalized_alias in {"current", "current_item", "current_items", "aria_current"}:
-        return [item for item in plan if _is_current_value(item.get("current"))]
+    current_token = _current_selector_token(role_value)
+    if current_token is not None:
+        return [
+            item
+            for item in plan
+            if _current_value_matches(item.get("current"), current_token)
+        ]
     if normalized_alias in {"output", "outputs"}:
         return [
             item

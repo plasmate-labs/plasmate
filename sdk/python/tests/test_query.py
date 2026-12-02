@@ -306,11 +306,25 @@ class TestFindByRole:
             "current items",
             "current-items",
             "current_items",
+            "aria-current",
         ):
             assert [element.id for element in find_by_tag(som, alias)] == ["e_current"]
             assert [
                 item["id"] for item in find_action_targets_by_role(som, alias)
             ] == ["e_current"]
+
+        for alias in (
+            "current:page",
+            "current=page",
+            "aria-current:page",
+            "aria-current=page",
+        ):
+            assert [element.id for element in find_by_tag(som, alias)] == ["e_current"]
+            assert [
+                item["id"] for item in find_action_targets_by_role(som, alias)
+            ] == ["e_current"]
+        assert find_by_tag(som, "current:step") == []
+        assert find_action_targets_by_role(som, "current:step") == []
 
     def test_finds_multiple_regions(self) -> None:
         som = Som(
