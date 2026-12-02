@@ -281,12 +281,14 @@ class TestFindByRole:
             id="e_current",
             role=ElementRole.link,
             text="Current",
+            actions=["click"],
             attrs=ElementAttrs(aria={"current": "page"}),
         )
         opted_out = SomElement(
             id="e_not_current",
             role=ElementRole.link,
             text="Not current",
+            actions=["click"],
             attrs=ElementAttrs(aria={"current": "false"}),
         )
         som = sample_som.model_copy(
@@ -306,6 +308,9 @@ class TestFindByRole:
             "current_items",
         ):
             assert [element.id for element in find_by_tag(som, alias)] == ["e_current"]
+            assert [
+                item["id"] for item in find_action_targets_by_role(som, alias)
+            ] == ["e_current"]
 
     def test_finds_multiple_regions(self) -> None:
         som = Som(
