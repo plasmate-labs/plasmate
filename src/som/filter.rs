@@ -906,6 +906,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
         "checked"
             | "checked=true"
             | "checked:true"
+            | "aria-checked=true"
+            | "aria-checked:true"
+            | "aria_checked=true"
+            | "aria_checked:true"
+            | "aria checked=true"
+            | "aria checked:true"
             | "unchecked"
             | "unchecked=true"
             | "unchecked:true"
@@ -914,6 +920,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "not checked"
             | "checked=false"
             | "checked:false"
+            | "aria-checked=false"
+            | "aria-checked:false"
+            | "aria_checked=false"
+            | "aria_checked:false"
+            | "aria checked=false"
+            | "aria checked:false"
     ) {
         let wants_checked = !matches!(
             checked_selector.as_str(),
@@ -925,6 +937,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "not checked"
                 | "checked=false"
                 | "checked:false"
+                | "aria-checked=false"
+                | "aria-checked:false"
+                | "aria_checked=false"
+                | "aria_checked:false"
+                | "aria checked=false"
+                | "aria checked:false"
         );
         return filter_som_elements(som, selector, |element| {
             let matches_state = |value: &serde_json::Value| match value {
@@ -10043,7 +10061,10 @@ mod tests {
         for (selector, expected) in [
             ("checked", vec!["e1", "e2"]),
             ("checked=true", vec!["e1", "e2"]),
+            ("aria-checked=true", vec!["e1", "e2"]),
+            ("aria_checked=true", vec!["e1", "e2"]),
             ("checked:false", vec!["e3"]),
+            ("aria checked=false", vec!["e3"]),
             ("unchecked", vec!["e3"]),
             ("not checked", vec!["e3"]),
         ] {
