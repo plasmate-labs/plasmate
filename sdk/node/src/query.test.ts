@@ -148,6 +148,7 @@ const shadowFixture: Som = {
 describe('findActionTargetsByAction aliases', () => {
   it('normalizes MCP action aliases and finds submit/reset controls', () => {
     assert.deepEqual(findActionTargetsByAction(fixture, 'action : submit').map((item) => item.id), ['e4']);
+    assert.deepEqual(findActionTargetsByAction(fixture, 'action submit').map((item) => item.id), ['e4']);
     assert.deepEqual(findActionTargetsByAction(fixture, 'action=type_text').map((item) => item.id), ['e5']);
     for (const alias of ['clear_text', 'clear-text', 'clear text', 'action:clear-text']) {
       assert.deepEqual(findActionTargetsByAction(fixture, alias).map((item) => item.id), ['e5'], alias);
@@ -200,6 +201,7 @@ describe('findActionTargetsByRole aliases', () => {
       assert.deepEqual(findActionTargetsByRole(fixture, alias).map((item) => item.id), ['e5'], alias);
     }
     assert.deepEqual(findActionTargetsByRole(fixture, 'role:button').map((item) => item.id), ['e4']);
+    assert.deepEqual(findActionTargetsByRole(fixture, 'role button').map((item) => item.id), ['e4']);
     assert.deepEqual(findActionTargetsByRole(fixture, 'role=text-input').map((item) => item.id), ['e5']);
     assert.deepEqual(findActionTargetsByRole(fixture, 'role : text-input').map((item) => item.id), ['e5']);
     assert.deepEqual(findActionTargetsByRole(fixture, 'role = text-input').map((item) => item.id), ['e5']);
@@ -739,6 +741,32 @@ describe('findByTag', () => {
         'e5',
         'e8',
       ], alias);
+    }
+  });
+
+  it('finds elements with a meaningful aria-current value', () => {
+    const som: Som = {
+      ...fixture,
+      regions: [{
+        id: 'r_current',
+        role: 'main',
+        elements: [
+          { id: 'page', role: 'link', actions: ['click'], attrs: { aria: { current: 'page' } } },
+          { id: 'step', role: 'link', actions: ['click'], attrs: { aria: { current: ' step ' } } },
+          { id: 'false', role: 'link', attrs: { aria: { current: 'false' } } },
+          { id: 'empty', role: 'link', attrs: { aria: { current: '  ' } } },
+          { id: 'boolean', role: 'link', actions: ['click'], attrs: { aria: { current: true } } },
+        ],
+      }],
+    };
+
+    for (const alias of ['current', 'current-item', 'current-items', 'aria-current']) {
+      assert.deepEqual(findByTag(som, alias).map((el) => el.id), ['page', 'step', 'boolean'], alias);
+      assert.deepEqual(
+        findActionTargetsByRole(som, alias).map((item) => item.id),
+        ['page', 'step', 'boolean'],
+        alias,
+      );
     }
   });
 

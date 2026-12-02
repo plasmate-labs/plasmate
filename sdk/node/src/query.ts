@@ -137,6 +137,9 @@ export function findByTag(som: Som, tag: ElementRole | string): SomElement[] {
       el.role === 'paragraph' && sourceRoleMatches(el.attrs?.source_tag, 'output'),
     );
   }
+  if (['current', 'current_item', 'current_items', 'aria_current'].includes(normalizedTag)) {
+    return flatElements(som).filter(isCurrentElement);
+  }
   if (['interactive', 'interactives', 'interactive_elements']
     .includes(normalizedTag)) {
     return findInteractive(som);
@@ -602,6 +605,16 @@ function isTimeElement(element: SomElement): boolean {
   return isTimeInputElement(element);
 }
 
+function isCurrentElement(element: SomElement): boolean {
+  return isCurrentValue(element.attrs?.aria?.current);
+}
+
+function isCurrentValue(current: boolean | string | undefined): boolean {
+  if (typeof current === 'boolean') return current;
+  return typeof current === 'string' && current.trim().length > 0 &&
+    current.trim().toLowerCase() !== 'false';
+}
+
 function isTimeInputElement(element: SomElement): boolean {
   return element.role === 'text_input' &&
     sourceRoleMatches(element.attrs?.input_type, 'time');
@@ -979,6 +992,9 @@ export function findActionTargetsByRole(
       item.role === 'paragraph' && sourceRoleMatches(item.source_tag, 'output'),
     );
   }
+  if (['current', 'current_item', 'current_items', 'aria_current'].includes(normalizedRole)) {
+    return plan.filter((item) => isCurrentValue(item.current));
+  }
   if (['interactive', 'interactives', 'interactive_elements', 'interactive-elements']
     .includes(normalizedRole)) {
     return plan;
@@ -1010,8 +1026,8 @@ export function findActionTargetsByRole(
 
 function stripRolePrefix(role: string): string {
   let normalized = normalizeSelectorText(role).toLowerCase();
-  normalized = normalized.replace(/^selector\s*[:=]\s*/, '');
-  return normalizeSelectorText(normalized.replace(/^role\s*[:=]\s*/, ''));
+  normalized = normalized.replace(/^selector(?:\s*[:=]|\s+)\s*/, '');
+  return normalizeSelectorText(normalized.replace(/^role(?:\s*[:=]|\s+)\s*/, ''));
 }
 
 /** Find compact action targets that expose the requested action. */
@@ -1044,16 +1060,9 @@ export function findActionTargetsByAction(
 
 function normalizeActionQuery(action: string): string {
   let normalized = normalizeSelectorText(action).toLowerCase();
-  const prefix = normalized.startsWith('action')
-    ? 'action'
-    : normalized.startsWith('role')
-      ? 'role'
-      : undefined;
-  if (prefix) {
-    const separator = normalized.slice(prefix.length).trimStart();
-    if (separator.startsWith(':') || separator.startsWith('=')) {
-      normalized = normalizeSelectorText(separator.slice(1)).toLowerCase();
-    }
+  const prefixed = /^(?:action|role)(?:\s*[:=]|\s+)(.*)$/.exec(normalized);
+  if (prefixed) {
+    normalized = normalizeSelectorText(prefixed[1]).toLowerCase();
   }
   return {
     clear_text: 'clear',
