@@ -749,17 +749,22 @@ describe('findByTag', () => {
         id: 'r_current',
         role: 'main',
         elements: [
-          { id: 'page', role: 'link', attrs: { aria: { current: 'page' } } },
-          { id: 'step', role: 'link', attrs: { aria: { current: ' step ' } } },
+          { id: 'page', role: 'link', actions: ['click'], attrs: { aria: { current: 'page' } } },
+          { id: 'step', role: 'link', actions: ['click'], attrs: { aria: { current: ' step ' } } },
           { id: 'false', role: 'link', attrs: { aria: { current: 'false' } } },
           { id: 'empty', role: 'link', attrs: { aria: { current: '  ' } } },
-          { id: 'boolean', role: 'link', attrs: { aria: { current: true } } },
+          { id: 'boolean', role: 'link', actions: ['click'], attrs: { aria: { current: true } } },
         ],
       }],
     };
 
     for (const alias of ['current', 'current-item', 'current-items', 'aria-current']) {
       assert.deepEqual(findByTag(som, alias).map((el) => el.id), ['page', 'step', 'boolean'], alias);
+      assert.deepEqual(
+        findActionTargetsByRole(som, alias).map((item) => item.id),
+        ['page', 'step', 'boolean'],
+        alias,
+      );
     }
   });
 

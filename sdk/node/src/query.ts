@@ -606,7 +606,10 @@ function isTimeElement(element: SomElement): boolean {
 }
 
 function isCurrentElement(element: SomElement): boolean {
-  const current = element.attrs?.aria?.current;
+  return isCurrentValue(element.attrs?.aria?.current);
+}
+
+function isCurrentValue(current: boolean | string | undefined): boolean {
   if (typeof current === 'boolean') return current;
   return typeof current === 'string' && current.trim().length > 0 &&
     current.trim().toLowerCase() !== 'false';
@@ -988,6 +991,9 @@ export function findActionTargetsByRole(
     return plan.filter((item) =>
       item.role === 'paragraph' && sourceRoleMatches(item.source_tag, 'output'),
     );
+  }
+  if (['current', 'current_item', 'current_items', 'aria_current'].includes(normalizedRole)) {
+    return plan.filter((item) => isCurrentValue(item.current));
   }
   if (['interactive', 'interactives', 'interactive_elements', 'interactive-elements']
     .includes(normalizedRole)) {
