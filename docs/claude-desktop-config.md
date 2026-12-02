@@ -81,7 +81,9 @@ Inline text tags `time`/`times`, `s`, `ins`, `del`, and `mark` are also accepted
 including their `role=` and `role:` forms.
 
 The `current` selector also accepts `current-item` and `current_item` when
-matching elements with a meaningful `aria-current` value.
+matching elements with a meaningful `aria-current` value. Token-valued state
+can be narrowed with `current:page` or `current=page` (including spaced forms
+such as `current : page`).
 
 Time form controls also accept `time_input`/`time-input`/`time input` and
 `time_picker`/`time-picker`/`time picker`, including plural forms.
