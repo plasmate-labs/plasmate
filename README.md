@@ -234,6 +234,8 @@ Use `selector="open"`/`selector="expanded"` or
 isolate disclosure controls by effective `aria-expanded` state.
 Use `selector="required"` or `selector="optional"` to isolate form controls
 by effective required state, including `aria-required="true"`.
+Use `selector="checked=mixed"` (or `aria-checked=mixed`) to isolate
+tri-state checkbox and radio controls.
 Use `selector="readonly"` (also `read-only`, `read_only`, `read only`, or
 `readonly controls` / `read-only-controls`) or `selector="locked"` (also
 `locked control`, `locked controls`, `locked_control`, and `locked-control`) to
