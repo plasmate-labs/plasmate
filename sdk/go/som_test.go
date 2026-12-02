@@ -311,6 +311,52 @@ func TestFindByRoleMatchesStoredRolesCaseInsensitively(t *testing.T) {
 	}
 }
 
+func TestCurrentSelectorsMatchElementsAndActionTargets(t *testing.T) {
+	page := "page"
+	falseValue := "false"
+	spacedStep := " step "
+	som := &Som{Regions: []Region{{
+		ID:   "r_current",
+		Role: "main",
+		Elements: []Element{
+			{ID: "page", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: page}}},
+			{ID: "step", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: spacedStep}}},
+			{ID: "false", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: falseValue}}},
+			{ID: "empty", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: "  "}}},
+			{ID: "boolean", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: true}}},
+		},
+	}}}
+
+	for _, alias := range []string{"current", "current-item", "current-items", "aria-current"} {
+		if got := FindByTag(som, alias); len(got) != 3 || got[0].ID != "page" || got[1].ID != "step" || got[2].ID != "boolean" {
+			t.Errorf("FindByTag(%q) = %#v, want page, step, boolean", alias, got)
+		}
+		if got := FindActionTargetsByRole(som, alias); len(got) != 3 || got[0].ID != "page" || got[1].ID != "step" || got[2].ID != "boolean" {
+			t.Errorf("FindActionTargetsByRole(%q) = %#v, want page, step, boolean", alias, got)
+		}
+	}
+	for _, alias := range []string{
+		"current:page",
+		"current=page",
+		"current : page",
+		"current = page",
+		"aria-current:page",
+		"aria-current=page",
+		"aria-current : page",
+		"aria-current = page",
+	} {
+		if got := FindByTag(som, alias); len(got) != 1 || got[0].ID != "page" {
+			t.Errorf("FindByTag(%q) = %#v, want page", alias, got)
+		}
+		if got := FindActionTargetsByRole(som, alias); len(got) != 1 || got[0].ID != "page" {
+			t.Errorf("FindActionTargetsByRole(%q) = %#v, want page", alias, got)
+		}
+	}
+	if got := FindByTag(som, "current:missing"); len(got) != 0 {
+		t.Errorf("FindByTag(current:missing) = %#v, want empty", got)
+	}
+}
+
 func TestQueryHelpersHandleNilSOM(t *testing.T) {
 	if got := FindByRole(nil, "main"); got != nil {
 		t.Fatalf("FindByRole(nil) = %#v, want nil", got)
