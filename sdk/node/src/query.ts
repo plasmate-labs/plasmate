@@ -137,7 +137,7 @@ export function findByTag(som: Som, tag: ElementRole | string): SomElement[] {
       el.role === 'paragraph' && sourceRoleMatches(el.attrs?.source_tag, 'output'),
     );
   }
-  if (['current', 'current_item', 'aria_current'].includes(normalizedTag)) {
+  if (['current', 'current_item', 'current_items', 'aria_current'].includes(normalizedTag)) {
     return flatElements(som).filter(isCurrentElement);
   }
   if (['interactive', 'interactives', 'interactive_elements']

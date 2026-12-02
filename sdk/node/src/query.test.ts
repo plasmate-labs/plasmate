@@ -758,7 +758,7 @@ describe('findByTag', () => {
       }],
     };
 
-    for (const alias of ['current', 'current-item', 'aria-current']) {
+    for (const alias of ['current', 'current-item', 'current-items', 'aria-current']) {
       assert.deepEqual(findByTag(som, alias).map((el) => el.id), ['page', 'step', 'boolean'], alias);
     }
   });
