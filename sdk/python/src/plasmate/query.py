@@ -425,7 +425,7 @@ def find_by_tag(som: Som, tag: str) -> List[SomElement]:
         "tree_grid": "table",
     }
     tag = _normalize_role_alias(tag)
-    if tag in {"current", "current_item"}:
+    if tag in {"current", "current_item", "current_items"}:
         return [element for element in flat_elements(som) if _is_current_element(element)]
     heading_level = _parse_heading_level_selector(tag)
     if tag in _TIME_INPUT_ALIASES:

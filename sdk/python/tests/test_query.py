@@ -298,7 +298,13 @@ class TestFindByRole:
             }
         )
 
-        for alias in ("current", "current-item"):
+        for alias in (
+            "current",
+            "current-item",
+            "current items",
+            "current-items",
+            "current_items",
+        ):
             assert [element.id for element in find_by_tag(som, alias)] == ["e_current"]
 
     def test_finds_multiple_regions(self) -> None:
