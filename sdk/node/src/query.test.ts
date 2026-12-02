@@ -768,6 +768,14 @@ describe('findByTag', () => {
         alias,
       );
     }
+    for (const alias of ['current:page', 'current=page', 'aria-current:page', 'aria-current=page']) {
+      assert.deepEqual(findByTag(som, alias).map((el) => el.id), ['page'], alias);
+      assert.deepEqual(findActionTargetsByRole(som, alias).map((item) => item.id), ['page'], alias);
+    }
+    assert.deepEqual(findByTag(som, 'current:step').map((el) => el.id), ['step']);
+    assert.deepEqual(findActionTargetsByRole(som, 'current:step').map((item) => item.id), ['step']);
+    assert.deepEqual(findByTag(som, 'current:missing'), []);
+    assert.deepEqual(findActionTargetsByRole(som, 'current:missing'), []);
   });
 
   it('accepts anchor aliases for links in element and action queries', () => {

@@ -137,8 +137,11 @@ export function findByTag(som: Som, tag: ElementRole | string): SomElement[] {
       el.role === 'paragraph' && sourceRoleMatches(el.attrs?.source_tag, 'output'),
     );
   }
-  if (['current', 'current_item', 'current_items', 'aria_current'].includes(normalizedTag)) {
-    return flatElements(som).filter(isCurrentElement);
+  const currentToken = currentSelectorToken(normalizedTag);
+  if (currentToken !== undefined) {
+    return flatElements(som).filter((el) =>
+      currentValueMatches(el.attrs?.aria?.current, currentToken),
+    );
   }
   if (['interactive', 'interactives', 'interactive_elements']
     .includes(normalizedTag)) {
@@ -605,8 +608,23 @@ function isTimeElement(element: SomElement): boolean {
   return isTimeInputElement(element);
 }
 
-function isCurrentElement(element: SomElement): boolean {
-  return isCurrentValue(element.attrs?.aria?.current);
+function currentSelectorToken(value: string): string | undefined {
+  if (['current', 'current_item', 'current_items', 'aria_current'].includes(value)) {
+    return '';
+  }
+  const match = /^(?:current|aria_current)[:=](.*)$/.exec(value);
+  return match ? match[1].trim() : undefined;
+}
+
+function currentValueMatches(
+  current: boolean | string | undefined,
+  token: string,
+): boolean {
+  if (!token) return isCurrentValue(current);
+  if (token === 'true' || token === 'false') {
+    return isCurrentValue(current) === (token === 'true');
+  }
+  return typeof current === 'string' && current.trim().toLowerCase() === token;
 }
 
 function isCurrentValue(current: boolean | string | undefined): boolean {
@@ -992,8 +1010,9 @@ export function findActionTargetsByRole(
       item.role === 'paragraph' && sourceRoleMatches(item.source_tag, 'output'),
     );
   }
-  if (['current', 'current_item', 'current_items', 'aria_current'].includes(normalizedRole)) {
-    return plan.filter((item) => isCurrentValue(item.current));
+  const currentToken = currentSelectorToken(normalizedRole);
+  if (currentToken !== undefined) {
+    return plan.filter((item) => currentValueMatches(item.current, currentToken));
   }
   if (['interactive', 'interactives', 'interactive_elements', 'interactive-elements']
     .includes(normalizedRole)) {
