@@ -83,7 +83,8 @@ including their `role=` and `role:` forms.
 The `current` selector also accepts `current-item` and `current_item` when
 matching elements with a meaningful `aria-current` value. Token-valued state
 can be narrowed with `current:page` or `current=page` (including spaced forms
-such as `current : page`).
+such as `current : page`). The equivalent `aria-current:page` and
+`aria-current=page` aliases are also accepted.
 
 Time form controls also accept `time_input`/`time-input`/`time input` and
 `time_picker`/`time-picker`/`time picker`, including plural forms.

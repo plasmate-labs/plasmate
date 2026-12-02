@@ -226,8 +226,10 @@ heading level.
 Use `selector="current"` (or `current item`) to isolate elements with a
 meaningful `aria-current` value such as `page` or `step`; use
 `selector="current:page"` or `selector="current=page"` to match one exact
-token. Operator spacing is accepted, so `current : page` and `current = page`
-are equivalent forms.
+token. The equivalent `aria-current:page` and `aria-current=page` aliases are
+also accepted, including spaced forms such as `aria-current : page`.
+Operator spacing is accepted, so `current : page` and `current = page` are
+equivalent forms.
 Use `selector="current=true"` / `selector="current=false"` (or
 `not-current`) when the page uses boolean `aria-current` state.
 Use `selector="busy"` or `selector="not-busy"` to isolate elements by their

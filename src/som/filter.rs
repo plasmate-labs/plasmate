@@ -10,7 +10,7 @@ use super::types::{Element, ElementRole, RegionRole, ShadowRoot, Som};
 pub const MAX_SELECTOR_BYTES: usize = 256;
 
 const UNKNOWN_SELECTOR_GUIDANCE: &str =
-    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, visible/shown/displayed/not-hidden for elements not marked hidden, current or selected for the aria-current/aria-selected item, pressed/unpressed, busy/loading or not-busy/loaded, checked/unchecked or checked=true/false (including aria-checked=true/false), indeterminate/mixed or checked=mixed/aria-checked=mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
+    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, visible/shown/displayed/not-hidden for elements not marked hidden, current or current:page for the aria-current item, selected for aria-selected, pressed/unpressed, busy/loading or not-busy/loaded, checked/unchecked or checked=true/false (including aria-checked=true/false), indeterminate/mixed or checked=mixed/aria-checked=mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
 
 /// Filter a SOM to a specific region or element by semantic selector.
 ///
@@ -1841,6 +1841,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     let current_selector_value = current_value_selector
         .strip_prefix("current:")
         .or_else(|| current_value_selector.strip_prefix("current="))
+        .or_else(|| current_value_selector.strip_prefix("aria-current:"))
+        .or_else(|| current_value_selector.strip_prefix("aria-current="))
+        .or_else(|| current_value_selector.strip_prefix("aria_current:"))
+        .or_else(|| current_value_selector.strip_prefix("aria_current="))
+        .or_else(|| current_value_selector.strip_prefix("aria current:"))
+        .or_else(|| current_value_selector.strip_prefix("aria current="))
         .map(str::trim)
         .map(strip_selector_quotes)
         .filter(|value| !value.is_empty());
@@ -9565,6 +9571,53 @@ mod tests {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements[0].id, "e-current");
+        }
+    }
+
+    #[test]
+    fn test_selector_matches_token_valued_nested_aria_current_aliases() {
+        let mut som = make_test_som();
+        som.regions[1].elements.extend([
+            Element {
+                id: "e-current-page".to_string(),
+                role: ElementRole::Link,
+                html_id: None,
+                text: Some("Home".to_string()),
+                label: None,
+                actions: None,
+                attrs: Some(serde_json::json!({"aria": {"current": "page"}})),
+                children: None,
+                hints: None,
+                shadow: None,
+            },
+            Element {
+                id: "e-current-step".to_string(),
+                role: ElementRole::Link,
+                html_id: None,
+                text: Some("Checkout".to_string()),
+                label: None,
+                actions: None,
+                attrs: Some(serde_json::json!({"aria": {"current": "step"}})),
+                children: None,
+                hints: None,
+                shadow: None,
+            },
+        ]);
+
+        for (selector, expected) in [
+            ("aria-current:page", "e-current-page"),
+            ("aria-current = step", "e-current-step"),
+            ("aria current : page", "e-current-page"),
+            ("aria_current=step", "e-current-step"),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, [expected], "selector: {selector}");
         }
     }
 
