@@ -1026,8 +1026,8 @@ export function findActionTargetsByRole(
 
 function stripRolePrefix(role: string): string {
   let normalized = normalizeSelectorText(role).toLowerCase();
-  normalized = normalized.replace(/^selector\s*[:=]\s*/, '');
-  return normalizeSelectorText(normalized.replace(/^role\s*[:=]\s*/, ''));
+  normalized = normalized.replace(/^selector(?:\s*[:=]|\s+)\s*/, '');
+  return normalizeSelectorText(normalized.replace(/^role(?:\s*[:=]|\s+)\s*/, ''));
 }
 
 /** Find compact action targets that expose the requested action. */
@@ -1060,16 +1060,9 @@ export function findActionTargetsByAction(
 
 function normalizeActionQuery(action: string): string {
   let normalized = normalizeSelectorText(action).toLowerCase();
-  const prefix = normalized.startsWith('action')
-    ? 'action'
-    : normalized.startsWith('role')
-      ? 'role'
-      : undefined;
-  if (prefix) {
-    const separator = normalized.slice(prefix.length).trimStart();
-    if (separator.startsWith(':') || separator.startsWith('=')) {
-      normalized = normalizeSelectorText(separator.slice(1)).toLowerCase();
-    }
+  const prefixed = /^(?:action|role)(?:\s*[:=]|\s+)(.*)$/.exec(normalized);
+  if (prefixed) {
+    normalized = normalizeSelectorText(prefixed[1]).toLowerCase();
   }
   return {
     clear_text: 'clear',

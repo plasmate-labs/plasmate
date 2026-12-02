@@ -148,6 +148,7 @@ const shadowFixture: Som = {
 describe('findActionTargetsByAction aliases', () => {
   it('normalizes MCP action aliases and finds submit/reset controls', () => {
     assert.deepEqual(findActionTargetsByAction(fixture, 'action : submit').map((item) => item.id), ['e4']);
+    assert.deepEqual(findActionTargetsByAction(fixture, 'action submit').map((item) => item.id), ['e4']);
     assert.deepEqual(findActionTargetsByAction(fixture, 'action=type_text').map((item) => item.id), ['e5']);
     for (const alias of ['clear_text', 'clear-text', 'clear text', 'action:clear-text']) {
       assert.deepEqual(findActionTargetsByAction(fixture, alias).map((item) => item.id), ['e5'], alias);
@@ -200,6 +201,7 @@ describe('findActionTargetsByRole aliases', () => {
       assert.deepEqual(findActionTargetsByRole(fixture, alias).map((item) => item.id), ['e5'], alias);
     }
     assert.deepEqual(findActionTargetsByRole(fixture, 'role:button').map((item) => item.id), ['e4']);
+    assert.deepEqual(findActionTargetsByRole(fixture, 'role button').map((item) => item.id), ['e4']);
     assert.deepEqual(findActionTargetsByRole(fixture, 'role=text-input').map((item) => item.id), ['e5']);
     assert.deepEqual(findActionTargetsByRole(fixture, 'role : text-input').map((item) => item.id), ['e5']);
     assert.deepEqual(findActionTargetsByRole(fixture, 'role = text-input').map((item) => item.id), ['e5']);

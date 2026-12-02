@@ -147,6 +147,8 @@ const enabledClicks = findActionTargetsByAction(som, 'click', { enabledOnly: tru
 quoted values such as `"action:click"`, as well as `action:click`,
 `action=type_text`, and `select_option`. `submit` and `reset`
 also match controls by their compiled button type (including image submitters).
+Role and action prefixes also accept whitespace separators, such as
+`role button` and `action click`.
 
 // Search by visible text or accessible label (case-insensitive)
 const matches = findByText(som, 'sign in');
@@ -179,7 +181,7 @@ browser.close();
 | `getActionPlanCacheKey(item)` | `string` | Deterministic key for caching or comparing action targets |
 | `findActionTarget(som, value, options?)` | `ActionPlanItem \| undefined` | Resolve a target by SOM id, cache key, HTML id, test id, or explicit label |
 | `findActionTargetsByLabel(som, label, options?)` | `ActionPlanItem[]` | Find compact action targets by accessible label |
-| `findActionTargetsByRole(som, role, options?)` | `ActionPlanItem[]` | Find compact action targets by canonical SOM role or case-insensitive plural/selector alias (for example, `a`, `anchor`, `anchors`, `h1`, `heading 2`, `heading-2`, `heading_2`, `buttons`, `current`, `current-item`, `current-items`, `aria-current`, `text area`, `email`, `datetime-local`, `progress-bar`, `role:button`, `role: "button"`, `role = text-input`, or `role=text-input`). Source-role metadata is matched across case, spaces, hyphens, and underscores. |
+| `findActionTargetsByRole(som, role, options?)` | `ActionPlanItem[]` | Find compact action targets by canonical SOM role or case-insensitive plural/selector alias (for example, `a`, `anchor`, `anchors`, `h1`, `heading 2`, `heading-2`, `heading_2`, `buttons`, `current`, `current-item`, `current-items`, `aria-current`, `text area`, `email`, `datetime-local`, `progress-bar`, `role:button`, `role button`, `role: "button"`, `role = text-input`, or `role=text-input`). Source-role metadata is matched across case, spaces, hyphens, and underscores. |
 | `findActionTargetsByAction(som, action, options?)` | `ActionPlanItem[]` | Find compact action targets that expose an action |
 | `findByLabel(som, label, options?)` | `SomElement[]` | Case-insensitive accessible-label search |
 | `findByPlaceholder(som, placeholder, options?)` | `SomElement[]` | Case-insensitive native or ARIA placeholder search; pass `{ exact: true }` for an exact, case-sensitive match |
