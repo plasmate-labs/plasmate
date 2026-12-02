@@ -318,6 +318,10 @@ class TestFindByRole:
             "current=page",
             "aria-current:page",
             "aria-current=page",
+            "current : page",
+            "current = page",
+            "aria-current : page",
+            "aria-current = page",
         ):
             assert [element.id for element in find_by_tag(som, alias)] == ["e_current"]
             assert [

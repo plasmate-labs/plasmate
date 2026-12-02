@@ -768,7 +768,10 @@ describe('findByTag', () => {
         alias,
       );
     }
-    for (const alias of ['current:page', 'current=page', 'aria-current:page', 'aria-current=page']) {
+    for (const alias of [
+      'current:page', 'current=page', 'aria-current:page', 'aria-current=page',
+      'current : page', 'current = page', 'aria-current : page', 'aria-current = page',
+    ]) {
       assert.deepEqual(findByTag(som, alias).map((el) => el.id), ['page'], alias);
       assert.deepEqual(findActionTargetsByRole(som, alias).map((item) => item.id), ['page'], alias);
     }
