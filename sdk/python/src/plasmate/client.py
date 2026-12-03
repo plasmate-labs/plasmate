@@ -365,7 +365,9 @@ class Plasmate:
             url: URL to fetch
             budget: Maximum output tokens (SOM will be truncated)
             javascript: Enable JS execution (default: True)
-            selector: Optional SOM region, role, action, or element-id filter
+            selector: Optional SOM filter; examples: ``"main"``,
+                ``"interactive"``, ``"testid=save"``, ``"aria-label=Save"``,
+                ``"#content"``, or ``".card"``
 
         Returns:
             SOM dict with title, url, regions, and meta
@@ -394,7 +396,9 @@ class Plasmate:
             url: URL to fetch
             javascript: Execute JavaScript before extracting text (default: true)
             max_chars: Maximum characters to return
-            selector: Optional SOM region, role, action, or element-id filter
+            selector: Optional SOM filter; examples: ``"main"``,
+                ``"content"``, ``"text:<phrase>"``, ``"testid=save"``,
+                ``"aria-label=Save"``, or ``"#content"``
 
         Returns:
             Clean text content
@@ -423,7 +427,8 @@ class Plasmate:
             url: URL to fetch
             javascript: Execute JavaScript before extracting links (default: true)
             max_links: Maximum number of URLs to return
-            selector: Optional SOM region, role, action, or element-id filter
+            selector: Optional SOM filter; examples: ``"nav"``, ``"link"``,
+                ``"main"``, ``"testid=save"``, or ``"#footer"``
 
         Returns:
             Newline-separated URLs (plain text, not JSON)
@@ -478,7 +483,9 @@ class Plasmate:
 
         Args:
             url: URL to open
-            selector: Optional SOM region, role, action, or element-id filter
+            selector: Optional SOM filter; examples: ``"main"``,
+                ``"interactive"``, ``"testid=save"``, ``"aria-label=Save"``,
+                ``"#content"``, or ``".card"``
             trace: Opt in to bounded, privacy-safe in-memory action tracing
 
         Returns:
@@ -757,7 +764,13 @@ class AsyncPlasmate:
         javascript: bool = True,
         selector: Optional[str] = None,
     ) -> dict:
-        """Fetch a page and return its Semantic Object Model."""
+        """Fetch a page and return its Semantic Object Model.
+
+        ``selector`` accepts SOM regions, roles, actions, IDs, classes, and
+        stable hooks such as ``"main"``, ``"interactive"``,
+        ``"testid=save"``, ``"aria-label=Save"``, ``"#content"``, and
+        ``".card"``.
+        """
         args: dict[str, Any] = {"url": url}
         if budget is not None:
             args["budget"] = budget
@@ -775,7 +788,11 @@ class AsyncPlasmate:
         max_chars: Optional[int] = None,
         selector: Optional[str] = None,
     ) -> str:
-        """Fetch a page and return clean, readable text only."""
+        """Fetch a page and return clean, readable text only.
+
+        Use selectors such as ``"main"``, ``"content"``,
+        ``"text:<phrase>"``, or ``"testid=article-body"`` to narrow output.
+        """
         args: dict[str, Any] = {"url": url}
         if not javascript:
             args["javascript"] = False
@@ -793,7 +810,11 @@ class AsyncPlasmate:
         max_links: Optional[int] = None,
         selector: Optional[str] = None,
     ) -> str:
-        """Fetch a page and return deduplicated outbound URLs, one per line."""
+        """Fetch deduplicated outbound URLs, optionally from a selector.
+
+        Common examples are ``"nav"``, ``"link"``, ``"main"``, and
+        ``"testid=related-links"``.
+        """
         args: dict[str, Any] = {"url": url}
         if not javascript:
             args["javascript"] = False
@@ -837,7 +858,12 @@ class AsyncPlasmate:
         selector: Optional[str] = None,
         trace: bool = False,
     ) -> dict:
-        """Open a page in a persistent browser session."""
+        """Open a page in a persistent browser session.
+
+        ``selector`` can be ``"main"``, ``"interactive"``,
+        ``"testid=save"``, ``"aria-label=Save"``, ``"#content"``, or
+        ``".card"``.
+        """
         args: dict[str, Any] = {"url": url}
         if selector is not None:
             args["selector"] = selector
