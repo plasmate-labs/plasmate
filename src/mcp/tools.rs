@@ -4499,8 +4499,15 @@ pub async fn handle_evaluate(arguments: &Value, sessions: &Arc<SessionManager>) 
         }
     };
 
-    let eval_result =
-        run_session_javascript(sessions, effective_html, url, wrapped_expr, false).await;
+    let source_html_bytes = effective_html.len();
+    let eval_result = run_session_javascript(
+        sessions,
+        effective_html.clone(),
+        url.clone(),
+        wrapped_expr,
+        false,
+    )
+    .await;
 
     match eval_result {
         Ok(response) => {
@@ -4514,13 +4521,21 @@ pub async fn handle_evaluate(arguments: &Value, sessions: &Arc<SessionManager>) 
                 Value::String(result)
             };
 
+            let delivered_text = json!({ "result": value }).to_string();
+            plasmate::measurement::record_delivery(
+                "evaluate",
+                "json",
+                &url,
+                None,
+                source_html_bytes,
+                &delivered_text,
+                Some(false),
+            );
             json!({
                 "content": [
                     {
                         "type": "text",
-                        "text": json!({
-                            "result": value
-                        }).to_string()
+                        "text": delivered_text
                     }
                 ]
             })
