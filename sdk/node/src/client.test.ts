@@ -587,6 +587,94 @@ describe('openPage payload', () => {
   });
 });
 
+describe('navigateTo payload', () => {
+  it('forwards the session URL and optional selector', async () => {
+    const browser = new Plasmate({ binary: 'unused' });
+    const client = browser as unknown as {
+      callTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+    };
+    client.callTool = async (name, args) => {
+      assert.equal(name, 'navigate_to');
+      assert.deepEqual(args, {
+        session_id: 's1',
+        url: '/next',
+        selector: 'main',
+      });
+      return {
+        title: 'Next page',
+        url: 'https://example.test/next',
+        regions: [{ id: 'r_main', role: 'main', elements: [] }],
+      };
+    };
+
+    const som = await browser.navigateTo('s1', '/next', { selector: 'main' });
+    assert.equal(som.title, 'Next page');
+    assert.equal(som.url, 'https://example.test/next');
+    assert.equal(som.regions[0]?.id, 'r_main');
+    browser.close();
+  });
+});
+
+describe('sessionStatus payload', () => {
+  it('normalizes the session inventory into the Node SDK shape', async () => {
+    const browser = new Plasmate({ binary: 'unused' });
+    const client = browser as unknown as {
+      callTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+    };
+    client.callTool = async (name, args) => {
+      assert.equal(name, 'session_status');
+      assert.deepEqual(args, {});
+      return {
+        active_sessions: 1,
+        max_sessions: 10,
+        available_sessions: 9,
+        oldest_session_age_ms: 42,
+        longest_idle_ms: 7,
+        sessions: [{
+          session_id: 's1',
+          url: 'https://example.test/',
+          title: 'Example',
+          age_ms: 42,
+          idle_ms: 7,
+          has_page: true,
+          has_structured_data: false,
+          has_effective_html: true,
+          node_count: 3,
+          html_bytes: 120,
+          effective_html_bytes: 120,
+          som_bytes: 80,
+          element_count: 2,
+          interactive_count: 1,
+          disabled_count: 0,
+          readonly_count: 0,
+        }],
+      };
+    };
+
+    const status = await browser.sessionStatus();
+    assert.equal(status.availableSessions, 9);
+    assert.deepEqual(status.sessions[0], {
+      sessionId: 's1',
+      url: 'https://example.test/',
+      title: 'Example',
+      ageMs: 42,
+      idleMs: 7,
+      hasPage: true,
+      hasStructuredData: false,
+      hasEffectiveHtml: true,
+      nodeCount: 3,
+      htmlBytes: 120,
+      effectiveHtmlBytes: 120,
+      somBytes: 80,
+      elementCount: 2,
+      interactiveCount: 1,
+      disabledCount: 0,
+      readonlyCount: 0,
+    });
+    browser.close();
+  });
+});
+
 describe('protocol lifecycle', () => {
   it('uses a true notification for initialized', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'plasmate-node-sdk-'));
