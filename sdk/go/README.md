@@ -250,6 +250,7 @@ all := plasmate.FlatElements(som)
 | `Parse(data)` | Parse SOM JSON bytes |
 | `FindByRole(som, role)` | Find regions by role |
 | `FindByRegionLabel(som, label, exact...)` | Find regions by accessible label (substring by default; optional exact match) |
+| `FindByRegionAction(som, action, exact...)` | Find form regions by action URL (substring by default; optional exact match) |
 | `FindByID(som, id)` | Find element by ID |
 | `FindByTag(som, tag)` | Find elements by role/tag |
 | `FindByCurrent(som, token)` | Find elements by `aria-current`; pass an empty token for any meaningful value |

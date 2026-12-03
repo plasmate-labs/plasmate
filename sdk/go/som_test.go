@@ -410,6 +410,26 @@ func TestFindByRegionLabel(t *testing.T) {
 	}
 }
 
+func TestFindByRegionAction(t *testing.T) {
+	mainAction := "https://example.com/search"
+	profileAction := "/profile"
+	som := &Som{Regions: []Region{
+		{ID: "r_search", Role: "form", Action: &mainAction},
+		{ID: "r_profile", Role: "form", Action: &profileAction},
+		{ID: "r_footer", Role: "footer"},
+	}}
+
+	if got := FindByRegionAction(som, "SEARCH"); len(got) != 1 || got[0].ID != "r_search" {
+		t.Fatalf("FindByRegionAction(substring) = %#v, want r_search", got)
+	}
+	if got := FindByRegionAction(som, " /profile ", true); len(got) != 1 || got[0].ID != "r_profile" {
+		t.Fatalf("FindByRegionAction(exact) = %#v, want r_profile", got)
+	}
+	if got := FindByRegionAction(som, "profile", true); len(got) != 0 {
+		t.Fatalf("FindByRegionAction(exact partial) = %#v, want no match", got)
+	}
+}
+
 func TestFindActionTargetsByCurrentConvenienceHelper(t *testing.T) {
 	disabled := true
 	som := &Som{Regions: []Region{{Elements: []Element{

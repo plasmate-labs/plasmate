@@ -48,6 +48,30 @@ func FindByRegionLabel(som *Som, label string, exact ...bool) []Region {
 	return result
 }
 
+// FindByRegionAction returns regions whose form action matches action.
+// Matching is case-insensitive and uses substring matching unless exact is true.
+func FindByRegionAction(som *Som, action string, exact ...bool) []Region {
+	if som == nil {
+		return nil
+	}
+	needle := normalizeQueryText(action)
+	if needle == "" {
+		return nil
+	}
+	exactMatch := len(exact) > 0 && exact[0]
+	var result []Region
+	for _, region := range som.Regions {
+		if region.Action == nil {
+			continue
+		}
+		candidate := normalizeQueryText(*region.Action)
+		if (exactMatch && candidate == needle) || (!exactMatch && strings.Contains(candidate, needle)) {
+			result = append(result, region)
+		}
+	}
+	return result
+}
+
 // normalizeRegionRoleAlias keeps region lookups tolerant of common HTML/ARIA
 // names while preserving the canonical SOM roles.
 func normalizeRegionRoleAlias(role string) string {
