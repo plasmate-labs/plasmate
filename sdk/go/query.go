@@ -319,6 +319,17 @@ func FindByTag(som *Som, tag string) []Element {
 	return result
 }
 
+// FindByCurrent returns elements exposing a meaningful aria-current value.
+// When token is non-empty, only the matching aria-current token is returned;
+// use "false" to find explicitly present non-current values.
+func FindByCurrent(som *Som, token string) []Element {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return FindByTag(som, "current")
+	}
+	return FindByTag(som, "current:"+token)
+}
+
 var mediaTagAliases = map[string]string{
 	"audio":        "audio",
 	"audios":       "audio",

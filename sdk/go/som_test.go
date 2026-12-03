@@ -372,6 +372,24 @@ func TestCurrentSelectorsMatchElementsAndActionTargets(t *testing.T) {
 	}
 }
 
+func TestFindByCurrentConvenienceHelper(t *testing.T) {
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "page", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: "page"}}},
+		{ID: "step", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: "step"}}},
+		{ID: "false", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: "false"}}},
+	}}}}
+
+	if got := FindByCurrent(som, ""); len(got) != 2 {
+		t.Fatalf("FindByCurrent(\"\") = %#v, want all meaningful current values", got)
+	}
+	if got := FindByCurrent(som, " page "); len(got) != 1 || got[0].ID != "page" {
+		t.Fatalf("FindByCurrent(\" page \") = %#v, want page", got)
+	}
+	if got := FindByCurrent(som, "false"); len(got) != 1 || got[0].ID != "false" {
+		t.Fatalf("FindByCurrent(\"false\") = %#v, want false", got)
+	}
+}
+
 func TestQueryHelpersHandleNilSOM(t *testing.T) {
 	if got := FindByRole(nil, "main"); got != nil {
 		t.Fatalf("FindByRole(nil) = %#v, want nil", got)
