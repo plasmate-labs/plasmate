@@ -587,6 +587,34 @@ describe('openPage payload', () => {
   });
 });
 
+describe('navigateTo payload', () => {
+  it('forwards the session URL and optional selector', async () => {
+    const browser = new Plasmate({ binary: 'unused' });
+    const client = browser as unknown as {
+      callTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+    };
+    client.callTool = async (name, args) => {
+      assert.equal(name, 'navigate_to');
+      assert.deepEqual(args, {
+        session_id: 's1',
+        url: '/next',
+        selector: 'main',
+      });
+      return {
+        title: 'Next page',
+        url: 'https://example.test/next',
+        regions: [{ id: 'r_main', role: 'main', elements: [] }],
+      };
+    };
+
+    const som = await browser.navigateTo('s1', '/next', { selector: 'main' });
+    assert.equal(som.title, 'Next page');
+    assert.equal(som.url, 'https://example.test/next');
+    assert.equal(som.regions[0]?.id, 'r_main');
+    browser.close();
+  });
+});
+
 describe('protocol lifecycle', () => {
   it('uses a true notification for initialized', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'plasmate-node-sdk-'));

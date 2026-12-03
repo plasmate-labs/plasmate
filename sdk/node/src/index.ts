@@ -93,6 +93,11 @@ export interface OpenPageOptions {
   trace?: boolean;
 }
 
+/** Options for the SOM returned by navigateTo. */
+export interface NavigateToOptions {
+  selector?: string;
+}
+
 /** Screenshot behavior for bounded structured-first inspection. */
 export type VisualMode = 'never' | 'auto' | 'always';
 
@@ -590,6 +595,28 @@ export class Plasmate extends EventEmitter {
       sessionId: result.session_id ?? '',
       som: somFromOpenPage(result),
     };
+  }
+
+  /**
+   * Navigate within an existing browser session.
+   *
+   * @param sessionId - Session ID from openPage
+   * @param url - Absolute or session-relative URL
+   * @param options.selector - Optional SOM region, role, action, or element-id filter
+   */
+  async navigateTo(
+    sessionId: string,
+    url: string,
+    options?: NavigateToOptions,
+  ): Promise<Som> {
+    const args: Record<string, unknown> = {
+      session_id: sessionId,
+      url,
+    };
+    if (options?.selector != null) args.selector = options.selector;
+    return somFromOpenPage(
+      await this.callTool('navigate_to', args) as OpenPagePayload,
+    );
   }
 
   /**
