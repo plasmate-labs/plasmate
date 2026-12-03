@@ -256,6 +256,8 @@ all := plasmate.FlatElements(som)
 | `FindByCurrent(som, token)` | Find elements by `aria-current`; pass an empty token for any meaningful value |
 | `FindActionTargetsByCurrent(som, token, enabledOnly...)` | Find compact action targets by `aria-current`; pass an empty token for any meaningful value |
 | `FindByTestID(som, testID)` | Find elements by compiled test-id attribute case-insensitively, including nested and shadow-root elements |
+| `FindByAccessKey(som, key)` | Find elements by access key, ignoring surrounding whitespace and letter case |
+| `FindActionTargetsByAccessKey(som, key, enabledOnly...)` | Find compact action targets by access-key token, optionally excluding disabled targets |
 | `FindByHref(som, href, exact...)` | Find elements by href (trimmed substring by default; optional exact match) |
 | `FindInteractive(som)` | Find elements with actions |
 | `FindByLabel(som, label, exact...)` | Find elements by accessible label (substring by default; optional exact match) |

@@ -227,6 +227,45 @@ func FindByTestID(som *Som, testID string) []Element {
 	return result
 }
 
+// FindByAccessKey returns all elements whose accesskey token list contains key.
+// Matching ignores surrounding whitespace and letter case. HTML accesskey
+// values may contain multiple space-separated shortcut tokens.
+func FindByAccessKey(som *Som, key string) []Element {
+	if som == nil {
+		return nil
+	}
+	needle := strings.TrimSpace(key)
+	if needle == "" {
+		return nil
+	}
+	var result []Element
+	for _, region := range som.Regions {
+		collectByAccessKey(region.Elements, needle, &result)
+	}
+	return result
+}
+
+func collectByAccessKey(elements []Element, needle string, result *[]Element) {
+	for _, element := range elements {
+		if element.Attrs != nil && element.Attrs.AccessKey != nil && accessKeyContains(*element.Attrs.AccessKey, needle) {
+			*result = append(*result, element)
+		}
+		collectByAccessKey(element.Children, needle, result)
+		if element.Shadow != nil {
+			collectByAccessKey(element.Shadow.Elements, needle, result)
+		}
+	}
+}
+
+func accessKeyContains(value, needle string) bool {
+	for _, token := range strings.Fields(value) {
+		if strings.EqualFold(token, needle) {
+			return true
+		}
+	}
+	return false
+}
+
 // FindByHref returns all elements whose href matches href. Matching trims
 // surrounding whitespace and uses substring matching unless exact is true.
 func FindByHref(som *Som, href string, exact ...bool) []Element {
@@ -1630,6 +1669,30 @@ func FindActionTargetsByTestID(som *Som, testID string, enabledOnly ...bool) []A
 	result := make([]ActionPlanItem, 0, len(plan))
 	for _, item := range plan {
 		if item.TestID != nil && *item.TestID == testID {
+			result = append(result, item)
+		}
+	}
+	return result
+}
+
+// FindActionTargetsByAccessKey returns compact action targets whose accesskey
+// token list contains key. Matching ignores surrounding whitespace and letter
+// case. Pass true as the optional second argument to exclude disabled targets.
+func FindActionTargetsByAccessKey(som *Som, key string, enabledOnly ...bool) []ActionPlanItem {
+	if som == nil {
+		return nil
+	}
+	needle := strings.TrimSpace(key)
+	if needle == "" {
+		return nil
+	}
+	plan := GetActionPlan(som)
+	if len(enabledOnly) > 0 && enabledOnly[0] {
+		plan = EnabledActionPlan(som)
+	}
+	result := make([]ActionPlanItem, 0)
+	for _, item := range plan {
+		if item.AccessKey != nil && accessKeyContains(*item.AccessKey, needle) {
 			result = append(result, item)
 		}
 	}

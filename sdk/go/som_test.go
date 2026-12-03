@@ -390,6 +390,54 @@ func TestFindByCurrentConvenienceHelper(t *testing.T) {
 	}
 }
 
+func TestFindByAccessKeyMatchesNestedAndShadowElements(t *testing.T) {
+	mainKey := " S save "
+	shadowKey := "x"
+	nestedKey := "s"
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "main", Attrs: &ElementAttrs{AccessKey: &mainKey}, Children: []Element{
+			{ID: "nested", Attrs: &ElementAttrs{AccessKey: &nestedKey}},
+		}},
+		{ID: "shadow-host", Shadow: &SomShadowRoot{Elements: []Element{
+			{ID: "shadow", Attrs: &ElementAttrs{AccessKey: &shadowKey}},
+		}}},
+	}}}}
+
+	if got := FindByAccessKey(som, " s "); len(got) != 2 || got[0].ID != "main" || got[1].ID != "nested" {
+		t.Fatalf("FindByAccessKey(s) = %#v, want main and nested", got)
+	}
+	if got := FindByAccessKey(som, "X"); len(got) != 1 || got[0].ID != "shadow" {
+		t.Fatalf("FindByAccessKey(x) = %#v, want shadow", got)
+	}
+	if got := FindByAccessKey(som, "av"); len(got) != 0 {
+		t.Fatalf("FindByAccessKey(av) = %#v, want no substring match", got)
+	}
+	if got := FindByAccessKey(som, " "); got != nil {
+		t.Fatalf("FindByAccessKey(whitespace) = %#v, want nil", got)
+	}
+}
+
+func TestFindActionTargetsByAccessKeyHonorsTokensAndEnabledOnly(t *testing.T) {
+	shortcut := " S save "
+	disabledShortcut := "s"
+	disabled := true
+	actions := []string{"click"}
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "enabled", Role: "button", Actions: actions, Attrs: &ElementAttrs{AccessKey: &shortcut}},
+		{ID: "disabled", Role: "button", Actions: actions, Attrs: &ElementAttrs{AccessKey: &disabledShortcut, Disabled: &disabled}},
+	}}}}
+
+	if got := FindActionTargetsByAccessKey(som, " s "); len(got) != 2 || got[0].ID != "enabled" || got[1].ID != "disabled" {
+		t.Fatalf("FindActionTargetsByAccessKey(s) = %#v, want enabled and disabled", got)
+	}
+	if got := FindActionTargetsByAccessKey(som, "s", true); len(got) != 1 || got[0].ID != "enabled" {
+		t.Fatalf("FindActionTargetsByAccessKey(s, true) = %#v, want enabled", got)
+	}
+	if got := FindActionTargetsByAccessKey(som, "save"); len(got) != 1 || got[0].ID != "enabled" {
+		t.Fatalf("FindActionTargetsByAccessKey(save) = %#v, want enabled", got)
+	}
+}
+
 func TestFindByRegionLabel(t *testing.T) {
 	mainLabel := "Primary content"
 	navLabel := "Site navigation"
