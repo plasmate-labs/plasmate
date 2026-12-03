@@ -409,6 +409,9 @@ func TestFindByAccessKeyMatchesNestedAndShadowElements(t *testing.T) {
 	if got := FindByAccessKey(som, "X"); len(got) != 1 || got[0].ID != "shadow" {
 		t.Fatalf("FindByAccessKey(x) = %#v, want shadow", got)
 	}
+	if got := FindByAccessKey(som, "av"); len(got) != 0 {
+		t.Fatalf("FindByAccessKey(av) = %#v, want no substring match", got)
+	}
 	if got := FindByAccessKey(som, " "); got != nil {
 		t.Fatalf("FindByAccessKey(whitespace) = %#v, want nil", got)
 	}
