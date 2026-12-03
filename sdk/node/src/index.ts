@@ -86,6 +86,36 @@ export interface PageSession {
   som: Som;
 }
 
+/** A compact inventory entry for one persistent browser session. */
+export interface SessionSummary {
+  sessionId: string;
+  url: string | null;
+  title: string | null;
+  ageMs: number;
+  idleMs: number;
+  hasPage: boolean;
+  hasStructuredData: boolean;
+  hasEffectiveHtml: boolean;
+  nodeCount: number;
+  htmlBytes: number | null;
+  effectiveHtmlBytes: number | null;
+  somBytes: number | null;
+  elementCount: number | null;
+  interactiveCount: number | null;
+  disabledCount: number | null;
+  readonlyCount: number | null;
+}
+
+/** Capacity and page-state inventory for persistent browser sessions. */
+export interface SessionStatus {
+  activeSessions: number;
+  maxSessions: number;
+  availableSessions: number;
+  oldestSessionAgeMs: number;
+  longestIdleMs: number;
+  sessions: SessionSummary[];
+}
+
 /** Options for the initial SOM returned by openPage. */
 export interface OpenPageOptions {
   selector?: string;
@@ -144,6 +174,60 @@ function somFromOpenPage(result: OpenPagePayload): Som {
     regions: Array.isArray(result.regions) ? result.regions : [],
     meta: result.meta ?? emptySomMeta(),
     ...(result.structured_data ? { structured_data: result.structured_data } : {}),
+  };
+}
+
+interface SessionStatusPayload {
+  active_sessions?: number;
+  max_sessions?: number;
+  available_sessions?: number;
+  oldest_session_age_ms?: number;
+  longest_idle_ms?: number;
+  sessions?: Array<{
+    session_id?: string;
+    url?: string | null;
+    title?: string | null;
+    age_ms?: number;
+    idle_ms?: number;
+    has_page?: boolean;
+    has_structured_data?: boolean;
+    has_effective_html?: boolean;
+    node_count?: number;
+    html_bytes?: number | null;
+    effective_html_bytes?: number | null;
+    som_bytes?: number | null;
+    element_count?: number | null;
+    interactive_count?: number | null;
+    disabled_count?: number | null;
+    readonly_count?: number | null;
+  }>;
+}
+
+function sessionStatusFromPayload(result: SessionStatusPayload): SessionStatus {
+  return {
+    activeSessions: result.active_sessions ?? 0,
+    maxSessions: result.max_sessions ?? 0,
+    availableSessions: result.available_sessions ?? 0,
+    oldestSessionAgeMs: result.oldest_session_age_ms ?? 0,
+    longestIdleMs: result.longest_idle_ms ?? 0,
+    sessions: (result.sessions ?? []).map((session) => ({
+      sessionId: session.session_id ?? '',
+      url: session.url ?? null,
+      title: session.title ?? null,
+      ageMs: session.age_ms ?? 0,
+      idleMs: session.idle_ms ?? 0,
+      hasPage: session.has_page ?? false,
+      hasStructuredData: session.has_structured_data ?? false,
+      hasEffectiveHtml: session.has_effective_html ?? false,
+      nodeCount: session.node_count ?? 0,
+      htmlBytes: session.html_bytes ?? null,
+      effectiveHtmlBytes: session.effective_html_bytes ?? null,
+      somBytes: session.som_bytes ?? null,
+      elementCount: session.element_count ?? null,
+      interactiveCount: session.interactive_count ?? null,
+      disabledCount: session.disabled_count ?? null,
+      readonlyCount: session.readonly_count ?? null,
+    })),
   };
 }
 
@@ -616,6 +700,15 @@ export class Plasmate extends EventEmitter {
     if (options?.selector != null) args.selector = options.selector;
     return somFromOpenPage(
       await this.callTool('navigate_to', args) as OpenPagePayload,
+    );
+  }
+
+  /**
+   * Return capacity and page-state details for persistent browser sessions.
+   */
+  async sessionStatus(): Promise<SessionStatus> {
+    return sessionStatusFromPayload(
+      await this.callTool('session_status', {}) as SessionStatusPayload,
     );
   }
 
