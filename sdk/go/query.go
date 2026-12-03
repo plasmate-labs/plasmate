@@ -330,6 +330,17 @@ func FindByCurrent(som *Som, token string) []Element {
 	return FindByTag(som, "current:"+token)
 }
 
+// FindActionTargetsByCurrent returns compact action targets exposing an
+// aria-current value. When token is non-empty, only the matching token is
+// returned; use "false" to find explicitly present non-current values.
+func FindActionTargetsByCurrent(som *Som, token string, enabledOnly ...bool) []ActionPlanItem {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return FindActionTargetsByRole(som, "current", enabledOnly...)
+	}
+	return FindActionTargetsByRole(som, "current:"+token, enabledOnly...)
+}
+
 var mediaTagAliases = map[string]string{
 	"audio":        "audio",
 	"audios":       "audio",

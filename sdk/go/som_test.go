@@ -390,6 +390,22 @@ func TestFindByCurrentConvenienceHelper(t *testing.T) {
 	}
 }
 
+func TestFindActionTargetsByCurrentConvenienceHelper(t *testing.T) {
+	disabled := true
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "page", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: "page"}}},
+		{ID: "step", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: "step"}}},
+		{ID: "disabled", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Disabled: &disabled, Aria: &AriaState{Current: "page"}}},
+	}}}}
+
+	if got := FindActionTargetsByCurrent(som, ""); len(got) != 3 {
+		t.Fatalf("FindActionTargetsByCurrent(\"\") = %#v, want all current targets", got)
+	}
+	if got := FindActionTargetsByCurrent(som, " page ", true); len(got) != 1 || got[0].ID != "page" {
+		t.Fatalf("FindActionTargetsByCurrent(\" page \", true) = %#v, want page", got)
+	}
+}
+
 func TestQueryHelpersHandleNilSOM(t *testing.T) {
 	if got := FindByRole(nil, "main"); got != nil {
 		t.Fatalf("FindByRole(nil) = %#v, want nil", got)

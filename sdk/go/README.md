@@ -208,6 +208,7 @@ index := plasmate.GetActionPlanIndex(som, true)
 buttons := plasmate.FindActionTargetsByRole(som, "button", true)
 clicks := plasmate.FindActionTargetsByAction(som, "click", true)
 matches := plasmate.FindActionTargetsByLabel(som, "billing", false, true)
+currentActions := plasmate.FindActionTargetsByCurrent(som, "page", true)
 all := plasmate.FlatElements(som)
 ```
 
@@ -251,6 +252,7 @@ all := plasmate.FlatElements(som)
 | `FindByID(som, id)` | Find element by ID |
 | `FindByTag(som, tag)` | Find elements by role/tag |
 | `FindByCurrent(som, token)` | Find elements by `aria-current`; pass an empty token for any meaningful value |
+| `FindActionTargetsByCurrent(som, token, enabledOnly...)` | Find compact action targets by `aria-current`; pass an empty token for any meaningful value |
 | `FindByTestID(som, testID)` | Find elements by compiled test-id attribute case-insensitively, including nested and shadow-root elements |
 | `FindByHref(som, href, exact...)` | Find elements by href (trimmed substring by default; optional exact match) |
 | `FindInteractive(som)` | Find elements with actions |
