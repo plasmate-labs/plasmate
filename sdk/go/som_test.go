@@ -417,6 +417,27 @@ func TestFindByAccessKeyMatchesNestedAndShadowElements(t *testing.T) {
 	}
 }
 
+func TestFindActionTargetsByAccessKeyHonorsTokensAndEnabledOnly(t *testing.T) {
+	shortcut := " S save "
+	disabledShortcut := "s"
+	disabled := true
+	actions := []string{"click"}
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "enabled", Role: "button", Actions: actions, Attrs: &ElementAttrs{AccessKey: &shortcut}},
+		{ID: "disabled", Role: "button", Actions: actions, Attrs: &ElementAttrs{AccessKey: &disabledShortcut, Disabled: &disabled}},
+	}}}}
+
+	if got := FindActionTargetsByAccessKey(som, " s "); len(got) != 2 || got[0].ID != "enabled" || got[1].ID != "disabled" {
+		t.Fatalf("FindActionTargetsByAccessKey(s) = %#v, want enabled and disabled", got)
+	}
+	if got := FindActionTargetsByAccessKey(som, "s", true); len(got) != 1 || got[0].ID != "enabled" {
+		t.Fatalf("FindActionTargetsByAccessKey(s, true) = %#v, want enabled", got)
+	}
+	if got := FindActionTargetsByAccessKey(som, "save"); len(got) != 1 || got[0].ID != "enabled" {
+		t.Fatalf("FindActionTargetsByAccessKey(save) = %#v, want enabled", got)
+	}
+}
+
 func TestFindByRegionLabel(t *testing.T) {
 	mainLabel := "Primary content"
 	navLabel := "Site navigation"

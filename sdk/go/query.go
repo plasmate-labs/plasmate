@@ -1675,6 +1675,30 @@ func FindActionTargetsByTestID(som *Som, testID string, enabledOnly ...bool) []A
 	return result
 }
 
+// FindActionTargetsByAccessKey returns compact action targets whose accesskey
+// token list contains key. Matching ignores surrounding whitespace and letter
+// case. Pass true as the optional second argument to exclude disabled targets.
+func FindActionTargetsByAccessKey(som *Som, key string, enabledOnly ...bool) []ActionPlanItem {
+	if som == nil {
+		return nil
+	}
+	needle := strings.TrimSpace(key)
+	if needle == "" {
+		return nil
+	}
+	plan := GetActionPlan(som)
+	if len(enabledOnly) > 0 && enabledOnly[0] {
+		plan = EnabledActionPlan(som)
+	}
+	result := make([]ActionPlanItem, 0)
+	for _, item := range plan {
+		if item.AccessKey != nil && accessKeyContains(*item.AccessKey, needle) {
+			result = append(result, item)
+		}
+	}
+	return result
+}
+
 // FindActionTargetByLabel returns the first compact action target matching an exact accessible label.
 func FindActionTargetByLabel(som *Som, label string) *ActionPlanItem {
 	if matches := FindActionTargetsByLabel(som, label, true); len(matches) > 0 {
