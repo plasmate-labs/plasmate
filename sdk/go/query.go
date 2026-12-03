@@ -227,8 +227,9 @@ func FindByTestID(som *Som, testID string) []Element {
 	return result
 }
 
-// FindByAccessKey returns all elements whose access key matches key.
-// Matching ignores surrounding whitespace and letter case.
+// FindByAccessKey returns all elements whose accesskey token list contains key.
+// Matching ignores surrounding whitespace and letter case. HTML accesskey
+// values may contain multiple space-separated shortcut tokens.
 func FindByAccessKey(som *Som, key string) []Element {
 	if som == nil {
 		return nil
@@ -246,8 +247,7 @@ func FindByAccessKey(som *Som, key string) []Element {
 
 func collectByAccessKey(elements []Element, needle string, result *[]Element) {
 	for _, element := range elements {
-		if element.Attrs != nil && element.Attrs.AccessKey != nil &&
-			strings.EqualFold(strings.TrimSpace(*element.Attrs.AccessKey), needle) {
+		if element.Attrs != nil && element.Attrs.AccessKey != nil && accessKeyContains(*element.Attrs.AccessKey, needle) {
 			*result = append(*result, element)
 		}
 		collectByAccessKey(element.Children, needle, result)
@@ -255,6 +255,15 @@ func collectByAccessKey(elements []Element, needle string, result *[]Element) {
 			collectByAccessKey(element.Shadow.Elements, needle, result)
 		}
 	}
+}
+
+func accessKeyContains(value, needle string) bool {
+	for _, token := range strings.Fields(value) {
+		if strings.EqualFold(token, needle) {
+			return true
+		}
+	}
+	return false
 }
 
 // FindByHref returns all elements whose href matches href. Matching trims

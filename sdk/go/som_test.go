@@ -391,7 +391,7 @@ func TestFindByCurrentConvenienceHelper(t *testing.T) {
 }
 
 func TestFindByAccessKeyMatchesNestedAndShadowElements(t *testing.T) {
-	mainKey := " S "
+	mainKey := " S save "
 	shadowKey := "x"
 	nestedKey := "s"
 	som := &Som{Regions: []Region{{Elements: []Element{
