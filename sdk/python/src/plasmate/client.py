@@ -498,21 +498,32 @@ class Plasmate:
             args["trace"] = True
         return self._call_tool("open_page", args)
 
-    def navigate_to(self, session_id: str, url: str) -> dict:
+    def navigate_to(
+        self,
+        session_id: str,
+        url: str,
+        *,
+        selector: Optional[str] = None,
+    ) -> dict:
         """
         Navigate to a new URL within an existing browser session.
 
         Args:
             session_id: Session ID from open_page
             url: URL to navigate to
+            selector: Optional SOM filter for the navigation response. The full
+                SOM remains available to subsequent session interactions.
 
         Returns:
             Updated page SOM for the same session
         """
-        return self._call_tool("navigate_to", {
+        args: dict[str, Any] = {
             "session_id": session_id,
             "url": url,
-        })
+        }
+        if selector is not None:
+            args["selector"] = selector
+        return self._call_tool("navigate_to", args)
 
     def evaluate(self, session_id: str, expression: str) -> Any:
         """
@@ -871,12 +882,21 @@ class AsyncPlasmate:
             args["trace"] = True
         return await self._call_tool("open_page", args)
 
-    async def navigate_to(self, session_id: str, url: str) -> dict:
-        """Navigate to a new URL within an existing browser session."""
-        return await self._call_tool("navigate_to", {
+    async def navigate_to(
+        self,
+        session_id: str,
+        url: str,
+        *,
+        selector: Optional[str] = None,
+    ) -> dict:
+        """Navigate within a session, optionally filtering the response SOM."""
+        args: dict[str, Any] = {
             "session_id": session_id,
             "url": url,
-        })
+        }
+        if selector is not None:
+            args["selector"] = selector
+        return await self._call_tool("navigate_to", args)
 
     async def evaluate(self, session_id: str, expression: str) -> Any:
         """Execute JavaScript in the page context."""
