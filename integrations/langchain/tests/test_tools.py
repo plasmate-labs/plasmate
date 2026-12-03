@@ -154,6 +154,22 @@ def test_browser_navigate_opens_when_no_session() -> None:
     assert result == som
 
 
+def test_navigate_tool_forwards_selector_when_opening_session() -> None:
+    client = Mock()
+    som = _som()
+    client.open_page.return_value = {"session_id": "sess-1", "som": som}
+    tool = PlasmateNavigateTool(browser=PlasmateBrowser(client=client))
+
+    result = tool.invoke(
+        {"url": "https://example.test/", "selector": "interactive"}
+    )
+
+    client.open_page.assert_called_once_with(
+        "https://example.test/", selector="interactive"
+    )
+    assert isinstance(result, str)
+
+
 def test_browser_navigate_reuses_session_via_navigate_to() -> None:
     client = Mock()
     som = _som()
@@ -173,6 +189,26 @@ def test_browser_navigate_reuses_session_via_navigate_to() -> None:
     client.close_page.assert_not_called()
     client.open_page.assert_not_called()
     assert browser.session_id == "sess-1"
+    assert result == som
+
+
+def test_browser_navigate_forwards_selector_when_reusing_session() -> None:
+    client = Mock()
+    som = _som()
+    client._call_tool.return_value = som
+    browser = PlasmateBrowser(client=client)
+    browser.session_id = "sess-1"
+
+    result = browser.navigate("https://example.test/next", selector="main")
+
+    client._call_tool.assert_called_once_with(
+        "navigate_to",
+        {
+            "session_id": "sess-1",
+            "url": "https://example.test/next",
+            "selector": "main",
+        },
+    )
     assert result == som
 
 
