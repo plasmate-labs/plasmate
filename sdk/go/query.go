@@ -24,6 +24,54 @@ func FindByRole(som *Som, role string) []Region {
 	return result
 }
 
+// FindByRegionLabel returns regions whose accessible label matches label.
+// Matching is case-insensitive and uses substring matching unless exact is true.
+func FindByRegionLabel(som *Som, label string, exact ...bool) []Region {
+	if som == nil {
+		return nil
+	}
+	needle := normalizeQueryText(label)
+	if needle == "" {
+		return nil
+	}
+	exactMatch := len(exact) > 0 && exact[0]
+	var result []Region
+	for _, region := range som.Regions {
+		if region.Label == nil {
+			continue
+		}
+		candidate := normalizeQueryText(*region.Label)
+		if (exactMatch && candidate == needle) || (!exactMatch && strings.Contains(candidate, needle)) {
+			result = append(result, region)
+		}
+	}
+	return result
+}
+
+// FindByRegionAction returns regions whose form action matches action.
+// Matching is case-insensitive and uses substring matching unless exact is true.
+func FindByRegionAction(som *Som, action string, exact ...bool) []Region {
+	if som == nil {
+		return nil
+	}
+	needle := normalizeQueryText(action)
+	if needle == "" {
+		return nil
+	}
+	exactMatch := len(exact) > 0 && exact[0]
+	var result []Region
+	for _, region := range som.Regions {
+		if region.Action == nil {
+			continue
+		}
+		candidate := normalizeQueryText(*region.Action)
+		if (exactMatch && candidate == needle) || (!exactMatch && strings.Contains(candidate, needle)) {
+			result = append(result, region)
+		}
+	}
+	return result
+}
+
 // normalizeRegionRoleAlias keeps region lookups tolerant of common HTML/ARIA
 // names while preserving the canonical SOM roles.
 func normalizeRegionRoleAlias(role string) string {
@@ -317,6 +365,28 @@ func FindByTag(som *Som, tag string) []Element {
 		collectByRole(r.Elements, tag, &result)
 	}
 	return result
+}
+
+// FindByCurrent returns elements exposing a meaningful aria-current value.
+// When token is non-empty, only the matching aria-current token is returned;
+// use "false" to find explicitly present non-current values.
+func FindByCurrent(som *Som, token string) []Element {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return FindByTag(som, "current")
+	}
+	return FindByTag(som, "current:"+token)
+}
+
+// FindActionTargetsByCurrent returns compact action targets exposing an
+// aria-current value. When token is non-empty, only the matching token is
+// returned; use "false" to find explicitly present non-current values.
+func FindActionTargetsByCurrent(som *Som, token string, enabledOnly ...bool) []ActionPlanItem {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return FindActionTargetsByRole(som, "current", enabledOnly...)
+	}
+	return FindActionTargetsByRole(som, "current:"+token, enabledOnly...)
 }
 
 var mediaTagAliases = map[string]string{

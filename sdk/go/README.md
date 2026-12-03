@@ -199,6 +199,7 @@ navs := plasmate.FindByRole(som, "navigation")
 // Common region aliases such as "content-info" also map to canonical roles.
 footers := plasmate.FindByRole(som, "content-info")
 buttons := plasmate.FindByTag(som, "button")
+currentPage := plasmate.FindByCurrent(som, "page")
 results := plasmate.FindByText(som, "sign in")
 clickable := plasmate.FindByAction(som, "click")
 required := plasmate.FindByHint(som, "required")
@@ -207,6 +208,7 @@ index := plasmate.GetActionPlanIndex(som, true)
 buttons := plasmate.FindActionTargetsByRole(som, "button", true)
 clicks := plasmate.FindActionTargetsByAction(som, "click", true)
 matches := plasmate.FindActionTargetsByLabel(som, "billing", false, true)
+currentActions := plasmate.FindActionTargetsByCurrent(som, "page", true)
 all := plasmate.FlatElements(som)
 ```
 
@@ -247,8 +249,12 @@ all := plasmate.FlatElements(som)
 |----------|-------------|
 | `Parse(data)` | Parse SOM JSON bytes |
 | `FindByRole(som, role)` | Find regions by role |
+| `FindByRegionLabel(som, label, exact...)` | Find regions by accessible label (substring by default; optional exact match) |
+| `FindByRegionAction(som, action, exact...)` | Find form regions by action URL (substring by default; optional exact match) |
 | `FindByID(som, id)` | Find element by ID |
 | `FindByTag(som, tag)` | Find elements by role/tag |
+| `FindByCurrent(som, token)` | Find elements by `aria-current`; pass an empty token for any meaningful value |
+| `FindActionTargetsByCurrent(som, token, enabledOnly...)` | Find compact action targets by `aria-current`; pass an empty token for any meaningful value |
 | `FindByTestID(som, testID)` | Find elements by compiled test-id attribute case-insensitively, including nested and shadow-root elements |
 | `FindByHref(som, href, exact...)` | Find elements by href (trimmed substring by default; optional exact match) |
 | `FindInteractive(som)` | Find elements with actions |

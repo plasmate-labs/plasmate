@@ -372,6 +372,80 @@ func TestCurrentSelectorsMatchElementsAndActionTargets(t *testing.T) {
 	}
 }
 
+func TestFindByCurrentConvenienceHelper(t *testing.T) {
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "page", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: "page"}}},
+		{ID: "step", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: "step"}}},
+		{ID: "false", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: "false"}}},
+	}}}}
+
+	if got := FindByCurrent(som, ""); len(got) != 2 {
+		t.Fatalf("FindByCurrent(\"\") = %#v, want all meaningful current values", got)
+	}
+	if got := FindByCurrent(som, " page "); len(got) != 1 || got[0].ID != "page" {
+		t.Fatalf("FindByCurrent(\" page \") = %#v, want page", got)
+	}
+	if got := FindByCurrent(som, "false"); len(got) != 1 || got[0].ID != "false" {
+		t.Fatalf("FindByCurrent(\"false\") = %#v, want false", got)
+	}
+}
+
+func TestFindByRegionLabel(t *testing.T) {
+	mainLabel := "Primary content"
+	navLabel := "Site navigation"
+	som := &Som{Regions: []Region{
+		{ID: "r_main", Role: "main", Label: &mainLabel},
+		{ID: "r_nav", Role: "navigation", Label: &navLabel},
+		{ID: "r_footer", Role: "footer"},
+	}}
+
+	if got := FindByRegionLabel(som, "primary"); len(got) != 1 || got[0].ID != "r_main" {
+		t.Fatalf("FindByRegionLabel(substring) = %#v, want r_main", got)
+	}
+	if got := FindByRegionLabel(som, "SITE NAVIGATION", true); len(got) != 1 || got[0].ID != "r_nav" {
+		t.Fatalf("FindByRegionLabel(exact) = %#v, want r_nav", got)
+	}
+	if got := FindByRegionLabel(som, "navigation", true); len(got) != 0 {
+		t.Fatalf("FindByRegionLabel(exact partial) = %#v, want no match", got)
+	}
+}
+
+func TestFindByRegionAction(t *testing.T) {
+	mainAction := "https://example.com/search"
+	profileAction := "/profile"
+	som := &Som{Regions: []Region{
+		{ID: "r_search", Role: "form", Action: &mainAction},
+		{ID: "r_profile", Role: "form", Action: &profileAction},
+		{ID: "r_footer", Role: "footer"},
+	}}
+
+	if got := FindByRegionAction(som, "SEARCH"); len(got) != 1 || got[0].ID != "r_search" {
+		t.Fatalf("FindByRegionAction(substring) = %#v, want r_search", got)
+	}
+	if got := FindByRegionAction(som, " /profile ", true); len(got) != 1 || got[0].ID != "r_profile" {
+		t.Fatalf("FindByRegionAction(exact) = %#v, want r_profile", got)
+	}
+	if got := FindByRegionAction(som, "profile", true); len(got) != 0 {
+		t.Fatalf("FindByRegionAction(exact partial) = %#v, want no match", got)
+	}
+}
+
+func TestFindActionTargetsByCurrentConvenienceHelper(t *testing.T) {
+	disabled := true
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "page", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: "page"}}},
+		{ID: "step", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: "step"}}},
+		{ID: "disabled", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Disabled: &disabled, Aria: &AriaState{Current: "page"}}},
+	}}}}
+
+	if got := FindActionTargetsByCurrent(som, ""); len(got) != 3 {
+		t.Fatalf("FindActionTargetsByCurrent(\"\") = %#v, want all current targets", got)
+	}
+	if got := FindActionTargetsByCurrent(som, " page ", true); len(got) != 1 || got[0].ID != "page" {
+		t.Fatalf("FindActionTargetsByCurrent(\" page \", true) = %#v, want page", got)
+	}
+}
+
 func TestQueryHelpersHandleNilSOM(t *testing.T) {
 	if got := FindByRole(nil, "main"); got != nil {
 		t.Fatalf("FindByRole(nil) = %#v, want nil", got)
