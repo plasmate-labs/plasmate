@@ -347,6 +347,19 @@ def test_sync_navigate_to_forwards_session_and_url() -> None:
     ]
 
 
+def test_sync_navigate_to_forwards_selector() -> None:
+    browser = Plasmate()
+    calls = Mock(return_value={})
+    browser._call_tool = calls  # type: ignore[method-assign]
+
+    assert browser.navigate_to("s1", "https://example.test/next", selector="main") == {}
+
+    calls.assert_called_once_with(
+        "navigate_to",
+        {"session_id": "s1", "url": "https://example.test/next", "selector": "main"},
+    )
+
+
 def test_async_navigate_to_forwards_session_and_url() -> None:
     async def exercise() -> None:
         browser = AsyncPlasmate()
@@ -361,6 +374,28 @@ def test_async_navigate_to_forwards_session_and_url() -> None:
                 {"session_id": "s1", "url": "https://example.test/next"},
             ),
         ]
+
+    asyncio.run(exercise())
+
+
+def test_async_navigate_to_forwards_selector() -> None:
+    async def exercise() -> None:
+        browser = AsyncPlasmate()
+        calls = AsyncMock(return_value={})
+        browser._call_tool = calls  # type: ignore[method-assign]
+
+        assert await browser.navigate_to(
+            "s1", "https://example.test/next", selector="interactive"
+        ) == {}
+
+        calls.assert_awaited_once_with(
+            "navigate_to",
+            {
+                "session_id": "s1",
+                "url": "https://example.test/next",
+                "selector": "interactive",
+            },
+        )
 
     asyncio.run(exercise())
 

@@ -5367,6 +5367,9 @@ pub async fn handle_click(
 struct NavigateToParams {
     session_id: String,
     url: String,
+    /// Filter only the navigation response; the full SOM remains in session state.
+    #[serde(default)]
+    selector: Option<String>,
 }
 
 /// Parameters for type_text tool.
@@ -5454,7 +5457,7 @@ fn validate_scroll_pixels(pixels: i32) -> Result<(), &'static str> {
 pub fn navigate_to_definition() -> ToolDefinition {
     ToolDefinition {
         name: "navigate_to".to_string(),
-        description: "Navigate to a new URL within an existing browser session. Returns the updated page SOM and whether validated local page-state cache restored the SOM/effective HTML. Relative paths, query strings, and fragments resolve against the session's already-loaded page URL; pass an absolute http(s) URL when no page is loaded.".to_string(),
+        description: "Navigate to a new URL within an existing browser session. Returns the updated page SOM and whether validated local page-state cache restored the SOM/effective HTML. Use selector='main' or another targeted selector to reduce the response; the full SOM remains available for session interactions. Relative paths, query strings, and fragments resolve against the session's already-loaded page URL; pass an absolute http(s) URL when no page is loaded.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -5470,6 +5473,11 @@ pub fn navigate_to_definition() -> ToolDefinition {
                     "description": format!(
                         "Relative URL reference or absolute HTTP(S) URL without embedded credentials. {MCP_ABSOLUTE_PAGE_URL_DESCRIPTION}"
                     )
+                },
+                "selector": {
+                    "type": "string",
+                    "maxLength": MAX_MCP_SELECTOR_BYTES,
+                    "description": format!("{SOM_SELECTOR_DESCRIPTION}{SOM_TEXTAREA_ALIAS_DESCRIPTION}{SOM_CLASS_STRING_OPERATOR_DESCRIPTION}{SOM_SELECTOR_QUOTING_DESCRIPTION}{SOM_ARIA_WIDGET_SELECTOR_DESCRIPTION}{SOM_LANDMARK_SELECTOR_DESCRIPTION}{SOM_LIVE_REGION_SELECTOR_DESCRIPTION}{SOM_TABLE_SELECTOR_DESCRIPTION}{SOM_COMPOUND_SELECTOR_DESCRIPTION}{SOM_BRAILLE_SELECTOR_DESCRIPTION}{SOM_PROGRESS_SELECTOR_DESCRIPTION}{SOM_CLEAR_ACTION_SELECTOR_DESCRIPTION}{SOM_STATE_SELECTOR_DESCRIPTION}{SOM_HTML_SELECTOR_DESCRIPTION}{SOM_CSS_ATTRIBUTE_SELECTOR_DESCRIPTION}")
                 }
             },
             "required": ["session_id", "url"],
@@ -5655,7 +5663,16 @@ pub async fn handle_navigate_to(
         }
     };
 
-    info!(session_id = %params.session_id, url_bytes = params.url.len(), "navigate_to");
+    if let Err(error) = validate_mcp_selector(params.selector.as_deref()) {
+        return error_response(&error);
+    }
+
+    info!(
+        session_id = %params.session_id,
+        url_bytes = params.url.len(),
+        selector = params.selector.as_deref().unwrap_or(""),
+        "navigate_to"
+    );
 
     let session_url = sessions
         .with_session(&params.session_id, |session| {
@@ -5696,12 +5713,17 @@ pub async fn handle_navigate_to(
     };
 
     let source_html_bytes = page_result.som.meta.html_bytes;
+    let response_som = match response_som_value(&page_result.som, params.selector.as_deref()) {
+        Ok(value) => value,
+        Err(_) => return error_response("Failed to serialize response SOM"),
+    };
     let delivered_text = json!({
         "session_id": params.session_id,
         "title": page_result.som.title,
         "url": final_url,
         "cache_restored": cache_restored,
-        "regions": som_json.get("regions"),
+        "regions": response_som.get("regions"),
+        "meta": response_som.get("meta"),
         "webmcp": page_result.webmcp
     })
     .to_string();
@@ -5709,7 +5731,7 @@ pub async fn handle_navigate_to(
         "navigate_to",
         "som",
         &url,
-        None,
+        params.selector.as_deref(),
         source_html_bytes,
         &delivered_text,
         Some(cache_restored),
@@ -11193,6 +11215,17 @@ mod tests {
         let definition = navigate_to_definition();
         assert_eq!(definition.name, "navigate_to");
         assert_eq!(definition.input_schema["additionalProperties"], false);
+        assert_eq!(
+            definition.input_schema["properties"]["selector"]["maxLength"],
+            MAX_MCP_SELECTOR_BYTES
+        );
+        let params = serde_json::from_value::<NavigateToParams>(json!({
+            "session_id": "sess-1",
+            "url": "https://example.com/",
+            "selector": "main"
+        }))
+        .expect("navigate_to should accept response selectors");
+        assert_eq!(params.selector.as_deref(), Some("main"));
         assert!(serde_json::from_value::<NavigateToParams>(json!({
             "session_id": "sess-1",
             "url": "https://example.com/",
