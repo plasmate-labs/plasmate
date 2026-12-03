@@ -227,6 +227,36 @@ func FindByTestID(som *Som, testID string) []Element {
 	return result
 }
 
+// FindByAccessKey returns all elements whose access key matches key.
+// Matching ignores surrounding whitespace and letter case.
+func FindByAccessKey(som *Som, key string) []Element {
+	if som == nil {
+		return nil
+	}
+	needle := strings.TrimSpace(key)
+	if needle == "" {
+		return nil
+	}
+	var result []Element
+	for _, region := range som.Regions {
+		collectByAccessKey(region.Elements, needle, &result)
+	}
+	return result
+}
+
+func collectByAccessKey(elements []Element, needle string, result *[]Element) {
+	for _, element := range elements {
+		if element.Attrs != nil && element.Attrs.AccessKey != nil &&
+			strings.EqualFold(strings.TrimSpace(*element.Attrs.AccessKey), needle) {
+			*result = append(*result, element)
+		}
+		collectByAccessKey(element.Children, needle, result)
+		if element.Shadow != nil {
+			collectByAccessKey(element.Shadow.Elements, needle, result)
+		}
+	}
+}
+
 // FindByHref returns all elements whose href matches href. Matching trims
 // surrounding whitespace and uses substring matching unless exact is true.
 func FindByHref(som *Som, href string, exact ...bool) []Element {

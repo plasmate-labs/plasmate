@@ -390,6 +390,30 @@ func TestFindByCurrentConvenienceHelper(t *testing.T) {
 	}
 }
 
+func TestFindByAccessKeyMatchesNestedAndShadowElements(t *testing.T) {
+	mainKey := " S "
+	shadowKey := "x"
+	nestedKey := "s"
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "main", Attrs: &ElementAttrs{AccessKey: &mainKey}, Children: []Element{
+			{ID: "nested", Attrs: &ElementAttrs{AccessKey: &nestedKey}},
+		}},
+		{ID: "shadow-host", Shadow: &SomShadowRoot{Elements: []Element{
+			{ID: "shadow", Attrs: &ElementAttrs{AccessKey: &shadowKey}},
+		}}},
+	}}}}
+
+	if got := FindByAccessKey(som, " s "); len(got) != 2 || got[0].ID != "main" || got[1].ID != "nested" {
+		t.Fatalf("FindByAccessKey(s) = %#v, want main and nested", got)
+	}
+	if got := FindByAccessKey(som, "X"); len(got) != 1 || got[0].ID != "shadow" {
+		t.Fatalf("FindByAccessKey(x) = %#v, want shadow", got)
+	}
+	if got := FindByAccessKey(som, " "); got != nil {
+		t.Fatalf("FindByAccessKey(whitespace) = %#v, want nil", got)
+	}
+}
+
 func TestFindByRegionLabel(t *testing.T) {
 	mainLabel := "Primary content"
 	navLabel := "Site navigation"
