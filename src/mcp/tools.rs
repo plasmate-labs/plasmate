@@ -1084,7 +1084,7 @@ fn extract_element_text_with_seen_datetimes(
                 }
             }
         }
-        if !has_readable_text {
+        if !has_readable_text || element.role == crate::som::types::ElementRole::Table {
             if let Some(summary) = attrs
                 .get("summary")
                 .and_then(|v| v.as_str())
@@ -4246,7 +4246,7 @@ pub fn open_page_definition() -> ToolDefinition {
 pub fn evaluate_definition() -> ToolDefinition {
     ToolDefinition {
         name: "evaluate".to_string(),
-        description: "Execute JavaScript in the page context and return the result. Use for custom data extraction or page manipulation.".to_string(),
+        description: "Execute one JavaScript expression in the current page session and return its result. Use after open_page when custom extraction or page manipulation is needed and no dedicated interaction tool fits. Object results are JSON-serialized; primitive results are returned directly. Evaluation failures leave the session's last good SOM intact.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -4499,8 +4499,15 @@ pub async fn handle_evaluate(arguments: &Value, sessions: &Arc<SessionManager>) 
         }
     };
 
-    let eval_result =
-        run_session_javascript(sessions, effective_html, url, wrapped_expr, false).await;
+    let source_html_bytes = effective_html.len();
+    let eval_result = run_session_javascript(
+        sessions,
+        effective_html.clone(),
+        url.clone(),
+        wrapped_expr,
+        false,
+    )
+    .await;
 
     match eval_result {
         Ok(response) => {
@@ -4514,13 +4521,21 @@ pub async fn handle_evaluate(arguments: &Value, sessions: &Arc<SessionManager>) 
                 Value::String(result)
             };
 
+            let delivered_text = json!({ "result": value }).to_string();
+            plasmate::measurement::record_delivery(
+                "evaluate",
+                "json",
+                &url,
+                None,
+                source_html_bytes,
+                &delivered_text,
+                Some(false),
+            );
             json!({
                 "content": [
                     {
                         "type": "text",
-                        "text": json!({
-                            "result": value
-                        }).to_string()
+                        "text": delivered_text
                     }
                 ]
             })
@@ -11828,6 +11843,7 @@ mod tests {
         let mut table = test_element("pricing", ElementRole::Table, None, None);
         table.attrs = Some(json!({
             "caption": "Plans",
+            "summary": "Choose a plan by monthly price.",
             "headers": ["Plan", "Price"],
             "rows": [["Starter", "$9"], ["Pro", "$29"]]
         }));
@@ -11839,6 +11855,7 @@ mod tests {
             parts,
             vec![
                 "Plans".to_string(),
+                "Choose a plan by monthly price.".to_string(),
                 "Plan | Price".to_string(),
                 "Starter | $9".to_string(),
                 "Pro | $29".to_string()
@@ -18737,6 +18754,15 @@ mod tests {
         assert!(description.contains("selector='main'"));
         assert!(description.contains("selector='content'"));
         assert!(description.contains("before applying max_chars"));
+    }
+
+    #[test]
+    fn evaluate_description_explains_session_use_and_result_shape() {
+        let description = evaluate_definition().description;
+
+        assert!(description.contains("current page session"));
+        assert!(description.contains("Object results are JSON-serialized"));
+        assert!(description.contains("last good SOM intact"));
     }
 
     #[test]
