@@ -124,7 +124,12 @@ enum Commands {
         /// element roles (button, link/links/a/anchor/anchors/hyperlink/hyperlinks, paragraph/paragraphs/p/time/definition/definitions/term/terms/emphasis/emphases/strong/strongs, blockquote/blockquotes/quote/quotes, subscript/superscript/deletion/insertion/suggestion, list/ul/ol, grid/grids/data-grid/data-grids/data grid/data grids/treegrid/treegrids/tree-grid/tree-grids/tree grid/tree grids/table/table-grid/table-grids/table grid/table grids, media/media_item/media-item/mediaitem/media_items/media-items, audio_item/audio-item/audio_items/audio-items, video_item/video-item/video_items/video-items, canvas/canvases/canvas_item/canvas-item/canvas_items/canvas-items, input/inputs/text_input/text_inputs, textarea/textareas/text_area/text_areas/text-area/text-areas/text area/text areas/multiline/multi-line/multi line/multilines/multi-lines/multi lines, search_input/search-input/search_control/search-control/search_field/search-field/search_box/search-box/query/queries/query_input/query-input/query_field/query-field/query_control/query-control/querybox/query-box, datetime/date_time/date-time/date time/date_time_local/date-time-local/date time local, select, etc.), action selectors (interactive,
         /// click/type/type_text/type-text/type text/clear/clear_text/clear-text/clear text/select/select_option/select-option/select option/toggle/submit/reset, or action:<verb> (action : <verb> and action = <verb> also work), or an HTML id selector
         /// (#my-id), .class-name or .class-one.class-two for class-token matching,
-        /// or label:<text>/label=<text> for case-insensitive accessible-label/text matching.
+        /// label:<text>/label=<text> for case-insensitive accessible-label/text matching,
+        /// testid=<value> (also data-testid=<value>) for stable test hooks, or
+        /// aria-label=<value> for an accessible-name attribute match.
+        /// State selectors include disabled/enabled, required/optional,
+        /// checked/unchecked, selected/unselected, busy/not-busy,
+        /// expanded/collapsed, readonly/editable, and locked/writable.
         /// Selector values may be wrapped in matching single quotes, double quotes, or backticks;
         /// this also applies to role/action and #id forms.
         /// When a role is given, only regions of that role are included.
@@ -156,6 +161,9 @@ enum Commands {
         ///   --selector "#toc"          (elements with id="toc")
         ///   --selector ".card.featured" (elements carrying both CSS class tokens)
         ///   --selector "class^=card"   (class-string prefix matching)
+        ///   --selector "testid=save"    (stable test hook matching)
+        ///   --selector "disabled"       (controls disabled by native or ARIA state)
+        ///   --selector "aria-label=Save" (accessible-name attribute matching)
         ///   --selector main --format text   (main content as plain text)
         #[arg(long)]
         selector: Option<String>,
