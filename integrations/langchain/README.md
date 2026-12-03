@@ -189,8 +189,13 @@ Opens a URL in a persistent browser session. Subsequent click/type calls target 
 | Field | Value |
 |-------|-------|
 | Name | `plasmate_navigate` |
-| Input | `url` (string) |
+| Input | `url` (string) and optional `selector` (string) |
 | Output | SOM text with element IDs |
+
+Use `selector` when the agent only needs a focused response, such as
+`main` for page content or `interactive` for actionable controls. The
+persistent session still keeps the full page available for subsequent
+click/type operations.
 
 ### `PlasmateClickTool`
 

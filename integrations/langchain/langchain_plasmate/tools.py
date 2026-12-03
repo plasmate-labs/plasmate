@@ -40,24 +40,30 @@ class PlasmateBrowser:
         self.client = client or Plasmate(**kwargs)
         self.session_id: Optional[str] = None
 
-    def navigate(self, url: str) -> dict:
+    def navigate(self, url: str, selector: Optional[str] = None) -> dict:
         """Open *url*, reusing the live session when one already exists.
 
         First call uses ``open_page``. Later calls forward MCP ``navigate_to``
         so cookies and session state are not dropped by close/reopen.
         """
         if self.session_id:
+            args: dict[str, Any] = {
+                "session_id": self.session_id,
+                "url": url,
+            }
+            if selector is not None:
+                args["selector"] = selector
             result = self.client._call_tool(
                 "navigate_to",
-                {
-                    "session_id": self.session_id,
-                    "url": url,
-                },
+                args,
             )
             if isinstance(result, dict):
                 return result.get("som", result)
             return result
-        result = self.client.open_page(url)
+        kwargs: dict[str, Any] = {}
+        if selector is not None:
+            kwargs["selector"] = selector
+        result = self.client.open_page(url, **kwargs)
         self.session_id = result["session_id"]
         return result.get("som", result)
 
@@ -125,6 +131,14 @@ class _TypeInput(BaseModel):
     text: str = Field(description="The text to type into the element.")
 
 
+class _NavigateInput(BaseModel):
+    url: str = Field(description="The URL to navigate to.")
+    selector: Optional[str] = Field(
+        default=None,
+        description="Optional SOM selector for a compact response, such as 'main' or 'interactive'.",
+    )
+
+
 # ---------------------------------------------------------------------------
 # Tools
 # ---------------------------------------------------------------------------
@@ -186,14 +200,15 @@ class PlasmateNavigateTool(BaseTool):
         "Navigate to a URL in a persistent browser session. "
         "Returns the page's semantic structure with element IDs. "
         "Use this before click or type tools. "
-        "Input: the URL to navigate to."
+        "Optionally use a SOM selector such as 'main' or 'interactive' to reduce the response."
     )
+    args_schema: Type[BaseModel] = _NavigateInput
     browser: Any = None  # PlasmateBrowser instance
 
     model_config = {"arbitrary_types_allowed": True}
 
-    def _run(self, url: str) -> str:
-        som = self.browser.navigate(url)
+    def _run(self, url: str, selector: Optional[str] = None) -> str:
+        som = self.browser.navigate(url, selector=selector)
         return som_to_text(som)
 
 class PlasmateClickTool(BaseTool):
