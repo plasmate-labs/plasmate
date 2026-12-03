@@ -38,7 +38,7 @@ Claude now has access to these tools:
 | Tool | What it does |
 |------|-------------|
 | `fetch_page` | Fetch a URL and return the Semantic Object Model (SOM); output size is page- and selector-dependent |
-| `extract_text` | Get clean, readable text from any web page |
+| `extract_text` | Get clean, readable text with optional `selector` narrowing and `max_chars` bounds; preserves authored metadata and accessible context such as page descriptions, image alt text, time values, legends, and table summaries |
 | `extract_links` | Get all outbound URLs from a page (deduplicated) |
 | `selector` parameter | Narrow page output with compact aliases such as `main`, `content`, `interactive`, `action:click`, or `action:type-text`; use it on fetch/extraction tools when you do not need the whole page |
 | `ard_discover` | Inspect bounded static ARD tool-discovery signals without invoking page tools |
