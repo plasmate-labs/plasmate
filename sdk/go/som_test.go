@@ -390,6 +390,26 @@ func TestFindByCurrentConvenienceHelper(t *testing.T) {
 	}
 }
 
+func TestFindByRegionLabel(t *testing.T) {
+	mainLabel := "Primary content"
+	navLabel := "Site navigation"
+	som := &Som{Regions: []Region{
+		{ID: "r_main", Role: "main", Label: &mainLabel},
+		{ID: "r_nav", Role: "navigation", Label: &navLabel},
+		{ID: "r_footer", Role: "footer"},
+	}}
+
+	if got := FindByRegionLabel(som, "primary"); len(got) != 1 || got[0].ID != "r_main" {
+		t.Fatalf("FindByRegionLabel(substring) = %#v, want r_main", got)
+	}
+	if got := FindByRegionLabel(som, "SITE NAVIGATION", true); len(got) != 1 || got[0].ID != "r_nav" {
+		t.Fatalf("FindByRegionLabel(exact) = %#v, want r_nav", got)
+	}
+	if got := FindByRegionLabel(som, "navigation", true); len(got) != 0 {
+		t.Fatalf("FindByRegionLabel(exact partial) = %#v, want no match", got)
+	}
+}
+
 func TestFindActionTargetsByCurrentConvenienceHelper(t *testing.T) {
 	disabled := true
 	som := &Som{Regions: []Region{{Elements: []Element{
