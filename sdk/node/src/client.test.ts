@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { Plasmate } from './index';
+import { Plasmate, type ExtractTextOptions } from './index';
 
 type ToolCall = { name: string; args: Record<string, unknown> };
 
@@ -22,13 +22,21 @@ describe('read selectors', () => {
 
     await browser.fetchPage('fixture', { selector: 'main' });
     await browser.som('fixture', { selector: 'interactive' });
-    await browser.extractText('fixture', { javascript: false, selector: 'content' });
+    const extractTextOptions: ExtractTextOptions = {
+      javascript: false,
+      maxChars: 120,
+      selector: 'content',
+    };
+    await browser.extractText('fixture', extractTextOptions);
     await browser.extractLinks('fixture', { javascript: false, maxLinks: 3, selector: 'main' });
 
     assert.deepEqual(calls, [
       { name: 'fetch_page', args: { url: 'fixture', selector: 'main' } },
       { name: 'fetch_page', args: { url: 'fixture', selector: 'interactive' } },
-      { name: 'extract_text', args: { url: 'fixture', javascript: false, selector: 'content' } },
+      {
+        name: 'extract_text',
+        args: { url: 'fixture', javascript: false, max_chars: 120, selector: 'content' },
+      },
       { name: 'extract_links', args: { url: 'fixture', javascript: false, max_links: 3, selector: 'main' } },
     ]);
     browser.close();
