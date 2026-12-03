@@ -4246,7 +4246,7 @@ pub fn open_page_definition() -> ToolDefinition {
 pub fn evaluate_definition() -> ToolDefinition {
     ToolDefinition {
         name: "evaluate".to_string(),
-        description: "Execute JavaScript in the page context and return the result. Use for custom data extraction or page manipulation.".to_string(),
+        description: "Execute one JavaScript expression in the current page session and return its result. Use after open_page when custom extraction or page manipulation is needed and no dedicated interaction tool fits. Object results are JSON-serialized; primitive results are returned directly. Evaluation failures leave the session's last good SOM intact.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -18737,6 +18737,15 @@ mod tests {
         assert!(description.contains("selector='main'"));
         assert!(description.contains("selector='content'"));
         assert!(description.contains("before applying max_chars"));
+    }
+
+    #[test]
+    fn evaluate_description_explains_session_use_and_result_shape() {
+        let description = evaluate_definition().description;
+
+        assert!(description.contains("current page session"));
+        assert!(description.contains("Object results are JSON-serialized"));
+        assert!(description.contains("last good SOM intact"));
     }
 
     #[test]
