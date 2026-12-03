@@ -353,6 +353,14 @@ func TestCurrentSelectorsMatchElementsAndActionTargets(t *testing.T) {
 			t.Errorf("FindActionTargetsByRole(%q) = %#v, want page", alias, got)
 		}
 	}
+	for _, alias := range []string{"selector=current:page", "selector=current=page", "selector:current:page", "selector:current=page"} {
+		if got := FindByTag(som, alias); len(got) != 1 || got[0].ID != "page" {
+			t.Errorf("FindByTag(%q) = %#v, want page", alias, got)
+		}
+		if got := FindActionTargetsByRole(som, alias); len(got) != 1 || got[0].ID != "page" {
+			t.Errorf("FindActionTargetsByRole(%q) = %#v, want page", alias, got)
+		}
+	}
 	if got := FindByTag(som, "current:missing"); len(got) != 0 {
 		t.Errorf("FindByTag(current:missing) = %#v, want empty", got)
 	}
