@@ -1084,7 +1084,7 @@ fn extract_element_text_with_seen_datetimes(
                 }
             }
         }
-        if !has_readable_text {
+        if !has_readable_text || element.role == crate::som::types::ElementRole::Table {
             if let Some(summary) = attrs
                 .get("summary")
                 .and_then(|v| v.as_str())
@@ -11843,6 +11843,7 @@ mod tests {
         let mut table = test_element("pricing", ElementRole::Table, None, None);
         table.attrs = Some(json!({
             "caption": "Plans",
+            "summary": "Choose a plan by monthly price.",
             "headers": ["Plan", "Price"],
             "rows": [["Starter", "$9"], ["Pro", "$29"]]
         }));
@@ -11854,6 +11855,7 @@ mod tests {
             parts,
             vec![
                 "Plans".to_string(),
+                "Choose a plan by monthly price.".to_string(),
                 "Plan | Price".to_string(),
                 "Starter | $9".to_string(),
                 "Pro | $29".to_string()
