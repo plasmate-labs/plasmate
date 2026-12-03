@@ -291,11 +291,16 @@ class TestFindByRole:
             actions=["click"],
             attrs=ElementAttrs(aria={"current": "false"}),
         )
+        missing = SomElement(id="e_missing_current", role=ElementRole.link)
         som = sample_som.model_copy(
             update={
                 "regions": [
                     *sample_som.regions,
-                    SomRegion(id="r_current", role=RegionRole.navigation, elements=[current, opted_out]),
+                    SomRegion(
+                        id="r_current",
+                        role=RegionRole.navigation,
+                        elements=[current, opted_out, missing],
+                    ),
                 ]
             }
         )
@@ -318,6 +323,10 @@ class TestFindByRole:
             "current=page",
             "aria-current:page",
             "aria-current=page",
+            "current : page",
+            "current = page",
+            "aria-current : page",
+            "aria-current = page",
         ):
             assert [element.id for element in find_by_tag(som, alias)] == ["e_current"]
             assert [
@@ -325,6 +334,12 @@ class TestFindByRole:
             ] == ["e_current"]
         assert find_by_tag(som, "current:step") == []
         assert find_action_targets_by_role(som, "current:step") == []
+        assert [element.id for element in find_by_tag(som, "current:false")] == [
+            "e_not_current"
+        ]
+        assert [
+            item["id"] for item in find_action_targets_by_role(som, "current:false")
+        ] == ["e_not_current"]
 
     def test_finds_multiple_regions(self) -> None:
         som = Som(

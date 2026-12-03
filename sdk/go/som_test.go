@@ -321,8 +321,9 @@ func TestCurrentSelectorsMatchElementsAndActionTargets(t *testing.T) {
 		Elements: []Element{
 			{ID: "page", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: page}}},
 			{ID: "step", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: spacedStep}}},
-			{ID: "false", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: falseValue}}},
-			{ID: "empty", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: "  "}}},
+			{ID: "false", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: falseValue}}},
+			{ID: "empty", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: "  "}}},
+			{ID: "missing", Role: "link"},
 			{ID: "boolean", Role: "link", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{Current: true}}},
 		},
 	}}}
@@ -352,8 +353,22 @@ func TestCurrentSelectorsMatchElementsAndActionTargets(t *testing.T) {
 			t.Errorf("FindActionTargetsByRole(%q) = %#v, want page", alias, got)
 		}
 	}
+	for _, alias := range []string{"selector=current:page", "selector=current=page", "selector:current:page", "selector:current=page"} {
+		if got := FindByTag(som, alias); len(got) != 1 || got[0].ID != "page" {
+			t.Errorf("FindByTag(%q) = %#v, want page", alias, got)
+		}
+		if got := FindActionTargetsByRole(som, alias); len(got) != 1 || got[0].ID != "page" {
+			t.Errorf("FindActionTargetsByRole(%q) = %#v, want page", alias, got)
+		}
+	}
 	if got := FindByTag(som, "current:missing"); len(got) != 0 {
 		t.Errorf("FindByTag(current:missing) = %#v, want empty", got)
+	}
+	if got := FindByTag(som, "current:false"); len(got) != 2 || got[0].ID != "false" || got[1].ID != "empty" {
+		t.Errorf("FindByTag(current:false) = %#v, want false, empty", got)
+	}
+	if got := FindActionTargetsByRole(som, "current:false"); len(got) != 2 || got[0].ID != "false" || got[1].ID != "empty" {
+		t.Errorf("FindActionTargetsByRole(current:false) = %#v, want false, empty", got)
 	}
 }
 

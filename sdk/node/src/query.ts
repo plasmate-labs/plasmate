@@ -609,10 +609,19 @@ function isTimeElement(element: SomElement): boolean {
 }
 
 function currentSelectorToken(value: string): string | undefined {
-  if (['current', 'current_item', 'current_items', 'aria_current'].includes(value)) {
+  // normalizeSelectorText turns whitespace around a selector separator into
+  // underscores (for example, `current : page` becomes `current_:_page`).
+  // Remove only those boundary underscores so spaced forms match the compact
+  // current:page/current=page spellings.
+  const normalized = value
+    .replace(/_:/g, ':')
+    .replace(/:_/g, ':')
+    .replace(/_=/g, '=')
+    .replace(/=_/g, '=');
+  if (['current', 'current_item', 'current_items', 'aria_current'].includes(normalized)) {
     return '';
   }
-  const match = /^(?:current|aria_current)[:=](.*)$/.exec(value);
+  const match = /^(?:current|aria_current)[:=](.*)$/.exec(normalized);
   return match ? match[1].trim() : undefined;
 }
 
@@ -621,6 +630,9 @@ function currentValueMatches(
   token: string,
 ): boolean {
   if (!token) return isCurrentValue(current);
+  // An explicit false selector should match a present, non-current value,
+  // not elements that do not expose aria-current at all.
+  if (current === undefined) return false;
   if (token === 'true' || token === 'false') {
     return isCurrentValue(current) === (token === 'true');
   }

@@ -753,8 +753,9 @@ describe('findByTag', () => {
         elements: [
           { id: 'page', role: 'link', actions: ['click'], attrs: { aria: { current: 'page' } } },
           { id: 'step', role: 'link', actions: ['click'], attrs: { aria: { current: ' step ' } } },
-          { id: 'false', role: 'link', attrs: { aria: { current: 'false' } } },
-          { id: 'empty', role: 'link', attrs: { aria: { current: '  ' } } },
+          { id: 'false', role: 'link', actions: ['click'], attrs: { aria: { current: 'false' } } },
+          { id: 'empty', role: 'link', actions: ['click'], attrs: { aria: { current: '  ' } } },
+          { id: 'missing', role: 'link' },
           { id: 'boolean', role: 'link', actions: ['click'], attrs: { aria: { current: true } } },
         ],
       }],
@@ -768,7 +769,10 @@ describe('findByTag', () => {
         alias,
       );
     }
-    for (const alias of ['current:page', 'current=page', 'aria-current:page', 'aria-current=page']) {
+    for (const alias of [
+      'current:page', 'current=page', 'aria-current:page', 'aria-current=page',
+      'current : page', 'current = page', 'aria-current : page', 'aria-current = page',
+    ]) {
       assert.deepEqual(findByTag(som, alias).map((el) => el.id), ['page'], alias);
       assert.deepEqual(findActionTargetsByRole(som, alias).map((item) => item.id), ['page'], alias);
     }
@@ -776,6 +780,8 @@ describe('findByTag', () => {
     assert.deepEqual(findActionTargetsByRole(som, 'current:step').map((item) => item.id), ['step']);
     assert.deepEqual(findByTag(som, 'current:missing'), []);
     assert.deepEqual(findActionTargetsByRole(som, 'current:missing'), []);
+    assert.deepEqual(findByTag(som, 'current:false').map((el) => el.id), ['false', 'empty']);
+    assert.deepEqual(findActionTargetsByRole(som, 'current:false').map((item) => item.id), ['false', 'empty']);
   });
 
   it('accepts anchor aliases for links in element and action queries', () => {

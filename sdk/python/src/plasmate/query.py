@@ -522,6 +522,15 @@ def _is_current_value(current: object) -> bool:
 def _current_selector_token(value: str) -> Optional[str]:
     """Return an exact aria-current token, or an empty string for broad aliases."""
     normalized = _normalize_role_alias(value)
+    # Role normalization represents separator whitespace as underscores (for
+    # example, ``current : page`` becomes ``current_:_page``). Remove only
+    # those boundary underscores so spaced forms match compact selectors.
+    normalized = (
+        normalized.replace("_:", ":")
+        .replace(":_", ":")
+        .replace("_=", "=")
+        .replace("=_", "=")
+    )
     if normalized in {"current", "current_item", "current_items", "aria_current"}:
         return ""
     for prefix in ("current", "aria_current"):
@@ -536,6 +545,10 @@ def _current_value_matches(current: object, token: str) -> bool:
     """Match broad current aliases or one exact aria-current token."""
     if not token:
         return _is_current_value(current)
+    # An explicit false selector should match a present, non-current value,
+    # not elements that do not expose aria-current at all.
+    if current is None:
+        return False
     if token in {"true", "false"}:
         return _is_current_value(current) is (token == "true")
     return isinstance(current, str) and current.strip().casefold() == token
