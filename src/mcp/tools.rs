@@ -5707,13 +5707,13 @@ pub async fn handle_navigate_to(
             params.session_id
         ));
     };
-    if params.trace {
-        sessions.enable_trace(&params.session_id).await;
-    }
     let url = match resolve_session_navigation_url(session_url.as_deref(), &params.url) {
         Ok(url) => url,
         Err(message) => return error_response(&message),
     };
+    if params.trace {
+        sessions.enable_trace(&params.session_id).await;
+    }
 
     let (html, final_url, page_result, cache_restored) =
         match load_session_page_for_mcp(client, cache, &url).await {
