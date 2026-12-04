@@ -2,6 +2,7 @@ package plasmate
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -105,6 +106,33 @@ func boundedToolError(text string) string {
 	return string(runes[:maxToolErrorChars-1]) + "…"
 }
 
+func structuredToolErrorText(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var message string
+	if json.Unmarshal(raw, &message) == nil && message != "" {
+		return message
+	}
+	var details struct {
+		Message string `json:"message"`
+		Detail  string `json:"detail"`
+	}
+	if json.Unmarshal(raw, &details) == nil {
+		if details.Message != "" {
+			return details.Message
+		}
+		if details.Detail != "" {
+			return details.Detail
+		}
+	}
+	var compact bytes.Buffer
+	if json.Compact(&compact, raw) == nil && compact.Len() > 0 && compact.String() != "null" {
+		return compact.String()
+	}
+	return ""
+}
+
 func toolErrorMessage(content []toolContent, structured *structuredToolResult) string {
 	for _, item := range content {
 		if item.Text != "" {
@@ -112,23 +140,8 @@ func toolErrorMessage(content []toolContent, structured *structuredToolResult) s
 		}
 	}
 	if structured != nil {
-		if len(structured.Error) > 0 {
-			var message string
-			if json.Unmarshal(structured.Error, &message) == nil && message != "" {
-				return boundedToolError(message)
-			}
-			var details struct {
-				Message string `json:"message"`
-				Detail  string `json:"detail"`
-			}
-			if json.Unmarshal(structured.Error, &details) == nil {
-				if details.Message != "" {
-					return boundedToolError(details.Message)
-				}
-				if details.Detail != "" {
-					return boundedToolError(details.Detail)
-				}
-			}
+		if message := structuredToolErrorText(structured.Error); message != "" {
+			return boundedToolError(message)
 		}
 		if structured.Message != "" {
 			return boundedToolError(structured.Message)
