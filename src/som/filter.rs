@@ -2824,7 +2824,12 @@ fn parse_named_attribute_selector(
     selector: &str,
     is_supported: impl Fn(&str) -> bool,
 ) -> Option<(String, String, AttributeMatcher)> {
-    let (key, value, operator) = if let Some((index, operator)) = find_attribute_operator(selector) {
+    // A colon is the compact selector separator. Prefer it before scanning
+    // operators so escaped operator-like text in the value (for example
+    // `data-label:a\^=b`) cannot be mistaken for CSS-style `=` syntax.
+    let (key, value, operator) = if let Some((key, value)) = selector.split_once(':') {
+        (key, value, ":")
+    } else if let Some((index, operator)) = find_attribute_operator(selector) {
         (
             &selector[..index],
             &selector[index + operator.len()..],
@@ -9861,7 +9866,14 @@ mod tests {
             shadow: None,
         });
 
-        for selector in [r#"data-label:a\=b"#, r#"aria-label:a\=b"#] {
+        for selector in [
+            r#"data-label:a\=b"#,
+            r#"aria-label:a\=b"#,
+            r#"data-label:a\^=b"#,
+        ] {
+            let expected_value = if selector.contains(r#"\^"#) { "a^=b" } else { "a=b" };
+            som.regions[1].elements[0].attrs.as_mut().unwrap()["data-label"] =
+                serde_json::Value::String(expected_value.to_string());
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
