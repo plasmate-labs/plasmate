@@ -643,7 +643,8 @@ function currentValueMatches(
 function isCurrentValue(current: boolean | string | undefined): boolean {
   if (typeof current === 'boolean') return current;
   return typeof current === 'string' && current.trim().length > 0 &&
-    current.trim().toLowerCase() !== 'false';
+    current.trim().toLowerCase() !== 'false' &&
+    current.trim().toLowerCase() !== 'none';
 }
 
 function isTimeInputElement(element: SomElement): boolean {
