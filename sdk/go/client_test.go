@@ -568,6 +568,36 @@ done
 	}
 }
 
+func TestRPCAcceptsResponseEmbeddedInDiagnosticLine(t *testing.T) {
+	dir := t.TempDir()
+	fixture := filepath.Join(dir, "mcp-fixture.sh")
+	script := `#!/bin/sh
+while IFS= read -r request; do
+  case "$request" in
+    *'"method":"initialize"'*)
+      printf '%s\n' 'INFO wrapper: {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}'
+      ;;
+    *'"method":"tools/call"'*)
+      printf '%s\n' 'INFO wrapper: {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"title\":\"Embedded page\",\"regions\":[]}"}]}} trailing diagnostic'
+      ;;
+  esac
+done
+`
+	if err := os.WriteFile(fixture, []byte(script), 0o700); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	client := NewClient(WithBinary(fixture))
+	defer client.Close()
+	som, err := client.FetchPage("fixture")
+	if err != nil {
+		t.Fatalf("FetchPage error = %v, want embedded JSON-RPC response decoded", err)
+	}
+	if som.Title != "Embedded page" {
+		t.Fatalf("FetchPage title = %q, want embedded page", som.Title)
+	}
+}
+
 func TestStructuredToolResultFallback(t *testing.T) {
 	dir := t.TempDir()
 	fixture := filepath.Join(dir, "mcp-fixture.sh")

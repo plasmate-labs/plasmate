@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"strings"
 	"sync"
 )
 
@@ -237,19 +238,50 @@ func (c *Client) readResponse(expectedID int) (*jsonRPCResponse, error) {
 		if line == "" {
 			continue
 		}
-		var resp jsonRPCResponse
-		if err := json.Unmarshal([]byte(line), &resp); err != nil {
+		resp, ok := extractJSONRPCResponse(line)
+		if !ok {
 			continue // skip non-JSON lines
 		}
 		if resp.ID == nil || *resp.ID != expectedID {
 			continue // skip notifications and responses for other requests
 		}
-		return &resp, nil
+		return resp, nil
 	}
 	if err := c.scanner.Err(); err != nil {
 		return nil, fmt.Errorf("plasmate: read: %w", err)
 	}
 	return nil, errors.New("plasmate: process closed unexpectedly")
+}
+
+// extractJSONRPCResponse accepts both clean JSON-RPC lines and responses
+// embedded in a log prefix/suffix. The latter keeps the stdio client tolerant
+// of diagnostics written to the same stream by wrappers around plasmate.
+func extractJSONRPCResponse(line string) (*jsonRPCResponse, bool) {
+	var response jsonRPCResponse
+	if json.Unmarshal([]byte(line), &response) == nil && response.JSONRPC == "2.0" {
+		return &response, true
+	}
+
+	trimmed := strings.TrimSpace(line)
+	var last *jsonRPCResponse
+	lastEnd := int64(-1)
+	for offset, character := range trimmed {
+		if character != '{' {
+			continue
+		}
+		decoder := json.NewDecoder(strings.NewReader(trimmed[offset:]))
+		var candidate jsonRPCResponse
+		if err := decoder.Decode(&candidate); err != nil || candidate.JSONRPC != "2.0" {
+			continue
+		}
+		end := int64(offset) + decoder.InputOffset()
+		if end >= lastEnd {
+			candidateCopy := candidate
+			last = &candidateCopy
+			lastEnd = end
+		}
+	}
+	return last, last != nil
 }
 
 func (c *Client) rpc(method string, params interface{}) (json.RawMessage, error) {
