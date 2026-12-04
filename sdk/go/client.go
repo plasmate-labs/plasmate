@@ -87,7 +87,9 @@ type toolContent struct {
 }
 
 type structuredToolResult struct {
-	Result json.RawMessage `json:"result"`
+	Result  json.RawMessage `json:"result"`
+	Error   json.RawMessage `json:"error,omitempty"`
+	Message string          `json:"message,omitempty"`
 }
 
 const maxToolErrorChars = 200
@@ -103,10 +105,33 @@ func boundedToolError(text string) string {
 	return string(runes[:maxToolErrorChars-1]) + "…"
 }
 
-func toolErrorMessage(content []toolContent) string {
+func toolErrorMessage(content []toolContent, structured *structuredToolResult) string {
 	for _, item := range content {
 		if item.Text != "" {
 			return boundedToolError(item.Text)
+		}
+	}
+	if structured != nil {
+		if len(structured.Error) > 0 {
+			var message string
+			if json.Unmarshal(structured.Error, &message) == nil && message != "" {
+				return boundedToolError(message)
+			}
+			var details struct {
+				Message string `json:"message"`
+				Detail  string `json:"detail"`
+			}
+			if json.Unmarshal(structured.Error, &details) == nil {
+				if details.Message != "" {
+					return boundedToolError(details.Message)
+				}
+				if details.Detail != "" {
+					return boundedToolError(details.Detail)
+				}
+			}
+		}
+		if structured.Message != "" {
+			return boundedToolError(structured.Message)
 		}
 	}
 	return "unknown error"
@@ -256,7 +281,7 @@ func (c *Client) callTool(name string, args map[string]interface{}) (json.RawMes
 		return nil, fmt.Errorf("plasmate: unmarshal tool result: %w", err)
 	}
 	if result.IsError {
-		return nil, errors.New(toolErrorMessage(result.Content))
+		return nil, errors.New(toolErrorMessage(result.Content, result.StructuredContent))
 	}
 	// structuredContent is the canonical machine-readable result when a
 	// server provides both it and a human-readable content block.
