@@ -1,5 +1,6 @@
 import asyncio
 import json
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -75,6 +76,65 @@ def test_extract_forwards_no_javascript_to_cli():
         capture_output=True,
         text=True,
         timeout=30,
+    )
+
+
+def test_action_plan_forwards_selector_to_cli():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    extractor.plasmate_bin = "plasmate"
+    som = load_action_availability_fixture()
+    completed = SimpleNamespace(
+        returncode=0,
+        stdout=json.dumps(som),
+        stderr="",
+    )
+
+    with patch(
+        "plasmate_browser_use.extractor.subprocess.run",
+        return_value=completed,
+    ) as run:
+        extractor.extract_action_plan("fixture", selector="interactive")
+
+    run.assert_called_once_with(
+        ["plasmate", "fetch", "fixture", "--selector", "interactive"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+def test_async_action_plan_forwards_selector_to_cli():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    extractor.plasmate_bin = "plasmate"
+    som = load_action_availability_fixture()
+    calls = []
+
+    class FakeProcess:
+        returncode = 0
+
+        async def communicate(self):
+            return json.dumps(som).encode(), b""
+
+    async def fake_create_subprocess_exec(*args, **kwargs):
+        calls.append((args, kwargs))
+        return FakeProcess()
+
+    with patch(
+        "plasmate_browser_use.extractor.asyncio.create_subprocess_exec",
+        new=fake_create_subprocess_exec,
+    ):
+        asyncio.run(
+            extractor.extract_action_plan_async(
+                "fixture", selector="interactive"
+            )
+        )
+
+    assert calls[0][0] == (
+        "plasmate",
+        "fetch",
+        "fixture",
+        "--selector",
+        "interactive",
     )
 
 
@@ -155,6 +215,18 @@ def test_extract_cli_error_uses_bounded_fallback_for_empty_stderr():
             extractor.extract("fixture")
 
 
+def test_extract_timeout_has_stable_error():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    extractor.plasmate_bin = "plasmate"
+
+    with patch(
+        "plasmate_browser_use.extractor.subprocess.run",
+        side_effect=subprocess.TimeoutExpired(["plasmate", "fetch"], 30),
+    ):
+        with pytest.raises(RuntimeError, match="plasmate fetch timed out after 30 seconds"):
+            extractor.extract("fixture")
+
+
 def test_async_extract_cli_error_is_bounded():
     extractor = PlasmateExtractor.__new__(PlasmateExtractor)
     extractor.plasmate_bin = "plasmate"
@@ -177,6 +249,42 @@ def test_async_extract_cli_error_is_bounded():
                 await extractor.extract_async("fixture")
         assert str(error.value).startswith("plasmate fetch failed: ")
         assert len(str(error.value)) <= 256
+
+    asyncio.run(exercise())
+
+
+def test_async_extract_timeout_kills_process_and_has_stable_error():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    extractor.plasmate_bin = "plasmate"
+
+    class FakeProcess:
+        returncode = None
+        killed = False
+        communicate_calls = 0
+
+        async def communicate(self):
+            self.communicate_calls += 1
+            if self.communicate_calls == 1:
+                raise asyncio.TimeoutError
+            return b"", b""
+
+        def kill(self):
+            self.killed = True
+
+    process = FakeProcess()
+
+    async def fake_create_subprocess_exec(*args, **kwargs):
+        return process
+
+    async def exercise():
+        with patch(
+            "plasmate_browser_use.extractor.asyncio.create_subprocess_exec",
+            new=fake_create_subprocess_exec,
+        ):
+            with pytest.raises(RuntimeError, match="plasmate fetch timed out after 30 seconds"):
+                await extractor.extract_async("fixture")
+        assert process.killed
+        assert process.communicate_calls == 2
 
     asyncio.run(exercise())
 
@@ -302,6 +410,20 @@ def test_binary_verification_error_is_bounded():
             extractor._verify_binary()
 
     assert str(error.value) == "plasmate binary not working: " + "E" * 200
+
+
+def test_binary_verification_timeout_has_stable_error():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    extractor.plasmate_bin = "plasmate"
+
+    with patch(
+        "plasmate_browser_use.extractor.subprocess.run",
+        side_effect=subprocess.TimeoutExpired(["plasmate", "--version"], 5),
+    ):
+        with pytest.raises(
+            RuntimeError, match="plasmate --version timed out after 5 seconds"
+        ):
+            extractor._verify_binary()
 
 
 def test_markdown_forwards_selector_to_cli():
@@ -539,6 +661,61 @@ def test_extract_action_plan_index_groups_targets_by_role_and_action():
             "https://example.com/settings", "click", enabled_only=True
         )
     ] == ["e_billing"]
+
+
+def test_replay_lookups_forward_selector_and_javascript_options():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    som = load_action_availability_fixture()
+    calls = []
+
+    def fake_extract(url, **options):
+        calls.append((url, options))
+        return som
+
+    extractor.extract = fake_extract
+
+    extractor.extract_action_plan_index(
+        "https://example.com/settings", selector="form", javascript=False
+    )
+    extractor.find_action_target(
+        "https://example.com/settings",
+        "save-button",
+        selector="form",
+        javascript=False,
+    )
+
+    assert calls == [
+        (
+            "https://example.com/settings",
+            {"selector": "form", "javascript": False},
+        ),
+        (
+            "https://example.com/settings",
+            {"selector": "form", "javascript": False},
+        ),
+    ]
+
+
+def test_async_replay_lookup_forwards_selector():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    som = load_action_availability_fixture()
+    calls = []
+
+    async def fake_extract_async(url, **options):
+        calls.append((url, options))
+        return som
+
+    extractor.extract_async = fake_extract_async
+
+    asyncio.run(
+        extractor.find_action_target_async(
+            "https://example.com/settings", "save-button", selector="form"
+        )
+    )
+
+    assert calls == [
+        ("https://example.com/settings", {"selector": "form"}),
+    ]
 
 
 def test_find_action_target_resolves_replay_identifiers():

@@ -97,7 +97,10 @@ Elements: 5 (1 interactive)
 Use `extract_action_plan()` when an agent needs reusable targets without the rest of the page text. Targets include `cache_key` for local action memory. Pass `javascript=False` when the action plan does not need dynamic rendering. Disabled, inert, and read-only controls include `enabled: false` plus `blocked_reason` so Browser Use agents can skip unavailable actions before spending a tool call:
 
 ```python
-actions = extractor.extract_action_plan("https://example.com/settings")
+actions = extractor.extract_action_plan(
+    "https://example.com/settings",
+    selector="interactive",
+)
 for action in actions:
     if action["enabled"]:
         print(action["id"], action["cache_key"], action["role"], action["actions"])
@@ -107,7 +110,10 @@ Use `extract_action_plan_index()` when a Browser Use workflow needs to resolve
 a cached action back to a current SOM target without scanning the menu:
 
 ```python
-index = extractor.extract_action_plan_index("https://example.com/settings")
+index = extractor.extract_action_plan_index(
+    "https://example.com/settings",
+    selector="interactive",
+)
 target = index["by_cache_key"]["plasmate-action:v1:..."]
 print(target["id"], target.get("html_id"), target.get("test_id"))
 
@@ -126,6 +132,7 @@ enabled_clicks = extractor.find_action_targets_by_action(
 target = extractor.find_action_target(
     "https://example.com/settings",
     "plasmate-action:v1:...",
+    selector="interactive",
     enabled_only=True,
 )
 ```

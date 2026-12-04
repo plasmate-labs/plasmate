@@ -273,6 +273,8 @@ class PlasmateExtractor:
                 "plasmate binary not found. Install with: cargo install plasmate\n"
                 "Or: curl -fsSL https://plasmate.app/install.sh | sh"
             )
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError("plasmate --version timed out after 5 seconds") from error
 
     def extract(
         self,
@@ -294,10 +296,13 @@ class PlasmateExtractor:
             selector=selector,
             javascript=javascript,
         )
-        result = subprocess.run(
-            command,
-            capture_output=True, text=True, timeout=30
-        )
+        try:
+            result = subprocess.run(
+                command,
+                capture_output=True, text=True, timeout=30
+            )
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError("plasmate fetch timed out after 30 seconds") from error
         if result.returncode != 0:
             raise RuntimeError(_format_cli_failure(result.stderr))
         som = _parse_som_output(result.stdout)
@@ -326,7 +331,12 @@ class PlasmateExtractor:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE
         )
-        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=30)
+        try:
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=30)
+        except asyncio.TimeoutError as error:
+            proc.kill()
+            await proc.communicate()
+            raise RuntimeError("plasmate fetch timed out after 30 seconds") from error
         if proc.returncode != 0:
             raise RuntimeError(_format_cli_failure(stderr.decode(errors="replace")))
         stdout_text = stdout.decode()
@@ -371,15 +381,23 @@ class PlasmateExtractor:
         return to_markdown(som)
 
     def extract_action_plan(
-        self, url: str, *, javascript: bool = True
+        self,
+        url: str,
+        *,
+        selector: Optional[str] = None,
+        javascript: bool = True,
     ) -> list[dict[str, object]]:
         """Fetch a URL and return compact action targets.
 
         Each target includes the SOM id, role, actions, label/context fields,
         and availability fields such as ``enabled`` and ``blocked_reason``.
-        Set ``javascript=False`` to skip JavaScript during the fetch.
+        ``selector`` may scope the action plan to a SOM region, role, action,
+        or element id. Set ``javascript=False`` to skip JavaScript during the
+        fetch.
         """
-        som_data = self.extract(url, **_read_options(javascript=javascript))
+        som_data = self.extract(
+            url, **_read_options(selector=selector, javascript=javascript)
+        )
         som = parse_som(som_data)
         return get_action_plan(som)
 
@@ -387,6 +405,7 @@ class PlasmateExtractor:
         self,
         url: str,
         *,
+        selector: Optional[str] = None,
         enabled_only: bool = False,
         javascript: bool = True,
     ) -> dict[str, dict[str, dict[str, object]]]:
@@ -394,10 +413,13 @@ class PlasmateExtractor:
 
         The returned buckets are ``by_id``, ``by_cache_key``, ``by_html_id``,
         and ``by_test_id`` so Browser Use agents can resolve cached action
-        targets without scanning the whole plan. Set ``javascript=False`` to
-        skip JavaScript during the fetch.
+        targets without scanning the whole plan. ``selector`` may scope the
+        replay index before it is built. Set ``javascript=False`` to skip
+        JavaScript during the fetch.
         """
-        som_data = self.extract(url, **_read_options(javascript=javascript))
+        som_data = self.extract(
+            url, **_read_options(selector=selector, javascript=javascript)
+        )
         som = parse_som(som_data)
         return get_action_plan_index(som, enabled_only=enabled_only)
 
@@ -407,14 +429,18 @@ class PlasmateExtractor:
         value: str,
         *,
         by: str = "auto",
+        selector: Optional[str] = None,
         enabled_only: bool = False,
         javascript: bool = True,
     ) -> dict[str, object] | None:
         """Fetch a URL and resolve one replay target by SOM id, cache key, HTML id, or test id.
 
-        Set ``javascript=False`` to skip JavaScript during the fetch.
+        ``selector`` may scope the lookup to a SOM region, role, action, or
+        element id. Set ``javascript=False`` to skip JavaScript during the fetch.
         """
-        som_data = self.extract(url, **_read_options(javascript=javascript))
+        som_data = self.extract(
+            url, **_read_options(selector=selector, javascript=javascript)
+        )
         som = parse_som(som_data)
         return find_action_target(som, value, by=by, enabled_only=enabled_only)
 
@@ -423,14 +449,18 @@ class PlasmateExtractor:
         url: str,
         role: str,
         *,
+        selector: Optional[str] = None,
         enabled_only: bool = False,
         javascript: bool = True,
     ) -> list[dict[str, object]]:
         """Fetch a URL and return compact action targets with the requested SOM role.
 
-        Set ``javascript=False`` to skip JavaScript during the fetch.
+        ``selector`` may scope the lookup before filtering by role. Set
+        ``javascript=False`` to skip JavaScript during the fetch.
         """
-        som_data = self.extract(url, **_read_options(javascript=javascript))
+        som_data = self.extract(
+            url, **_read_options(selector=selector, javascript=javascript)
+        )
         som = parse_som(som_data)
         return find_action_targets_by_role(som, role, enabled_only=enabled_only)
 
@@ -439,23 +469,31 @@ class PlasmateExtractor:
         url: str,
         action: str,
         *,
+        selector: Optional[str] = None,
         enabled_only: bool = False,
         javascript: bool = True,
     ) -> list[dict[str, object]]:
         """Fetch a URL and return compact action targets exposing the requested action.
 
-        Set ``javascript=False`` to skip JavaScript during the fetch.
+        ``selector`` may scope the lookup before filtering by action. Set
+        ``javascript=False`` to skip JavaScript during the fetch.
         """
-        som_data = self.extract(url, **_read_options(javascript=javascript))
+        som_data = self.extract(
+            url, **_read_options(selector=selector, javascript=javascript)
+        )
         som = parse_som(som_data)
         return find_action_targets_by_action(som, action, enabled_only=enabled_only)
 
     async def extract_action_plan_async(
-        self, url: str, *, javascript: bool = True
+        self,
+        url: str,
+        *,
+        selector: Optional[str] = None,
+        javascript: bool = True,
     ) -> list[dict[str, object]]:
-        """Async version of extract_action_plan with optional JS control."""
+        """Async version of extract_action_plan with optional SOM scoping."""
         som_data = await self.extract_async(
-            url, **_read_options(javascript=javascript)
+            url, **_read_options(selector=selector, javascript=javascript)
         )
         som = parse_som(som_data)
         return get_action_plan(som)
@@ -464,12 +502,13 @@ class PlasmateExtractor:
         self,
         url: str,
         *,
+        selector: Optional[str] = None,
         enabled_only: bool = False,
         javascript: bool = True,
     ) -> dict[str, dict[str, dict[str, object]]]:
-        """Async version of extract_action_plan_index with optional JS control."""
+        """Async version with optional selector and JS control."""
         som_data = await self.extract_async(
-            url, **_read_options(javascript=javascript)
+            url, **_read_options(selector=selector, javascript=javascript)
         )
         som = parse_som(som_data)
         return get_action_plan_index(som, enabled_only=enabled_only)
@@ -480,12 +519,13 @@ class PlasmateExtractor:
         value: str,
         *,
         by: str = "auto",
+        selector: Optional[str] = None,
         enabled_only: bool = False,
         javascript: bool = True,
     ) -> dict[str, object] | None:
-        """Async version of find_action_target with optional JS control."""
+        """Async version with optional selector and JS control."""
         som_data = await self.extract_async(
-            url, **_read_options(javascript=javascript)
+            url, **_read_options(selector=selector, javascript=javascript)
         )
         som = parse_som(som_data)
         return find_action_target(som, value, by=by, enabled_only=enabled_only)
@@ -495,12 +535,13 @@ class PlasmateExtractor:
         url: str,
         role: str,
         *,
+        selector: Optional[str] = None,
         enabled_only: bool = False,
         javascript: bool = True,
     ) -> list[dict[str, object]]:
-        """Async version of find_action_targets_by_role with optional JS control."""
+        """Async version with optional selector and JS control."""
         som_data = await self.extract_async(
-            url, **_read_options(javascript=javascript)
+            url, **_read_options(selector=selector, javascript=javascript)
         )
         som = parse_som(som_data)
         return find_action_targets_by_role(som, role, enabled_only=enabled_only)
@@ -510,12 +551,13 @@ class PlasmateExtractor:
         url: str,
         action: str,
         *,
+        selector: Optional[str] = None,
         enabled_only: bool = False,
         javascript: bool = True,
     ) -> list[dict[str, object]]:
-        """Async version of find_action_targets_by_action with optional JS control."""
+        """Async version with optional selector and JS control."""
         som_data = await self.extract_async(
-            url, **_read_options(javascript=javascript)
+            url, **_read_options(selector=selector, javascript=javascript)
         )
         som = parse_som(som_data)
         return find_action_targets_by_action(som, action, enabled_only=enabled_only)
