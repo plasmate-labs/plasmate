@@ -97,7 +97,10 @@ Elements: 5 (1 interactive)
 Use `extract_action_plan()` when an agent needs reusable targets without the rest of the page text. Targets include `cache_key` for local action memory. Pass `javascript=False` when the action plan does not need dynamic rendering. Disabled, inert, and read-only controls include `enabled: false` plus `blocked_reason` so Browser Use agents can skip unavailable actions before spending a tool call:
 
 ```python
-actions = extractor.extract_action_plan("https://example.com/settings")
+actions = extractor.extract_action_plan(
+    "https://example.com/settings",
+    selector="interactive",
+)
 for action in actions:
     if action["enabled"]:
         print(action["id"], action["cache_key"], action["role"], action["actions"])
