@@ -56,6 +56,32 @@ func TestOpenPagePayloadMergesSparseFlatSOMWithNestedSOM(t *testing.T) {
 	}
 }
 
+func TestInitializeFailureCleansUpSubprocess(t *testing.T) {
+	dir := t.TempDir()
+	fixture := filepath.Join(dir, "mcp-init-failure.sh")
+	script := `#!/bin/sh
+while IFS= read -r request; do
+  case "$request" in
+    *'"method":"initialize"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"fixture initialization failed"}}'
+      ;;
+  esac
+done
+`
+	if err := os.WriteFile(fixture, []byte(script), 0o700); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	client := NewClient(WithBinary(fixture))
+	_, err := client.FetchPage("fixture")
+	if err == nil || !strings.Contains(err.Error(), "fixture initialization failed") {
+		t.Fatalf("FetchPage error = %v, want initialization failure", err)
+	}
+	if client.cmd != nil || client.stdin != nil || client.scanner != nil || client.initialized {
+		t.Fatalf("client retained failed subprocess state: cmd=%v stdin=%v scanner=%v initialized=%v", client.cmd, client.stdin != nil, client.scanner != nil, client.initialized)
+	}
+}
+
 func TestNavigateToPayloadDecodesFlatSOM(t *testing.T) {
 	raw := []byte(`{"session_id":"s1","title":"Next","url":"https://example.com/next","cache_restored":true,"regions":[{"id":"main","role":"main","elements":[]}]}`)
 	session, err := decodePageSession(raw)

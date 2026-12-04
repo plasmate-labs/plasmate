@@ -189,6 +189,7 @@ func (c *Client) start() error {
 		},
 	})
 	if err != nil {
+		c.stopProcess()
 		return fmt.Errorf("plasmate: initialize: %w", err)
 	}
 
@@ -198,6 +199,7 @@ func (c *Client) start() error {
 		ID:      c.nextID,
 		Method:  "notifications/initialized",
 	}); err != nil {
+		c.stopProcess()
 		return fmt.Errorf("plasmate: initialized notification: %w", err)
 	}
 	c.nextID++
@@ -212,6 +214,14 @@ func (c *Client) Close() error {
 	defer c.mu.Unlock()
 
 	c.initialized = false
+	c.stopProcess()
+	return nil
+}
+
+// stopProcess releases the current subprocess and its pipes. The caller must
+// hold c.mu when the client is shared; start uses it while initialization is
+// still in progress so a failed retry cannot leave an orphaned process.
+func (c *Client) stopProcess() {
 	if c.stdin != nil {
 		c.stdin.Close()
 	}
@@ -219,7 +229,9 @@ func (c *Client) Close() error {
 		c.cmd.Process.Kill()
 		c.cmd.Wait()
 	}
-	return nil
+	c.stdin = nil
+	c.scanner = nil
+	c.cmd = nil
 }
 
 func (c *Client) send(req jsonRPCRequest) error {
