@@ -533,6 +533,8 @@ def _current_selector_token(value: str) -> Optional[str]:
     )
     if normalized in {"current", "current_item", "current_items", "aria_current"}:
         return ""
+    if normalized == "not_current":
+        return "false"
     for prefix in ("current", "aria_current"):
         for separator in (":", "="):
             marker = f"{prefix}{separator}"

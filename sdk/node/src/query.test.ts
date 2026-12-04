@@ -780,8 +780,10 @@ describe('findByTag', () => {
     assert.deepEqual(findActionTargetsByRole(som, 'current:step').map((item) => item.id), ['step']);
     assert.deepEqual(findByTag(som, 'current:missing'), []);
     assert.deepEqual(findActionTargetsByRole(som, 'current:missing'), []);
-    assert.deepEqual(findByTag(som, 'current:false').map((el) => el.id), ['false', 'empty']);
-    assert.deepEqual(findActionTargetsByRole(som, 'current:false').map((item) => item.id), ['false', 'empty']);
+    for (const alias of ['current:false', 'not-current', 'not current']) {
+      assert.deepEqual(findByTag(som, alias).map((el) => el.id), ['false', 'empty'], alias);
+      assert.deepEqual(findActionTargetsByRole(som, alias).map((item) => item.id), ['false', 'empty'], alias);
+    }
   });
 
   it('accepts anchor aliases for links in element and action queries', () => {

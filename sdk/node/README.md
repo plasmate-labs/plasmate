@@ -195,9 +195,9 @@ browser.close();
 Current-state aliases match elements that expose a meaningful `aria-current` value:
 `current`, `current-item`, `current-items`, and `aria-current`. Use
 `current:page` or `current=page` (and the equivalent `aria-current` forms) for
-one exact token, or `current=true` / `current=false` for boolean state. These
-selectors work with both `findByTag` and `findActionTargetsByRole`, including
-spaced forms such as `current : page`.
+one exact token, or `current=true` / `current=false` / `not-current` for
+boolean state. These selectors work with both `findByTag` and
+`findActionTargetsByRole`, including spaced forms such as `current : page`.
 
 ## How It Works
 

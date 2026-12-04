@@ -621,6 +621,7 @@ function currentSelectorToken(value: string): string | undefined {
   if (['current', 'current_item', 'current_items', 'aria_current'].includes(normalized)) {
     return '';
   }
+  if (normalized === 'not_current') return 'false';
   const match = /^(?:current|aria_current)[:=](.*)$/.exec(normalized);
   return match ? match[1].trim() : undefined;
 }

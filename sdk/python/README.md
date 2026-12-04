@@ -142,6 +142,9 @@ save_button = find_by_test_id(som, "save-button")
 # Find all links
 links = find_by_tag(som, "link")
 
+# Find controls that are not marked current (`current=false` is equivalent)
+not_current = find_by_tag(som, "not-current")
+
 # Get all interactive elements (buttons, inputs, etc.)
 for el in find_interactive(som):
     print(f"{el.id}: {el.role} - {el.text}")
