@@ -2649,6 +2649,7 @@ fn find_attribute_operator(inner: &str) -> Option<(usize, &str)> {
             '\'' | '"' if quote == Some(character) => quote = None,
             '\'' | '"' if quote.is_none() => quote = Some(character),
             _ if quote.is_some() => continue,
+            '=' => return Some((index, "=")),
             '~' | '|' | '^' | '$' | '*' => {
                 let after_operator = index + character.len_utf8();
                 let equals_index = inner[after_operator..]
@@ -9317,6 +9318,8 @@ mod tests {
         ]);
 
         for (selector, expected_id) in [
+            ("data-state=open-dialog", "e-data-prefix"),
+            ("aria-label=Cancel dialog", "e-aria-substring"),
             ("data-state^=open", "e-data-prefix"),
             ("aria-label*=dialog", "e-aria-substring"),
         ] {
