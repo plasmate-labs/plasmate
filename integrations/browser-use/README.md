@@ -110,7 +110,10 @@ Use `extract_action_plan_index()` when a Browser Use workflow needs to resolve
 a cached action back to a current SOM target without scanning the menu:
 
 ```python
-index = extractor.extract_action_plan_index("https://example.com/settings")
+index = extractor.extract_action_plan_index(
+    "https://example.com/settings",
+    selector="interactive",
+)
 target = index["by_cache_key"]["plasmate-action:v1:..."]
 print(target["id"], target.get("html_id"), target.get("test_id"))
 
@@ -129,6 +132,7 @@ enabled_clicks = extractor.find_action_targets_by_action(
 target = extractor.find_action_target(
     "https://example.com/settings",
     "plasmate-action:v1:...",
+    selector="interactive",
     enabled_only=True,
 )
 ```

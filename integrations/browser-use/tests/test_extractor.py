@@ -600,6 +600,61 @@ def test_extract_action_plan_index_groups_targets_by_role_and_action():
     ] == ["e_billing"]
 
 
+def test_replay_lookups_forward_selector_and_javascript_options():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    som = load_action_availability_fixture()
+    calls = []
+
+    def fake_extract(url, **options):
+        calls.append((url, options))
+        return som
+
+    extractor.extract = fake_extract
+
+    extractor.extract_action_plan_index(
+        "https://example.com/settings", selector="form", javascript=False
+    )
+    extractor.find_action_target(
+        "https://example.com/settings",
+        "save-button",
+        selector="form",
+        javascript=False,
+    )
+
+    assert calls == [
+        (
+            "https://example.com/settings",
+            {"selector": "form", "javascript": False},
+        ),
+        (
+            "https://example.com/settings",
+            {"selector": "form", "javascript": False},
+        ),
+    ]
+
+
+def test_async_replay_lookup_forwards_selector():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    som = load_action_availability_fixture()
+    calls = []
+
+    async def fake_extract_async(url, **options):
+        calls.append((url, options))
+        return som
+
+    extractor.extract_async = fake_extract_async
+
+    asyncio.run(
+        extractor.find_action_target_async(
+            "https://example.com/settings", "save-button", selector="form"
+        )
+    )
+
+    assert calls == [
+        ("https://example.com/settings", {"selector": "form"}),
+    ]
+
+
 def test_find_action_target_resolves_replay_identifiers():
     extractor = PlasmateExtractor.__new__(PlasmateExtractor)
     som = load_action_availability_fixture()
