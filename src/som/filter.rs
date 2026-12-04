@@ -2641,7 +2641,7 @@ fn find_attribute_operator(inner: &str) -> Option<(usize, &str)> {
             escaped = false;
             continue;
         }
-        if quote.is_some() && character == '\\' {
+        if character == '\\' {
             escaped = true;
             continue;
         }
@@ -2664,7 +2664,6 @@ fn find_attribute_operator(inner: &str) -> Option<(usize, &str)> {
                     return Some((index, &inner[index..=equals_index]));
                 }
             }
-            '=' => return Some((index, "=")),
             _ => {}
         }
     }
