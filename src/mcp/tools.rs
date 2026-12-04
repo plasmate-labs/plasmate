@@ -5382,6 +5382,9 @@ pub async fn handle_click(
 struct NavigateToParams {
     session_id: String,
     url: String,
+    /// Opt in to bounded, privacy-safe in-memory action tracing for this session.
+    #[serde(default)]
+    trace: bool,
     /// Filter only the navigation response; the full SOM remains in session state.
     #[serde(default)]
     selector: Option<String>,
@@ -5488,6 +5491,10 @@ pub fn navigate_to_definition() -> ToolDefinition {
                     "description": format!(
                         "Relative URL reference or absolute HTTP(S) URL without embedded credentials. {MCP_ABSOLUTE_PAGE_URL_DESCRIPTION}"
                     )
+                },
+                "trace": {
+                    "type": "boolean",
+                    "description": "Opt in to bounded, privacy-safe in-memory action tracing for this session. Default: false."
                 },
                 "selector": {
                     "type": "string",
@@ -5700,6 +5707,9 @@ pub async fn handle_navigate_to(
             params.session_id
         ));
     };
+    if params.trace {
+        sessions.enable_trace(&params.session_id).await;
+    }
     let url = match resolve_session_navigation_url(session_url.as_deref(), &params.url) {
         Ok(url) => url,
         Err(message) => return error_response(&message),
@@ -11237,9 +11247,11 @@ mod tests {
         let params = serde_json::from_value::<NavigateToParams>(json!({
             "session_id": "sess-1",
             "url": "https://example.com/",
+            "trace": true,
             "selector": "main"
         }))
         .expect("navigate_to should accept response selectors");
+        assert!(params.trace);
         assert_eq!(params.selector.as_deref(), Some("main"));
         assert!(serde_json::from_value::<NavigateToParams>(json!({
             "session_id": "sess-1",

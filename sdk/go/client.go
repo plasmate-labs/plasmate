@@ -356,6 +356,7 @@ func (c *Client) NavigateTo(sessionID string, url string) (*PageSession, error) 
 // NavigateToOptions holds optional parameters for NavigateToWithOptions.
 type NavigateToOptions struct {
 	Selector *string // Optional SOM region, role, action, or element-id filter
+	Trace    *bool   // Opt in to bounded, privacy-safe in-memory action tracing
 }
 
 func navigateToArguments(sessionID string, url string, opts NavigateToOptions) map[string]interface{} {
@@ -365,6 +366,9 @@ func navigateToArguments(sessionID string, url string, opts NavigateToOptions) m
 	}
 	if opts.Selector != nil {
 		args["selector"] = *opts.Selector
+	}
+	if opts.Trace != nil {
+		args["trace"] = *opts.Trace
 	}
 	return args
 }

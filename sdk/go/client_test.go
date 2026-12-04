@@ -127,12 +127,14 @@ func TestOpenPageArgumentsOmitNilOptions(t *testing.T) {
 
 func TestNavigateToArgumentsIncludeSelector(t *testing.T) {
 	selector := "main"
+	trace := true
 
-	got := navigateToArguments("s1", "/next", NavigateToOptions{Selector: &selector})
+	got := navigateToArguments("s1", "/next", NavigateToOptions{Selector: &selector, Trace: &trace})
 	want := map[string]interface{}{
 		"session_id": "s1",
 		"url":        "/next",
 		"selector":   "main",
+		"trace":      true,
 	}
 
 	if !reflect.DeepEqual(got, want) {
