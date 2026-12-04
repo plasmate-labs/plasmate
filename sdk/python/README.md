@@ -145,6 +145,10 @@ links = find_by_tag(som, "link")
 # Find controls that are not marked current (`current=false` is equivalent)
 not_current = find_by_tag(som, "not-current")
 
+# Match one exact aria-current token, including action targets
+current_page = find_by_tag(som, "current:page")
+current_page_actions = find_action_targets_by_role(som, "current=page")
+
 # Get all interactive elements (buttons, inputs, etc.)
 for el in find_interactive(som):
     print(f"{el.id}: {el.role} - {el.text}")
