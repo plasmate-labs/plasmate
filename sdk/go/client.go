@@ -90,7 +90,7 @@ type toolContent struct {
 type structuredToolResult struct {
 	Result  json.RawMessage `json:"result"`
 	Error   json.RawMessage `json:"error,omitempty"`
-	Message string          `json:"message,omitempty"`
+	Message json.RawMessage `json:"message,omitempty"`
 }
 
 const maxToolErrorChars = 200
@@ -143,8 +143,8 @@ func toolErrorMessage(content []toolContent, structured *structuredToolResult) s
 		if message := structuredToolErrorText(structured.Error); message != "" {
 			return boundedToolError(message)
 		}
-		if structured.Message != "" {
-			return boundedToolError(structured.Message)
+		if message := structuredToolErrorText(structured.Message); message != "" {
+			return boundedToolError(message)
 		}
 	}
 	return "unknown error"
