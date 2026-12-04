@@ -148,6 +148,13 @@ export interface ExtractTextOptions {
   selector?: string;
 }
 
+/** Options for extracting bounded, deduplicated links from a page. */
+export interface ExtractLinksOptions {
+  javascript?: boolean;
+  maxLinks?: number;
+  selector?: string;
+}
+
 interface OpenPagePayload {
   session_id?: string;
   som?: Som;
@@ -632,11 +639,7 @@ export class Plasmate extends EventEmitter {
    * @param options.maxLinks - Maximum number of URLs to return
    * @param options.selector - Optional SOM region, role, action, or element-id filter
    */
-  async extractLinks(url: string, options?: {
-    javascript?: boolean;
-    maxLinks?: number;
-    selector?: string;
-  }): Promise<string> {
+  async extractLinks(url: string, options?: ExtractLinksOptions): Promise<string> {
     const args: Record<string, unknown> = { url };
     if (options?.javascript != null) args.javascript = options.javascript;
     if (options?.maxLinks != null) args.max_links = options.maxLinks;

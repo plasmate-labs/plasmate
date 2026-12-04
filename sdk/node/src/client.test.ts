@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { Plasmate, type ExtractTextOptions } from './index';
+import { Plasmate, type ExtractLinksOptions, type ExtractTextOptions } from './index';
 
 type ToolCall = { name: string; args: Record<string, unknown> };
 
@@ -28,7 +28,12 @@ describe('read selectors', () => {
       selector: 'content',
     };
     await browser.extractText('fixture', extractTextOptions);
-    await browser.extractLinks('fixture', { javascript: false, maxLinks: 3, selector: 'main' });
+    const extractLinksOptions: ExtractLinksOptions = {
+      javascript: false,
+      maxLinks: 3,
+      selector: 'main',
+    };
+    await browser.extractLinks('fixture', extractLinksOptions);
 
     assert.deepEqual(calls, [
       { name: 'fetch_page', args: { url: 'fixture', selector: 'main' } },

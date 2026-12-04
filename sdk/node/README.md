@@ -63,7 +63,7 @@ browser.close();
 - **`som(url, options?)`** - Convenience alias for `fetchPage`, returns typed `Som`; options include `budget`, `javascript`, and `selector`
 - **`fetchPage(url, options?)`** - Returns SOM JSON; options include `budget`, `javascript`, and `selector`
 - **`extractText(url, options?)`** - Returns clean text; options include `javascript`, `maxChars`, and `selector`
-- **`extractLinks(url, options?)`** - Returns deduplicated outbound URLs; options include `javascript` and `selector`
+- **`extractLinks(url, options?)`** - Returns deduplicated outbound URLs; options include `javascript`, `maxLinks`, and `selector`
 - **`inspectPage(url, options?)`** - Returns a bounded structured report with optional screenshot data; options include `javascript`, `selector`, `visualMode` (`never`, `auto`, or `always`), `width`, `height`, and `screenshotTimeoutMs`
 
 ### Stateful (interactive sessions)
