@@ -516,7 +516,11 @@ def _is_current_value(current: object) -> bool:
     """Return whether a serialized aria-current value is meaningful."""
     if isinstance(current, bool):
         return current
-    return isinstance(current, str) and bool(current.strip()) and current.casefold() != "false"
+    return (
+        isinstance(current, str)
+        and bool(current.strip())
+        and current.strip().casefold() not in {"false", "none"}
+    )
 
 
 def _current_selector_token(value: str) -> Optional[str]:
@@ -533,6 +537,8 @@ def _current_selector_token(value: str) -> Optional[str]:
     )
     if normalized in {"current", "current_item", "current_items", "aria_current"}:
         return ""
+    if normalized == "not_current":
+        return "false"
     for prefix in ("current", "aria_current"):
         for separator in (":", "="):
             marker = f"{prefix}{separator}"

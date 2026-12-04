@@ -192,6 +192,14 @@ browser.close();
 | `getCompressionRatio(som)` | `number` | Return html_bytes / som_bytes (`Infinity` for an empty SOM) |
 | `getTokenEstimate(som)` | `number` | Estimate token count (~4 bytes/token) |
 
+Current-state aliases match elements that expose a meaningful `aria-current` value:
+`current`, `current-item`, `current-items`, and `aria-current`. Use
+`current:page` or `current=page` (and the equivalent `aria-current` forms) for
+one exact token, or `current=true` / `current=false` / `not-current` for
+boolean state (`false`, `none`, and blank values are treated as not current).
+These selectors work with both `findByTag` and
+`findActionTargetsByRole`, including spaced forms such as `current : page`.
+
 ## How It Works
 
 The SDK spawns `plasmate mcp` as a child process and communicates via JSON-RPC 2.0 over stdio. The plasmate binary handles HTML parsing, JavaScript execution (V8), and SOM compilation in Rust.

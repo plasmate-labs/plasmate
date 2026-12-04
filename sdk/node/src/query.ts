@@ -621,6 +621,7 @@ function currentSelectorToken(value: string): string | undefined {
   if (['current', 'current_item', 'current_items', 'aria_current'].includes(normalized)) {
     return '';
   }
+  if (normalized === 'not_current') return 'false';
   const match = /^(?:current|aria_current)[:=](.*)$/.exec(normalized);
   return match ? match[1].trim() : undefined;
 }
@@ -642,7 +643,8 @@ function currentValueMatches(
 function isCurrentValue(current: boolean | string | undefined): boolean {
   if (typeof current === 'boolean') return current;
   return typeof current === 'string' && current.trim().length > 0 &&
-    current.trim().toLowerCase() !== 'false';
+    current.trim().toLowerCase() !== 'false' &&
+    current.trim().toLowerCase() !== 'none';
 }
 
 function isTimeInputElement(element: SomElement): boolean {
