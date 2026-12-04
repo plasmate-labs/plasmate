@@ -146,6 +146,9 @@ func toolErrorMessage(content []toolContent, structured *structuredToolResult) s
 		if message := structuredToolErrorText(structured.Message); message != "" {
 			return boundedToolError(message)
 		}
+		if message := structuredToolErrorText(structured.Result); message != "" {
+			return boundedToolError(message)
+		}
 	}
 	return "unknown error"
 }
