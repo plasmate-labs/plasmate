@@ -125,6 +125,44 @@ func TestOpenPageArgumentsOmitNilOptions(t *testing.T) {
 	}
 }
 
+func TestNavigateToArgumentsIncludeSelector(t *testing.T) {
+	selector := "main"
+	trace := true
+
+	got := navigateToArguments("s1", "/next", NavigateToOptions{Selector: &selector, Trace: &trace})
+	want := map[string]interface{}{
+		"session_id": "s1",
+		"url":        "/next",
+		"selector":   "main",
+		"trace":      true,
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("navigate_to arguments = %#v, want %#v", got, want)
+	}
+}
+
+func TestNavigateToArgumentsIncludeFalseTrace(t *testing.T) {
+	trace := false
+
+	got := navigateToArguments("s1", "/next", NavigateToOptions{Trace: &trace})
+	if value, ok := got["trace"]; !ok || value != false {
+		t.Fatalf("navigate_to arguments trace = %#v, want explicit false: %#v", got["trace"], got)
+	}
+}
+
+func TestNavigateToArgumentsOmitNilOptions(t *testing.T) {
+	got := navigateToArguments("s1", "/next", NavigateToOptions{})
+	want := map[string]interface{}{
+		"session_id": "s1",
+		"url":        "/next",
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("navigate_to arguments = %#v, want %#v", got, want)
+	}
+}
+
 func TestTypeTextArgumentsIncludeAppend(t *testing.T) {
 	appendText := true
 

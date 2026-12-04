@@ -169,11 +169,17 @@ if err != nil {
 }
 
 // Reuse the session for another page.
-next, err := client.NavigateTo(session.SessionID, "https://example.com/next")
+next, err := client.NavigateToWithOptions(session.SessionID, "https://example.com/next", plasmate.NavigateToOptions{
+	Selector: &selector,
+	Trace:    &trace,
+})
 if err != nil {
     log.Fatal(err)
 }
 fmt.Println("Navigated to:", next.Som.URL)
+
+// Leave Trace nil to preserve the session's current tracing mode. A false
+// pointer is forwarded explicitly; it does not discard an existing trace.
 
 // Evaluate JavaScript
 title, err := client.Evaluate(session.SessionID, "document.title")
@@ -228,6 +234,7 @@ all := plasmate.FlatElements(som)
 | `OpenPage(url)` | Open interactive session |
 | `OpenPageWithOptions(url, opts)` | Open interactive session with an optional SOM selector or bounded action tracing |
 | `NavigateTo(sessionID, url)` | Navigate an existing session and return its updated SOM |
+| `NavigateToWithOptions(sessionID, url, opts)` | Navigate with an optional SOM selector or trace opt-in |
 | `Evaluate(sessionID, expr)` | Run JS in page context |
 | `Click(sessionID, elementID)` | Click element, get updated SOM |
 | `TypeText(sessionID, elementID, text)` | Type into a form control, get updated SOM |
