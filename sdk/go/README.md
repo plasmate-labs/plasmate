@@ -169,7 +169,9 @@ if err != nil {
 }
 
 // Reuse the session for another page.
-next, err := client.NavigateTo(session.SessionID, "https://example.com/next")
+next, err := client.NavigateToWithOptions(session.SessionID, "https://example.com/next", plasmate.NavigateToOptions{
+	Selector: &selector,
+})
 if err != nil {
     log.Fatal(err)
 }
@@ -228,6 +230,7 @@ all := plasmate.FlatElements(som)
 | `OpenPage(url)` | Open interactive session |
 | `OpenPageWithOptions(url, opts)` | Open interactive session with an optional SOM selector or bounded action tracing |
 | `NavigateTo(sessionID, url)` | Navigate an existing session and return its updated SOM |
+| `NavigateToWithOptions(sessionID, url, opts)` | Navigate with an optional SOM selector |
 | `Evaluate(sessionID, expr)` | Run JS in page context |
 | `Click(sessionID, elementID)` | Click element, get updated SOM |
 | `TypeText(sessionID, elementID, text)` | Type into a form control, get updated SOM |

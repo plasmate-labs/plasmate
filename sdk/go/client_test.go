@@ -125,6 +125,33 @@ func TestOpenPageArgumentsOmitNilOptions(t *testing.T) {
 	}
 }
 
+func TestNavigateToArgumentsIncludeSelector(t *testing.T) {
+	selector := "main"
+
+	got := navigateToArguments("s1", "/next", NavigateToOptions{Selector: &selector})
+	want := map[string]interface{}{
+		"session_id": "s1",
+		"url":        "/next",
+		"selector":   "main",
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("navigate_to arguments = %#v, want %#v", got, want)
+	}
+}
+
+func TestNavigateToArgumentsOmitNilSelector(t *testing.T) {
+	got := navigateToArguments("s1", "/next", NavigateToOptions{})
+	want := map[string]interface{}{
+		"session_id": "s1",
+		"url":        "/next",
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("navigate_to arguments = %#v, want %#v", got, want)
+	}
+}
+
 func TestTypeTextArgumentsIncludeAppend(t *testing.T) {
 	appendText := true
 

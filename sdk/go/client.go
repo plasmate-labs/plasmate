@@ -350,10 +350,29 @@ func (c *Client) OpenPageWithOptions(url string, opts OpenPageOptions) (*PageSes
 // NavigateTo navigates an existing browser session to a new URL and returns
 // the updated page SOM.
 func (c *Client) NavigateTo(sessionID string, url string) (*PageSession, error) {
-	raw, err := c.callTool("navigate_to", map[string]interface{}{
+	return c.NavigateToWithOptions(sessionID, url, NavigateToOptions{})
+}
+
+// NavigateToOptions holds optional parameters for NavigateToWithOptions.
+type NavigateToOptions struct {
+	Selector *string // Optional SOM region, role, action, or element-id filter
+}
+
+func navigateToArguments(sessionID string, url string, opts NavigateToOptions) map[string]interface{} {
+	args := map[string]interface{}{
 		"session_id": sessionID,
 		"url":        url,
-	})
+	}
+	if opts.Selector != nil {
+		args["selector"] = *opts.Selector
+	}
+	return args
+}
+
+// NavigateToWithOptions navigates an existing browser session with optional
+// response filtering and returns the updated page SOM.
+func (c *Client) NavigateToWithOptions(sessionID string, url string, opts NavigateToOptions) (*PageSession, error) {
+	raw, err := c.callTool("navigate_to", navigateToArguments(sessionID, url, opts))
 	if err != nil {
 		return nil, err
 	}
