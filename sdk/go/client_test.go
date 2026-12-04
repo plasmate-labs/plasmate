@@ -142,7 +142,16 @@ func TestNavigateToArgumentsIncludeSelector(t *testing.T) {
 	}
 }
 
-func TestNavigateToArgumentsOmitNilSelector(t *testing.T) {
+func TestNavigateToArgumentsIncludeFalseTrace(t *testing.T) {
+	trace := false
+
+	got := navigateToArguments("s1", "/next", NavigateToOptions{Trace: &trace})
+	if value, ok := got["trace"]; !ok || value != false {
+		t.Fatalf("navigate_to arguments trace = %#v, want explicit false: %#v", got["trace"], got)
+	}
+}
+
+func TestNavigateToArgumentsOmitNilOptions(t *testing.T) {
 	got := navigateToArguments("s1", "/next", NavigateToOptions{})
 	want := map[string]interface{}{
 		"session_id": "s1",

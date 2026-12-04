@@ -178,6 +178,9 @@ if err != nil {
 }
 fmt.Println("Navigated to:", next.Som.URL)
 
+// Leave Trace nil to preserve the session's current tracing mode. A false
+// pointer is forwarded explicitly; it does not discard an existing trace.
+
 // Evaluate JavaScript
 title, err := client.Evaluate(session.SessionID, "document.title")
 if err != nil {
