@@ -141,6 +141,20 @@ export interface InspectPageOptions {
   screenshotTimeoutMs?: number;
 }
 
+/** Options for extracting bounded readable text from a page. */
+export interface ExtractTextOptions {
+  javascript?: boolean;
+  maxChars?: number;
+  selector?: string;
+}
+
+/** Options for extracting bounded, deduplicated links from a page. */
+export interface ExtractLinksOptions {
+  javascript?: boolean;
+  maxLinks?: number;
+  selector?: string;
+}
+
 interface OpenPagePayload {
   session_id?: string;
   som?: Som;
@@ -609,11 +623,7 @@ export class Plasmate extends EventEmitter {
    * @param options.maxChars - Maximum characters to return
    * @param options.selector - Optional SOM region, role, action, or element-id filter
    */
-  async extractText(url: string, options?: {
-    javascript?: boolean;
-    maxChars?: number;
-    selector?: string;
-  }): Promise<string> {
+  async extractText(url: string, options?: ExtractTextOptions): Promise<string> {
     const args: Record<string, unknown> = { url };
     if (options?.javascript != null) args.javascript = options.javascript;
     if (options?.maxChars != null) args.max_chars = options.maxChars;
@@ -629,11 +639,7 @@ export class Plasmate extends EventEmitter {
    * @param options.maxLinks - Maximum number of URLs to return
    * @param options.selector - Optional SOM region, role, action, or element-id filter
    */
-  async extractLinks(url: string, options?: {
-    javascript?: boolean;
-    maxLinks?: number;
-    selector?: string;
-  }): Promise<string> {
+  async extractLinks(url: string, options?: ExtractLinksOptions): Promise<string> {
     const args: Record<string, unknown> = { url };
     if (options?.javascript != null) args.javascript = options.javascript;
     if (options?.maxLinks != null) args.max_links = options.maxLinks;

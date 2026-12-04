@@ -130,7 +130,10 @@ plasmate mcp
 
 This exposes Plasmate over stdio as MCP tools:
 - `fetch_page` - get structured SOM from any URL
-- `extract_text` - get clean readable text
+- `extract_text` - get clean readable text with optional `selector` narrowing and
+  `max_chars` bounds; it also preserves authored metadata and accessible context
+  such as a page description, image alt text, time values, legends, and table
+  summaries
 - `extract_links` - get deduplicated links from a page
 - `ard_discover` - inspect bounded static ARD v0.9 draft catalog signals without invoking them
 - `crawl_policy` - evaluate RFC 9309 robots.txt policy without changing fetch behavior
