@@ -412,6 +412,20 @@ def test_binary_verification_error_is_bounded():
     assert str(error.value) == "plasmate binary not working: " + "E" * 200
 
 
+def test_binary_verification_timeout_has_stable_error():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    extractor.plasmate_bin = "plasmate"
+
+    with patch(
+        "plasmate_browser_use.extractor.subprocess.run",
+        side_effect=subprocess.TimeoutExpired(["plasmate", "--version"], 5),
+    ):
+        with pytest.raises(
+            RuntimeError, match="plasmate --version timed out after 5 seconds"
+        ):
+            extractor._verify_binary()
+
+
 def test_markdown_forwards_selector_to_cli():
     extractor = PlasmateExtractor.__new__(PlasmateExtractor)
     extractor.plasmate_bin = "plasmate"

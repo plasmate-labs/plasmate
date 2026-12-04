@@ -273,6 +273,8 @@ class PlasmateExtractor:
                 "plasmate binary not found. Install with: cargo install plasmate\n"
                 "Or: curl -fsSL https://plasmate.app/install.sh | sh"
             )
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError("plasmate --version timed out after 5 seconds") from error
 
     def extract(
         self,
