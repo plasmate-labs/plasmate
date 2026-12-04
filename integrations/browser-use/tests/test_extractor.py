@@ -1,5 +1,6 @@
 import asyncio
 import json
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -214,6 +215,18 @@ def test_extract_cli_error_uses_bounded_fallback_for_empty_stderr():
             extractor.extract("fixture")
 
 
+def test_extract_timeout_has_stable_error():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    extractor.plasmate_bin = "plasmate"
+
+    with patch(
+        "plasmate_browser_use.extractor.subprocess.run",
+        side_effect=subprocess.TimeoutExpired(["plasmate", "fetch"], 30),
+    ):
+        with pytest.raises(RuntimeError, match="plasmate fetch timed out after 30 seconds"):
+            extractor.extract("fixture")
+
+
 def test_async_extract_cli_error_is_bounded():
     extractor = PlasmateExtractor.__new__(PlasmateExtractor)
     extractor.plasmate_bin = "plasmate"
@@ -236,6 +249,42 @@ def test_async_extract_cli_error_is_bounded():
                 await extractor.extract_async("fixture")
         assert str(error.value).startswith("plasmate fetch failed: ")
         assert len(str(error.value)) <= 256
+
+    asyncio.run(exercise())
+
+
+def test_async_extract_timeout_kills_process_and_has_stable_error():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    extractor.plasmate_bin = "plasmate"
+
+    class FakeProcess:
+        returncode = None
+        killed = False
+        communicate_calls = 0
+
+        async def communicate(self):
+            self.communicate_calls += 1
+            if self.communicate_calls == 1:
+                raise asyncio.TimeoutError
+            return b"", b""
+
+        def kill(self):
+            self.killed = True
+
+    process = FakeProcess()
+
+    async def fake_create_subprocess_exec(*args, **kwargs):
+        return process
+
+    async def exercise():
+        with patch(
+            "plasmate_browser_use.extractor.asyncio.create_subprocess_exec",
+            new=fake_create_subprocess_exec,
+        ):
+            with pytest.raises(RuntimeError, match="plasmate fetch timed out after 30 seconds"):
+                await extractor.extract_async("fixture")
+        assert process.killed
+        assert process.communicate_calls == 2
 
     asyncio.run(exercise())
 

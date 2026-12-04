@@ -294,10 +294,13 @@ class PlasmateExtractor:
             selector=selector,
             javascript=javascript,
         )
-        result = subprocess.run(
-            command,
-            capture_output=True, text=True, timeout=30
-        )
+        try:
+            result = subprocess.run(
+                command,
+                capture_output=True, text=True, timeout=30
+            )
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError("plasmate fetch timed out after 30 seconds") from error
         if result.returncode != 0:
             raise RuntimeError(_format_cli_failure(result.stderr))
         som = _parse_som_output(result.stdout)
@@ -326,7 +329,12 @@ class PlasmateExtractor:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE
         )
-        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=30)
+        try:
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=30)
+        except asyncio.TimeoutError as error:
+            proc.kill()
+            await proc.communicate()
+            raise RuntimeError("plasmate fetch timed out after 30 seconds") from error
         if proc.returncode != 0:
             raise RuntimeError(_format_cli_failure(stderr.decode(errors="replace")))
         stdout_text = stdout.decode()
