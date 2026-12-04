@@ -1550,28 +1550,22 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     }
 
     // Keep compact selectors consistent with the CSS-style form for arbitrary
-    // data attributes, e.g. `data-state:open` or `data-state=open`.
-    if let Some((attribute, value, token_match)) = parse_named_data_attribute_selector(selector) {
+    // data attributes, e.g. `data-state:open` or `data-state^=open`.
+    if let Some((attribute, value, matcher)) = parse_named_attribute_selector(selector, |key| {
+        key.starts_with("data-") || key.starts_with("data_")
+    }) {
         return filter_som_elements(som, selector, |element| {
-            element_has_attribute_value(
-                element,
-                &attribute,
-                &value,
-                if token_match { AttributeMatcher::Token } else { AttributeMatcher::Exact },
-            )
+            element_has_attribute_value(element, &attribute, &value, matcher)
         });
     }
 
     // Accept compact value selectors for ARIA attributes, e.g.
-    // `aria-current:page` or `aria-pressed=true`, alongside the CSS form.
-    if let Some((attribute, value, token_match)) = parse_named_aria_attribute_selector(selector) {
+    // `aria-current:page` or `aria-pressed^=true`, alongside the CSS form.
+    if let Some((attribute, value, matcher)) = parse_named_attribute_selector(selector, |key| {
+        key.starts_with("aria-") || key.starts_with("aria_")
+    }) {
         return filter_som_elements(som, selector, |element| {
-            element_has_attribute_value(
-                element,
-                &attribute,
-                &value,
-                if token_match { AttributeMatcher::Token } else { AttributeMatcher::Exact },
-            )
+            element_has_attribute_value(element, &attribute, &value, matcher)
         });
     }
 
@@ -2647,7 +2641,7 @@ fn find_attribute_operator(inner: &str) -> Option<(usize, &str)> {
             escaped = false;
             continue;
         }
-        if quote.is_some() && character == '\\' {
+        if character == '\\' {
             escaped = true;
             continue;
         }
@@ -2655,6 +2649,7 @@ fn find_attribute_operator(inner: &str) -> Option<(usize, &str)> {
             '\'' | '"' if quote == Some(character) => quote = None,
             '\'' | '"' if quote.is_none() => quote = Some(character),
             _ if quote.is_some() => continue,
+            '=' => return Some((index, "=")),
             '~' | '|' | '^' | '$' | '*' => {
                 let after_operator = index + character.len_utf8();
                 let equals_index = inner[after_operator..]
@@ -2669,7 +2664,6 @@ fn find_attribute_operator(inner: &str) -> Option<(usize, &str)> {
                     return Some((index, &inner[index..=equals_index]));
                 }
             }
-            '=' => return Some((index, "=")),
             _ => {}
         }
     }
@@ -2826,38 +2820,45 @@ fn parse_attribute_presence_selector(selector: &str) -> Option<String> {
     .then_some(key)
 }
 
-fn parse_named_data_attribute_selector(selector: &str) -> Option<(String, String, bool)> {
-    let (key, value, token_match) = if let Some((key, value)) = selector.split_once('~') {
-        (key, value.trim_start().strip_prefix('=')?, true)
-    } else if let Some((key, value)) = selector.split_once(':') {
-        (key, value, false)
+fn parse_named_attribute_selector(
+    selector: &str,
+    is_supported: impl Fn(&str) -> bool,
+) -> Option<(String, String, AttributeMatcher)> {
+    // A colon is the compact selector separator. Prefer it before scanning
+    // operators so escaped operator-like text in the value (for example
+    // `data-label:a\^=b`) cannot be mistaken for CSS-style `=` syntax.
+    let (key, value, operator) = if let Some((key, value)) = selector.split_once(':') {
+        (key, value, ":")
+    } else if let Some((index, operator)) = find_attribute_operator(selector) {
+        (
+            &selector[..index],
+            &selector[index + operator.len()..],
+            operator,
+        )
     } else {
-        let (key, value) = selector.split_once('=')?;
-        (key, value, false)
+        let (key, value) = selector.split_once(':')?;
+        (key, value, ":")
     };
     let key = key.trim().to_ascii_lowercase();
-    let value = unescape_selector_value(strip_selector_quotes(value.trim()));
-    (key.starts_with("data-") || key.starts_with("data_"))
-        .then_some((key, normalize_label_text(&value), token_match))
-        .filter(|(_, value, _)| !value.is_empty())
-}
-
-fn parse_named_aria_attribute_selector(selector: &str) -> Option<(String, String, bool)> {
-    let (key, value, token_match) = if let Some(index) = selector.find('~') {
-        let (key, rest) = selector.split_at(index);
-        let value = rest.strip_prefix('~')?.trim_start().strip_prefix('=')?;
-        (key, value, true)
-    } else if let Some((key, value)) = selector.split_once(':') {
-        (key, value, false)
-    } else {
-        let (key, value) = selector.split_once('=')?;
-        (key, value, false)
+    if !is_supported(&key) {
+        return None;
+    }
+    let matcher = match operator
+        .chars()
+        .filter(|character| !character.is_ascii_whitespace())
+        .collect::<String>()
+        .as_str()
+    {
+        ":" | "=" => AttributeMatcher::Exact,
+        "~=" => AttributeMatcher::Token,
+        "|=" => AttributeMatcher::DashPrefix,
+        "^=" => AttributeMatcher::Prefix,
+        "$=" => AttributeMatcher::Suffix,
+        "*=" => AttributeMatcher::Substring,
+        _ => return None,
     };
-    let key = key.trim().to_ascii_lowercase();
     let value = unescape_selector_value(strip_selector_quotes(value.trim()));
-    (key.starts_with("aria-") || key.starts_with("aria_"))
-        .then_some((key, normalize_label_text(&value), token_match))
-        .filter(|(_, value, _)| !value.is_empty())
+    (!value.is_empty()).then_some((key, normalize_label_text(&value), matcher))
 }
 
 fn parse_named_accesskey_selector(selector: &str) -> Option<String> {
@@ -9291,6 +9292,49 @@ mod tests {
     }
 
     #[test]
+    fn test_selector_matches_compact_named_attribute_operators() {
+        let mut som = make_test_som();
+        som.regions[1].elements.extend([
+            Element {
+                id: "e-data-prefix".to_string(),
+                role: ElementRole::Button,
+                html_id: None,
+                text: Some("Save".to_string()),
+                label: None,
+                actions: None,
+                attrs: Some(serde_json::json!({"data-state": "open-dialog"})),
+                children: None,
+                hints: None,
+                shadow: None,
+            },
+            Element {
+                id: "e-aria-substring".to_string(),
+                role: ElementRole::Button,
+                html_id: None,
+                text: Some("Cancel".to_string()),
+                label: None,
+                actions: None,
+                attrs: Some(serde_json::json!({"aria-label": "Cancel dialog"})),
+                children: None,
+                hints: None,
+                shadow: None,
+            },
+        ]);
+
+        for (selector, expected_id) in [
+            ("data-state=open-dialog", "e-data-prefix"),
+            ("aria-label=Cancel dialog", "e-aria-substring"),
+            ("data-state^=open", "e-data-prefix"),
+            ("aria-label*=dialog", "e-aria-substring"),
+        ] {
+            let filtered = apply_selector(&som, selector);
+            assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements[0].id, expected_id);
+        }
+    }
+
+    #[test]
     fn test_current_selector_matches_meaningful_aria_current_values() {
         let mut som = make_test_som();
         som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria": {"current": " step "}}));
@@ -9822,7 +9866,14 @@ mod tests {
             shadow: None,
         });
 
-        for selector in [r#"data-label:a\=b"#, r#"aria-label:a\=b"#] {
+        for selector in [
+            r#"data-label:a\=b"#,
+            r#"aria-label:a\=b"#,
+            r#"data-label:a\^=b"#,
+        ] {
+            let expected_value = if selector.contains(r#"\^"#) { "a^=b" } else { "a=b" };
+            som.regions[1].elements[0].attrs.as_mut().unwrap()["data-label"] =
+                serde_json::Value::String(expected_value.to_string());
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
