@@ -207,6 +207,23 @@ def find_by_placeholder(
     return results
 
 
+def find_by_access_key(som: Som, key: str) -> List[SomElement]:
+    """Find elements whose space-separated access-key tokens contain ``key``."""
+    normalized_key = key.strip().casefold()
+    if not normalized_key:
+        return []
+    return [
+        element
+        for element in flat_elements(som)
+        if element.attrs
+        and isinstance(element.attrs.accesskey, str)
+        and any(
+            token.casefold() == normalized_key
+            for token in element.attrs.accesskey.split()
+        )
+    ]
+
+
 def find_by_tag(som: Som, tag: str) -> List[SomElement]:
     """Find elements by role/tag alias, including exact ``aria-current`` tokens."""
     role_aliases = {
@@ -1023,6 +1040,38 @@ def find_action_targets_by_href(
         if (candidate == needle) if exact else (needle in candidate):
             results.append(item)
     return results
+
+
+def find_action_targets_by_access_key(
+    som: Som,
+    key: str,
+    *,
+    enabled_only: bool = False,
+) -> List[Dict[str, object]]:
+    """Return compact action targets containing an access-key token."""
+    normalized_key = key.strip().casefold()
+    if not normalized_key:
+        return []
+    plan = get_enabled_action_plan(som) if enabled_only else get_action_plan(som)
+    return [
+        item
+        for item in plan
+        if isinstance(item.get("accesskey"), str)
+        and any(
+            token.casefold() == normalized_key
+            for token in item["accesskey"].split()
+        )
+    ]
+
+
+def find_action_target_by_access_key(
+    som: Som, key: str, *, enabled_only: bool = False
+) -> Optional[Dict[str, object]]:
+    """Return the first compact action target containing an access-key token."""
+    matches = find_action_targets_by_access_key(
+        som, key, enabled_only=enabled_only
+    )
+    return matches[0] if matches else None
 
 
 def find_action_targets_by_label(

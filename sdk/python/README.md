@@ -121,8 +121,10 @@ from plasmate import Som, find_by_role, find_by_id, find_by_tag
 from plasmate import find_interactive, find_by_label, find_by_placeholder, find_by_text, flat_elements
 from plasmate import (
     find_action_target,
+    find_action_target_by_access_key,
     find_action_target_by_href,
     find_action_targets_by_action,
+    find_action_targets_by_access_key,
     find_action_targets_by_href,
     find_action_targets_by_label,
 )
@@ -172,8 +174,11 @@ buttons = find_action_targets_by_label(som, "save")
 settings_links = find_action_targets_by_href(som, "/settings")
 enabled_buttons = find_action_targets_by_role(som, "button", enabled_only=True)
 enabled_clicks = find_action_targets_by_action(som, "click", enabled_only=True)
+shortcut_actions = find_action_targets_by_access_key(som, "s", enabled_only=True)
+shortcut_action = find_action_target_by_access_key(som, "s", enabled_only=True)
 
-# Search by visible text or accessible label (case-insensitive)
+# Search by access-key token, visible text, or accessible label (case-insensitive)
+shortcut_matches = find_by_access_key(som, "s")
 results = find_by_text(som, "sign up")
 # Use exact=True for a case-sensitive, whitespace-normalized match.
 exact_results = find_by_text(som, "Sign up", exact=True)

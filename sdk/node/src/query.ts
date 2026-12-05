@@ -1317,6 +1317,17 @@ export function findByPlaceholder(
   });
 }
 
+/** Find all elements whose space-separated access-key tokens contain the given key. */
+export function findByAccessKey(som: Som, key: string): SomElement[] {
+  const normalizedKey = key.trim().toLowerCase();
+  if (!normalizedKey) return [];
+  return flatElements(som).filter((el) =>
+    typeof el.attrs?.accesskey === 'string'
+      ? el.attrs.accesskey.split(/\s+/).some((token) => token.toLowerCase() === normalizedKey)
+      : false,
+  );
+}
+
 /** Flatten all elements from all regions into a single array, recursively including children. */
 export function flatElements(som: Som): SomElement[] {
   const result: SomElement[] = [];

@@ -69,6 +69,7 @@ export {
   findByTestId,
   findByLabel,
   findByPlaceholder,
+  findByAccessKey,
   findByTag,
   findInteractive,
   findByText,

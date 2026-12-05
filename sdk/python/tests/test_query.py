@@ -21,6 +21,7 @@ from plasmate.types import (
 )
 from plasmate.query import (
     find_action_target,
+    find_action_target_by_access_key,
     find_action_target_by_cache_key,
     find_action_target_by_href,
     find_action_target_by_html_id,
@@ -28,9 +29,11 @@ from plasmate.query import (
     find_action_target_by_label,
     find_action_target_by_test_id,
     find_action_targets_by_action,
+    find_action_targets_by_access_key,
     find_action_targets_by_href,
     find_action_targets_by_label,
     find_action_targets_by_role,
+    find_by_access_key,
     find_by_id,
     find_by_html_id,
     find_by_label,
@@ -560,6 +563,40 @@ class TestFindByPlaceholder:
         )
 
         assert [el.id for el in find_by_placeholder(sample_som, "search")] == ["e11"]
+
+
+class TestFindByAccessKey:
+    def test_matches_space_separated_tokens_case_insensitively(self, sample_som: Som) -> None:
+        sample_som.regions[1].elements.append(
+            SomElement(
+                id="e11",
+                role=ElementRole.button,
+                attrs=ElementAttrs(accesskey="  S x "),
+                children=[
+                    SomElement(
+                        id="e12",
+                        role=ElementRole.link,
+                        attrs=ElementAttrs(accesskey="z"),
+                    )
+                ],
+                shadow=SomShadowRoot(
+                    mode="open",
+                    elements=[
+                        SomElement(
+                            id="e13",
+                            role=ElementRole.button,
+                            attrs=ElementAttrs(accesskey="X"),
+                        )
+                    ],
+                ),
+            )
+        )
+
+        assert [el.id for el in find_by_access_key(sample_som, " s ")] == ["e11"]
+        assert [el.id for el in find_by_access_key(sample_som, "X")] == ["e11", "e13"]
+        assert [el.id for el in find_by_access_key(sample_som, "z")] == ["e12"]
+        assert find_by_access_key(sample_som, "sx") == []
+        assert find_by_access_key(sample_som, " ") == []
 
 
 class TestFindByTag:
@@ -1755,6 +1792,26 @@ class TestGetActionPlan:
         assert find_action_target(som, "Save", by="label", enabled_only=True) is None
         assert find_action_targets_by_role(som, "button", enabled_only=True) == []
         assert find_action_targets_by_action(som, "click", enabled_only=True) == [expected[-1]]
+
+        next(element for element in flat_elements(som) if element.id == "e_save").attrs = ElementAttrs(
+            accesskey="  S x ", disabled=True
+        )
+        next(element for element in flat_elements(som) if element.id == "e_billing").attrs = ElementAttrs(
+            href="/billing", accesskey="x"
+        )
+        assert [target["id"] for target in find_action_targets_by_access_key(som, " s ")] == [
+            "e_save",
+        ]
+        assert [target["id"] for target in find_action_targets_by_access_key(som, "X")] == [
+            "e_save",
+            "e_billing",
+        ]
+        assert find_action_target_by_access_key(som, " s ") == find_action_targets_by_access_key(
+            som, "s"
+        )[0]
+        assert find_action_target_by_access_key(som, "x", enabled_only=True)["id"] == "e_billing"
+        assert find_action_targets_by_access_key(som, "sx") == []
+        assert find_action_targets_by_access_key(som, " ") == []
 
     def test_enabled_action_plan_index_filters_blocked_targets(self) -> None:
         fixture_dir = REPO_ROOT / "integrations" / "fixtures"
