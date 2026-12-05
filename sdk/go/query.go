@@ -1779,6 +1779,16 @@ func FindActionTargetsByAccessKey(som *Som, key string, enabledOnly ...bool) []A
 	return result
 }
 
+// FindActionTargetByAccessKey returns the first compact action target
+// containing an accesskey token. Pass true as the optional second argument
+// to exclude disabled targets.
+func FindActionTargetByAccessKey(som *Som, key string, enabledOnly ...bool) *ActionPlanItem {
+	if matches := FindActionTargetsByAccessKey(som, key, enabledOnly...); len(matches) > 0 {
+		return &matches[0]
+	}
+	return nil
+}
+
 // FindActionTargetByLabel returns the first compact action target matching an exact accessible label.
 func FindActionTargetByLabel(som *Som, label string) *ActionPlanItem {
 	if matches := FindActionTargetsByLabel(som, label, true); len(matches) > 0 {

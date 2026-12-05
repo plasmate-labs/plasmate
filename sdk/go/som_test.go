@@ -438,6 +438,29 @@ func TestFindActionTargetsByAccessKeyHonorsTokensAndEnabledOnly(t *testing.T) {
 	}
 }
 
+func TestFindActionTargetByAccessKeyReturnsFirstMatch(t *testing.T) {
+	shortcut := "s"
+	disabled := true
+	actions := []string{"click"}
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "enabled", Role: "button", Actions: actions, Attrs: &ElementAttrs{AccessKey: &shortcut}},
+		{ID: "disabled", Role: "button", Actions: actions, Attrs: &ElementAttrs{AccessKey: &shortcut, Disabled: &disabled}},
+	}}}}
+
+	if got := FindActionTargetByAccessKey(som, " S "); got == nil || got.ID != "enabled" {
+		t.Fatalf("FindActionTargetByAccessKey(s) = %#v, want enabled", got)
+	}
+	disabledOnly := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "disabled", Role: "button", Actions: actions, Attrs: &ElementAttrs{AccessKey: &shortcut, Disabled: &disabled}},
+	}}}}
+	if got := FindActionTargetByAccessKey(disabledOnly, "s", true); got != nil {
+		t.Fatalf("FindActionTargetByAccessKey(disabled-only, true) = %#v, want nil", got)
+	}
+	if got := FindActionTargetByAccessKey(som, "missing"); got != nil {
+		t.Fatalf("FindActionTargetByAccessKey(missing) = %#v, want nil", got)
+	}
+}
+
 func TestFindByRegionLabel(t *testing.T) {
 	mainLabel := "Primary content"
 	navLabel := "Site navigation"
