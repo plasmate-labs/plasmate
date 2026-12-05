@@ -302,6 +302,7 @@ export interface ActionPlanIndex {
   byCacheKey: Record<string, ActionPlanItem>;
   byHtmlId: Record<string, ActionPlanItem>;
   byTestId: Record<string, ActionPlanItem>;
+  byHref: Record<string, ActionPlanItem>;
   byLabel: Record<string, ActionPlanItem>;
   byRole: Record<string, ActionPlanItem[]>;
   byAction: Record<string, ActionPlanItem[]>;
@@ -315,7 +316,14 @@ function hasOwnActionPlanKey<T>(map: Record<string, T>, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(map, key);
 }
 
-export type ActionTargetLookupKey = 'auto' | 'id' | 'cache_key' | 'html_id' | 'test_id' | 'label';
+export type ActionTargetLookupKey =
+  | 'auto'
+  | 'id'
+  | 'cache_key'
+  | 'html_id'
+  | 'test_id'
+  | 'href'
+  | 'label';
 
 export interface ActionTargetLookupOptions {
   by?: ActionTargetLookupKey;
@@ -527,6 +535,7 @@ export function getActionPlanIndex(
     byCacheKey: createActionPlanIndexMap(),
     byHtmlId: createActionPlanIndexMap(),
     byTestId: createActionPlanIndexMap(),
+    byHref: createActionPlanIndexMap(),
     byLabel: createActionPlanIndexMap(),
     byRole: createActionPlanIndexMap(),
     byAction: createActionPlanIndexMap(),
@@ -542,6 +551,12 @@ export function getActionPlanIndex(
     if (item.test_id && !hasOwnActionPlanKey(index.byTestId, item.test_id)) {
       index.byTestId[item.test_id] = item;
     }
+    if (item.href) {
+      const href = item.href.trim();
+      if (href && !hasOwnActionPlanKey(index.byHref, href)) {
+        index.byHref[href] = item;
+      }
+    }
     if (item.label && !hasOwnActionPlanKey(index.byLabel, item.label)) {
       index.byLabel[item.label] = item;
     }
@@ -553,7 +568,7 @@ export function getActionPlanIndex(
   return index;
 }
 
-/** Find a compact action target by id, cache key, HTML id, test id, label, or auto-detected replay id. */
+/** Find a compact action target by id, cache key, HTML id, test id, href, label, or auto-detected replay id. */
 export function findActionTarget(
   som: Som,
   value: string,
@@ -565,6 +580,7 @@ export function findActionTarget(
   if (by === 'cache_key') return index.byCacheKey[value];
   if (by === 'html_id') return index.byHtmlId[value];
   if (by === 'test_id') return index.byTestId[value];
+  if (by === 'href') return index.byHref[value.trim()];
   if (by === 'label') {
     const normalizedLabel = normalizeLabelText(value);
     if (!normalizedLabel) return undefined;
@@ -577,8 +593,25 @@ export function findActionTarget(
     index.byId[value] ??
     index.byCacheKey[value] ??
     index.byHtmlId[value] ??
-    index.byTestId[value]
+    index.byTestId[value] ??
+    index.byHref[value.trim()]
   );
+}
+
+/** Find compact action targets whose href matches exactly or contains the query. */
+export function findActionTargetsByHref(
+  som: Som,
+  href: string,
+  options?: { exact?: boolean; enabledOnly?: boolean },
+): ActionPlanItem[] {
+  const needle = href.trim();
+  if (!needle) return [];
+  const plan = options?.enabledOnly ? getEnabledActionPlan(som) : getActionPlan(som);
+  return plan.filter((item) => {
+    if (!item.href) return false;
+    const candidate = item.href.trim();
+    return options?.exact ? candidate === needle : candidate.includes(needle);
+  });
 }
 
 /** Find compact action targets by accessible label. */
@@ -764,6 +797,15 @@ export function findActionTargetByTestId(
   options: Pick<ActionTargetLookupOptions, 'enabledOnly'> = {},
 ): ActionPlanItem | undefined {
   return findActionTarget(som, testId, { ...options, by: 'test_id' });
+}
+
+/** Find the first compact action target with an exact href match. */
+export function findActionTargetByHref(
+  som: Som,
+  href: string,
+  options: Pick<ActionTargetLookupOptions, 'enabledOnly'> = {},
+): ActionPlanItem | undefined {
+  return findActionTarget(som, href, { ...options, by: 'href' });
 }
 
 /** Find the first compact action target by exact accessible label. */
