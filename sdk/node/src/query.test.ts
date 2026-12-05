@@ -10,7 +10,9 @@ import {
   findActionTargetById,
   findActionTargetByLabel,
   findActionTargetByTestId,
+  findActionTargetByHref,
   findActionTargetsByAction,
+  findActionTargetsByHref,
   findActionTargetsByLabel,
   findActionTargetsByRole,
   findByRole,
@@ -1759,6 +1761,7 @@ describe('getActionPlan', () => {
     assert.deepEqual(index.byCacheKey[save.cache_key], save);
     assert.deepEqual(index.byHtmlId['save-button'], save);
     assert.deepEqual(index.byTestId['settings-save'], save);
+    assert.deepEqual(index.byHref['/billing'], billing);
     assert.deepEqual(index.byLabel.Save, save);
     assert.deepEqual(index.byRole.button.map((target) => target.id), ['e_save', 'e_preview']);
     assert.deepEqual(index.byAction.click.map((target) => target.id), [
@@ -1778,6 +1781,9 @@ describe('getActionPlan', () => {
     assert.deepEqual(findActionTargetByCacheKey(som, save.cache_key), save);
     assert.deepEqual(findActionTargetByHtmlId(som, 'save-button'), save);
     assert.deepEqual(findActionTargetByTestId(som, 'settings-save'), save);
+    assert.deepEqual(findActionTargetByHref(som, ' /billing '), billing);
+    assert.deepEqual(findActionTargetsByHref(som, '/bill'), [billing]);
+    assert.deepEqual(findActionTargetsByHref(som, '/billing', { exact: true }), [billing]);
     assert.deepEqual(findActionTargetByLabel(som, 'Save'), save);
     assert.deepEqual(findActionTargetByLabel(som, 'save'), save);
     assert.deepEqual(findActionTargetsByLabel(som, 'save'), [save]);
@@ -1795,6 +1801,8 @@ describe('getActionPlan', () => {
       billing,
     ]);
     assert.equal(findActionTarget(som, 'settings-save', { enabledOnly: true }), undefined);
+    assert.deepEqual(findActionTargetsByHref(som, '/billing', { enabledOnly: true }), [billing]);
+    assert.deepEqual(findActionTargetsByHref(som, '/billing', { exact: true, enabledOnly: true }), [billing]);
     assert.equal(findActionTarget(som, 'Save', { by: 'label', enabledOnly: true }), undefined);
     assert.equal(findActionTarget(som, 'sAvE', { enabledOnly: true }), undefined);
     assert.deepEqual(findActionTargetsByRole(som, 'button', { enabledOnly: true }), []);
