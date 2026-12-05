@@ -1,6 +1,6 @@
 # Plasmate Go SDK
 
-Go SDK for the [Plasmate](https://plasmate.dev) agent-native headless browser.
+Go SDK for the [Plasmate](https://plasmate.app) agent-native headless browser.
 
 ## Install
 
