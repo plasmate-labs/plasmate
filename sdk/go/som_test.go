@@ -1859,6 +1859,12 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	if byHref := FindActionTargetsByHref(som, " /billing ", true); len(byHref) != 1 || byHref[0].ID != "e_billing" {
 		t.Fatalf("FindActionTargetsByHref(exact) = %#v, want e_billing", byHref)
 	}
+	if byHref := FindActionTargetByHref(som, " /billing "); byHref == nil || byHref.ID != "e_billing" {
+		t.Fatalf("FindActionTargetByHref = %#v, want e_billing", byHref)
+	}
+	if byHref := FindActionTargetByHref(som, "bill"); byHref != nil {
+		t.Fatalf("FindActionTargetByHref(substring) = %#v, want no match", byHref)
+	}
 	if byHref := FindActionTargetsByHref(som, "bill", false); len(byHref) != 1 || byHref[0].ID != "e_billing" {
 		t.Fatalf("FindActionTargetsByHref(substring) = %#v, want e_billing", byHref)
 	}

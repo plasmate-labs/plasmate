@@ -282,6 +282,7 @@ all := plasmate.FlatElements(som)
 | `FindActionTargetsByHTMLID(som, htmlID, enabledOnly...)` | Return compact targets sharing an HTML id, optionally limited to enabled targets |
 | `FindActionTargetsByTestID(som, testID, enabledOnly...)` | Return compact targets sharing a test-id attribute, optionally limited to enabled targets |
 | `FindActionTargetsByHref(som, href, exact, enabledOnly...)` | Find compact action targets by href (substring by default; optional exact match and enabled-only filtering) |
+| `FindActionTargetByHref(som, href)` | Resolve the first compact action target with an exact href match |
 | `FindActionTargetsByLabel(som, label, exact, enabledOnly...)` | Return compact targets whose label matches exactly or by substring |
 | `FindActionTargetsByRole(som, role, enabledOnly...)` | Return compact action targets for one SOM role or heading-level alias such as `h2`/`heading-2` |
 | `FindActionTargetsByAction(som, action, enabledOnly...)` | Return compact action targets exposing one action |
