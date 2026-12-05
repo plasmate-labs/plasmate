@@ -266,6 +266,7 @@ all := plasmate.FlatElements(som)
 | `FindByTestID(som, testID)` | Find elements by compiled test-id attribute case-insensitively, including nested and shadow-root elements |
 | `FindByAccessKey(som, key)` | Find elements by access key, ignoring surrounding whitespace and letter case |
 | `FindActionTargetsByAccessKey(som, key, enabledOnly...)` | Find compact action targets by access-key token, optionally excluding disabled targets |
+| `FindActionTargetByAccessKey(som, key, enabledOnly...)` | Resolve the first compact action target containing an access-key token, optionally excluding disabled targets |
 | `FindByHref(som, href, exact...)` | Find elements by href (trimmed substring by default; optional exact match) |
 | `FindInteractive(som)` | Find elements with actions |
 | `FindByLabel(som, label, exact...)` | Find elements by accessible label (substring by default; optional exact match) |
