@@ -56,6 +56,32 @@ func TestOpenPagePayloadMergesSparseFlatSOMWithNestedSOM(t *testing.T) {
 	}
 }
 
+func TestInitializeFailureCleansUpSubprocess(t *testing.T) {
+	dir := t.TempDir()
+	fixture := filepath.Join(dir, "mcp-init-failure.sh")
+	script := `#!/bin/sh
+while IFS= read -r request; do
+  case "$request" in
+    *'"method":"initialize"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"fixture initialization failed"}}'
+      ;;
+  esac
+done
+`
+	if err := os.WriteFile(fixture, []byte(script), 0o700); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	client := NewClient(WithBinary(fixture))
+	_, err := client.FetchPage("fixture")
+	if err == nil || !strings.Contains(err.Error(), "fixture initialization failed") {
+		t.Fatalf("FetchPage error = %v, want initialization failure", err)
+	}
+	if client.cmd != nil || client.stdin != nil || client.scanner != nil || client.initialized {
+		t.Fatalf("client retained failed subprocess state: cmd=%v stdin=%v scanner=%v initialized=%v", client.cmd, client.stdin != nil, client.scanner != nil, client.initialized)
+	}
+}
+
 func TestNavigateToPayloadDecodesFlatSOM(t *testing.T) {
 	raw := []byte(`{"session_id":"s1","title":"Next","url":"https://example.com/next","cache_restored":true,"regions":[{"id":"main","role":"main","elements":[]}]}`)
 	session, err := decodePageSession(raw)
@@ -67,6 +93,24 @@ func TestNavigateToPayloadDecodesFlatSOM(t *testing.T) {
 	}
 	if !session.CacheRestored || len(session.Som.Regions) != 1 {
 		t.Fatalf("decoded navigation SOM = %#v, want restored session with one region", session)
+	}
+}
+
+func TestSessionStatusDecodesInventory(t *testing.T) {
+	raw := []byte(`{"active_sessions":1,"max_sessions":10,"available_sessions":9,"oldest_session_age_ms":42,"longest_idle_ms":7,"sessions":[{"session_id":"s1","url":"https://example.com","title":"Example","age_ms":42,"idle_ms":7,"has_page":true,"has_structured_data":false,"has_effective_html":true,"node_count":3,"html_bytes":120,"effective_html_bytes":100,"som_bytes":80,"element_count":2,"interactive_count":1,"disabled_count":0,"readonly_count":1}]}`)
+	status, err := decodeSessionStatus(raw)
+	if err != nil {
+		t.Fatalf("unmarshal session status: %v", err)
+	}
+	if status.ActiveSessions != 1 || status.AvailableSessions != 9 || len(status.Sessions) != 1 {
+		t.Fatalf("decoded status = %#v, want one active session with nine slots available", status)
+	}
+	session := status.Sessions[0]
+	if session.SessionID != "s1" || session.URL == nil || *session.URL != "https://example.com" || session.NodeCount != 3 {
+		t.Fatalf("decoded session summary = %#v, want page details", session)
+	}
+	if session.DisabledCount == nil || *session.DisabledCount != 0 || session.ReadonlyCount == nil || *session.ReadonlyCount != 1 {
+		t.Fatalf("decoded blocked counts = disabled=%v readonly=%v, want 0/1", session.DisabledCount, session.ReadonlyCount)
 	}
 }
 
@@ -568,6 +612,36 @@ done
 	}
 }
 
+func TestRPCAcceptsResponseEmbeddedInDiagnosticLine(t *testing.T) {
+	dir := t.TempDir()
+	fixture := filepath.Join(dir, "mcp-fixture.sh")
+	script := `#!/bin/sh
+while IFS= read -r request; do
+  case "$request" in
+    *'"method":"initialize"'*)
+      printf '%s\n' 'INFO wrapper: {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}'
+      ;;
+    *'"method":"tools/call"'*)
+      printf '%s\n' 'INFO wrapper: {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"title\":\"Embedded page\",\"regions\":[]}"}]}} trailing diagnostic'
+      ;;
+  esac
+done
+`
+	if err := os.WriteFile(fixture, []byte(script), 0o700); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	client := NewClient(WithBinary(fixture))
+	defer client.Close()
+	som, err := client.FetchPage("fixture")
+	if err != nil {
+		t.Fatalf("FetchPage error = %v, want embedded JSON-RPC response decoded", err)
+	}
+	if som.Title != "Embedded page" {
+		t.Fatalf("FetchPage title = %q, want embedded page", som.Title)
+	}
+}
+
 func TestStructuredToolResultFallback(t *testing.T) {
 	dir := t.TempDir()
 	fixture := filepath.Join(dir, "mcp-fixture.sh")
@@ -655,5 +729,35 @@ done
 	}
 	if som.Title != "Later block" {
 		t.Fatalf("FetchPage title = %q, want later block", som.Title)
+	}
+}
+
+func TestToolResultConcatenatesTextContentBlocks(t *testing.T) {
+	dir := t.TempDir()
+	fixture := filepath.Join(dir, "mcp-fixture.sh")
+	script := `#!/bin/sh
+while IFS= read -r request; do
+  case "$request" in
+    *'"method":"initialize"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}'
+      ;;
+    *'"method":"tools/call"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"first block"},{"type":"text","text":"second block"}]}}'
+      ;;
+  esac
+done
+`
+	if err := os.WriteFile(fixture, []byte(script), 0o700); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	client := NewClient(WithBinary(fixture))
+	defer client.Close()
+	text, err := client.ExtractText("fixture")
+	if err != nil {
+		t.Fatalf("ExtractText error = %v, want all text blocks decoded", err)
+	}
+	if text != "first block\nsecond block" {
+		t.Fatalf("ExtractText = %q, want concatenated text blocks", text)
 	}
 }

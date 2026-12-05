@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"strings"
 	"sync"
 )
 
@@ -53,6 +54,36 @@ type PageSession struct {
 	SessionID     string `json:"session_id"`
 	Som           Som    `json:"som"`
 	CacheRestored bool   `json:"cache_restored"`
+}
+
+// SessionStatus describes the active persistent browser sessions.
+type SessionStatus struct {
+	ActiveSessions     int              `json:"active_sessions"`
+	MaxSessions        int              `json:"max_sessions"`
+	AvailableSessions  int              `json:"available_sessions"`
+	OldestSessionAgeMs uint64           `json:"oldest_session_age_ms"`
+	LongestIdleMs      uint64           `json:"longest_idle_ms"`
+	Sessions           []SessionSummary `json:"sessions"`
+}
+
+// SessionSummary contains capacity and page-state details for one session.
+type SessionSummary struct {
+	SessionID          string  `json:"session_id"`
+	URL                *string `json:"url"`
+	Title              *string `json:"title"`
+	AgeMs              uint64  `json:"age_ms"`
+	IdleMs             uint64  `json:"idle_ms"`
+	HasPage            bool    `json:"has_page"`
+	HasStructuredData  bool    `json:"has_structured_data"`
+	HasEffectiveHTML   bool    `json:"has_effective_html"`
+	NodeCount          int     `json:"node_count"`
+	HTMLBytes          *int    `json:"html_bytes"`
+	EffectiveHTMLBytes *int    `json:"effective_html_bytes"`
+	SOMBytes           *int    `json:"som_bytes"`
+	ElementCount       *int    `json:"element_count"`
+	InteractiveCount   *int    `json:"interactive_count"`
+	DisabledCount      *int    `json:"disabled_count"`
+	ReadonlyCount      *int    `json:"readonly_count"`
 }
 
 // jsonRPCRequest is a JSON-RPC 2.0 request.
@@ -188,6 +219,7 @@ func (c *Client) start() error {
 		},
 	})
 	if err != nil {
+		c.stopProcess()
 		return fmt.Errorf("plasmate: initialize: %w", err)
 	}
 
@@ -197,6 +229,7 @@ func (c *Client) start() error {
 		ID:      c.nextID,
 		Method:  "notifications/initialized",
 	}); err != nil {
+		c.stopProcess()
 		return fmt.Errorf("plasmate: initialized notification: %w", err)
 	}
 	c.nextID++
@@ -211,6 +244,14 @@ func (c *Client) Close() error {
 	defer c.mu.Unlock()
 
 	c.initialized = false
+	c.stopProcess()
+	return nil
+}
+
+// stopProcess releases the current subprocess and its pipes. The caller must
+// hold c.mu when the client is shared; start uses it while initialization is
+// still in progress so a failed retry cannot leave an orphaned process.
+func (c *Client) stopProcess() {
 	if c.stdin != nil {
 		c.stdin.Close()
 	}
@@ -218,7 +259,9 @@ func (c *Client) Close() error {
 		c.cmd.Process.Kill()
 		c.cmd.Wait()
 	}
-	return nil
+	c.stdin = nil
+	c.scanner = nil
+	c.cmd = nil
 }
 
 func (c *Client) send(req jsonRPCRequest) error {
@@ -237,19 +280,50 @@ func (c *Client) readResponse(expectedID int) (*jsonRPCResponse, error) {
 		if line == "" {
 			continue
 		}
-		var resp jsonRPCResponse
-		if err := json.Unmarshal([]byte(line), &resp); err != nil {
+		resp, ok := extractJSONRPCResponse(line)
+		if !ok {
 			continue // skip non-JSON lines
 		}
 		if resp.ID == nil || *resp.ID != expectedID {
 			continue // skip notifications and responses for other requests
 		}
-		return &resp, nil
+		return resp, nil
 	}
 	if err := c.scanner.Err(); err != nil {
 		return nil, fmt.Errorf("plasmate: read: %w", err)
 	}
 	return nil, errors.New("plasmate: process closed unexpectedly")
+}
+
+// extractJSONRPCResponse accepts both clean JSON-RPC lines and responses
+// embedded in a log prefix/suffix. The latter keeps the stdio client tolerant
+// of diagnostics written to the same stream by wrappers around plasmate.
+func extractJSONRPCResponse(line string) (*jsonRPCResponse, bool) {
+	var response jsonRPCResponse
+	if json.Unmarshal([]byte(line), &response) == nil && response.JSONRPC == "2.0" {
+		return &response, true
+	}
+
+	trimmed := strings.TrimSpace(line)
+	var last *jsonRPCResponse
+	lastEnd := int64(-1)
+	for offset, character := range trimmed {
+		if character != '{' {
+			continue
+		}
+		decoder := json.NewDecoder(strings.NewReader(trimmed[offset:]))
+		var candidate jsonRPCResponse
+		if err := decoder.Decode(&candidate); err != nil || candidate.JSONRPC != "2.0" {
+			continue
+		}
+		end := int64(offset) + decoder.InputOffset()
+		if end >= lastEnd {
+			candidateCopy := candidate
+			last = &candidateCopy
+			lastEnd = end
+		}
+	}
+	return last, last != nil
 }
 
 func (c *Client) rpc(method string, params interface{}) (json.RawMessage, error) {
@@ -304,10 +378,14 @@ func (c *Client) callTool(name string, args map[string]interface{}) (json.RawMes
 	if result.StructuredContent != nil && len(result.StructuredContent.Result) > 0 {
 		return result.StructuredContent.Result, nil
 	}
+	var texts []string
 	for _, item := range result.Content {
-		if item.Text != "" {
-			return json.RawMessage(item.Text), nil
+		if item.Type == "text" && item.Text != "" {
+			texts = append(texts, item.Text)
 		}
+	}
+	if len(texts) > 0 {
+		return json.RawMessage(strings.Join(texts, "\n")), nil
 	}
 	return nil, nil
 }
@@ -424,6 +502,23 @@ func (c *Client) NavigateToWithOptions(sessionID string, url string, opts Naviga
 		return nil, err
 	}
 	return decodePageSession(raw)
+}
+
+// SessionStatus returns capacity and page-state details for persistent browser sessions.
+func (c *Client) SessionStatus() (*SessionStatus, error) {
+	raw, err := c.callTool("session_status", map[string]interface{}{})
+	if err != nil {
+		return nil, err
+	}
+	return decodeSessionStatus(raw)
+}
+
+func decodeSessionStatus(raw []byte) (*SessionStatus, error) {
+	var status SessionStatus
+	if err := json.Unmarshal(raw, &status); err != nil {
+		return nil, fmt.Errorf("plasmate: unmarshal session status: %w", err)
+	}
+	return &status, nil
 }
 
 func decodePageSession(raw []byte) (*PageSession, error) {
