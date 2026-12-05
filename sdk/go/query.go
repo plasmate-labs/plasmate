@@ -1675,6 +1675,35 @@ func FindActionTargetsByTestID(som *Som, testID string, enabledOnly ...bool) []A
 	return result
 }
 
+// FindActionTargetsByHref returns compact action targets whose href matches
+// href. Matching trims surrounding whitespace and uses substring matching
+// unless exact is true. Pass true as the optional second argument to exclude
+// disabled targets.
+func FindActionTargetsByHref(som *Som, href string, exact bool, enabledOnly ...bool) []ActionPlanItem {
+	if som == nil {
+		return nil
+	}
+	needle := strings.TrimSpace(href)
+	if needle == "" {
+		return nil
+	}
+	plan := GetActionPlan(som)
+	if len(enabledOnly) > 0 && enabledOnly[0] {
+		plan = EnabledActionPlan(som)
+	}
+	result := make([]ActionPlanItem, 0)
+	for _, item := range plan {
+		if item.Href == nil {
+			continue
+		}
+		candidate := strings.TrimSpace(*item.Href)
+		if (exact && candidate == needle) || (!exact && strings.Contains(candidate, needle)) {
+			result = append(result, item)
+		}
+	}
+	return result
+}
+
 // FindActionTargetsByAccessKey returns compact action targets whose accesskey
 // token list contains key. Matching ignores surrounding whitespace and letter
 // case. Pass true as the optional second argument to exclude disabled targets.
