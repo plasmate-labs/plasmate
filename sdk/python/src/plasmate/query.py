@@ -695,8 +695,9 @@ def get_action_plan(som: Som) -> List[Dict[str, object]]:
         if element.html_id:
             item["html_id"] = element.html_id
         if attrs:
-            if attrs.href:
-                item["href"] = attrs.href
+            normalized_href = _normalize_href(attrs.href)
+            if normalized_href is not None:
+                item["href"] = normalized_href
             if attrs.target:
                 item["target"] = attrs.target
             if attrs.rel:

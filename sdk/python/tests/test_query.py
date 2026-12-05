@@ -1526,6 +1526,21 @@ class TestGetActionPlan:
             "cache_key": "plasmate-action:v1:5b218ab1",
         }
 
+    def test_normalizes_href_in_compact_action_targets(self, sample_som: Som) -> None:
+        sample_som.regions[0].elements.append(
+            SomElement(
+                id="e_href_whitespace",
+                role=ElementRole.link,
+                actions=["click"],
+                attrs=ElementAttrs(href="  /billing  "),
+            )
+        )
+
+        target = find_action_target_by_id(sample_som, "e_href_whitespace")
+
+        assert target is not None
+        assert target["href"] == "/billing"
+
     def test_marks_aria_disabled_targets_unavailable(self, sample_som: Som) -> None:
         aria_disabled_som = sample_som.model_copy(
             update={
