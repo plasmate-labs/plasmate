@@ -1966,6 +1966,9 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	if found := FindActionTargetInIndex(index, save.CacheKey); found == nil || found.ID != save.ID {
 		t.Fatalf("FindActionTargetInIndex(cache_key) = %#v, want %s", found, save.ID)
 	}
+	if found := FindActionTargetInIndex(index, " /billing ", "href"); found == nil || found.ID != "e_billing" {
+		t.Fatalf("FindActionTargetInIndex(href) = %#v, want e_billing", found)
+	}
 	if found := FindActionTargetInIndex(index, "Plan", "label"); found == nil || found.ID != "e_plan" {
 		t.Fatalf("FindActionTargetInIndex(label) = %#v, want e_plan", found)
 	}

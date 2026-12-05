@@ -1264,6 +1264,7 @@ type ActionPlanIndex struct {
 	ByCacheKey map[string]ActionPlanItem   `json:"by_cache_key"`
 	ByHTMLID   map[string]ActionPlanItem   `json:"by_html_id"`
 	ByTestID   map[string]ActionPlanItem   `json:"by_test_id"`
+	ByHref     map[string]ActionPlanItem   `json:"by_href"`
 	ByLabel    map[string]ActionPlanItem   `json:"by_label"`
 	ByRole     map[string][]ActionPlanItem `json:"by_role"`
 	ByAction   map[string][]ActionPlanItem `json:"by_action"`
@@ -1507,6 +1508,7 @@ func GetActionPlanIndex(som *Som, enabledOnly ...bool) ActionPlanIndex {
 		ByCacheKey: map[string]ActionPlanItem{},
 		ByHTMLID:   map[string]ActionPlanItem{},
 		ByTestID:   map[string]ActionPlanItem{},
+		ByHref:     map[string]ActionPlanItem{},
 		ByLabel:    map[string]ActionPlanItem{},
 		ByRole:     map[string][]ActionPlanItem{},
 		ByAction:   map[string][]ActionPlanItem{},
@@ -1526,6 +1528,13 @@ func GetActionPlanIndex(som *Som, enabledOnly ...bool) ActionPlanIndex {
 		if item.TestID != nil {
 			if _, ok := index.ByTestID[*item.TestID]; !ok {
 				index.ByTestID[*item.TestID] = item
+			}
+		}
+		if item.Href != nil {
+			if href := strings.TrimSpace(*item.Href); href != "" {
+				if _, ok := index.ByHref[href]; !ok {
+					index.ByHref[href] = item
+				}
 			}
 		}
 		for _, candidate := range actionItemLabelValues(item) {
@@ -1616,6 +1625,7 @@ func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
 }
 
 // FindActionTargetInIndex returns the compact action target matching a replay id in an existing index.
+// The optional lookup key can be "auto", "id", "cache_key", "html_id", "test_id", "href", or "label".
 func FindActionTargetInIndex(index ActionPlanIndex, value string, by ...string) *ActionPlanItem {
 	lookup := "auto"
 	if len(by) > 0 && by[0] != "" {
@@ -1638,6 +1648,11 @@ func FindActionTargetInIndex(index ActionPlanIndex, value string, by ...string) 
 	}
 	if lookup == "test_id" || lookup == "auto" {
 		if item, ok := index.ByTestID[value]; ok {
+			return &item
+		}
+	}
+	if lookup == "href" {
+		if item, ok := index.ByHref[strings.TrimSpace(value)]; ok {
 			return &item
 		}
 	}
