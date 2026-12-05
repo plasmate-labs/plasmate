@@ -96,6 +96,24 @@ func TestNavigateToPayloadDecodesFlatSOM(t *testing.T) {
 	}
 }
 
+func TestSessionStatusDecodesInventory(t *testing.T) {
+	raw := []byte(`{"active_sessions":1,"max_sessions":10,"available_sessions":9,"oldest_session_age_ms":42,"longest_idle_ms":7,"sessions":[{"session_id":"s1","url":"https://example.com","title":"Example","age_ms":42,"idle_ms":7,"has_page":true,"has_structured_data":false,"has_effective_html":true,"node_count":3,"html_bytes":120,"effective_html_bytes":100,"som_bytes":80,"element_count":2,"interactive_count":1,"disabled_count":0,"readonly_count":1}]}`)
+	status, err := decodeSessionStatus(raw)
+	if err != nil {
+		t.Fatalf("unmarshal session status: %v", err)
+	}
+	if status.ActiveSessions != 1 || status.AvailableSessions != 9 || len(status.Sessions) != 1 {
+		t.Fatalf("decoded status = %#v, want one active session with nine slots available", status)
+	}
+	session := status.Sessions[0]
+	if session.SessionID != "s1" || session.URL == nil || *session.URL != "https://example.com" || session.NodeCount != 3 {
+		t.Fatalf("decoded session summary = %#v, want page details", session)
+	}
+	if session.DisabledCount == nil || *session.DisabledCount != 0 || session.ReadonlyCount == nil || *session.ReadonlyCount != 1 {
+		t.Fatalf("decoded blocked counts = disabled=%v readonly=%v, want 0/1", session.DisabledCount, session.ReadonlyCount)
+	}
+}
+
 func TestFetchPageArgumentsIncludeSelector(t *testing.T) {
 	budget := 512
 	javascript := false

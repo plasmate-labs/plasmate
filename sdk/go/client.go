@@ -56,6 +56,36 @@ type PageSession struct {
 	CacheRestored bool   `json:"cache_restored"`
 }
 
+// SessionStatus describes the active persistent browser sessions.
+type SessionStatus struct {
+	ActiveSessions     int              `json:"active_sessions"`
+	MaxSessions        int              `json:"max_sessions"`
+	AvailableSessions  int              `json:"available_sessions"`
+	OldestSessionAgeMs uint64           `json:"oldest_session_age_ms"`
+	LongestIdleMs      uint64           `json:"longest_idle_ms"`
+	Sessions           []SessionSummary `json:"sessions"`
+}
+
+// SessionSummary contains capacity and page-state details for one session.
+type SessionSummary struct {
+	SessionID          string  `json:"session_id"`
+	URL                *string `json:"url"`
+	Title              *string `json:"title"`
+	AgeMs              uint64  `json:"age_ms"`
+	IdleMs             uint64  `json:"idle_ms"`
+	HasPage            bool    `json:"has_page"`
+	HasStructuredData  bool    `json:"has_structured_data"`
+	HasEffectiveHTML   bool    `json:"has_effective_html"`
+	NodeCount          int     `json:"node_count"`
+	HTMLBytes          *int    `json:"html_bytes"`
+	EffectiveHTMLBytes *int    `json:"effective_html_bytes"`
+	SOMBytes           *int    `json:"som_bytes"`
+	ElementCount       *int    `json:"element_count"`
+	InteractiveCount   *int    `json:"interactive_count"`
+	DisabledCount      *int    `json:"disabled_count"`
+	ReadonlyCount      *int    `json:"readonly_count"`
+}
+
 // jsonRPCRequest is a JSON-RPC 2.0 request.
 type jsonRPCRequest struct {
 	JSONRPC string      `json:"jsonrpc"`
@@ -472,6 +502,23 @@ func (c *Client) NavigateToWithOptions(sessionID string, url string, opts Naviga
 		return nil, err
 	}
 	return decodePageSession(raw)
+}
+
+// SessionStatus returns capacity and page-state details for persistent browser sessions.
+func (c *Client) SessionStatus() (*SessionStatus, error) {
+	raw, err := c.callTool("session_status", map[string]interface{}{})
+	if err != nil {
+		return nil, err
+	}
+	return decodeSessionStatus(raw)
+}
+
+func decodeSessionStatus(raw []byte) (*SessionStatus, error) {
+	var status SessionStatus
+	if err := json.Unmarshal(raw, &status); err != nil {
+		return nil, fmt.Errorf("plasmate: unmarshal session status: %w", err)
+	}
+	return &status, nil
 }
 
 func decodePageSession(raw []byte) (*PageSession, error) {
