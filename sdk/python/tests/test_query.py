@@ -1593,6 +1593,18 @@ class TestGetActionPlan:
             {**base, "label": "Account\n settings"}
         )
 
+    def test_cache_keys_normalize_href_whitespace(self) -> None:
+        base = {
+            "id": "e_billing",
+            "role": "link",
+            "actions": ["click"],
+            "href": "/billing",
+        }
+
+        assert get_action_plan_cache_key(base) == get_action_plan_cache_key(
+            {**base, "href": "  /billing  "}
+        )
+
     def test_indexes_action_targets_for_replay(self, sample_som: Som) -> None:
         fixture_dir = REPO_ROOT / "integrations" / "fixtures"
         som = Som.model_validate(
