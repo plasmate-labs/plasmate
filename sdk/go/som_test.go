@@ -1957,6 +1957,41 @@ func TestFindActionTargetsByTestIDEnabledOnly(t *testing.T) {
 	}
 }
 
+func TestFindActionTargetsByHTMLIDEnabledOnly(t *testing.T) {
+	disabled := true
+	enabledHTMLID := "save-button"
+	disabledHTMLID := "save-button"
+	enabledText := "Save"
+	disabledText := "Save duplicate"
+	som := &Som{Regions: []Region{{ID: "r", Role: "main", Elements: []Element{
+		{ID: "enabled", Role: "button", HTMLID: &enabledHTMLID, Text: &enabledText, Actions: []string{"click"}},
+		{ID: "disabled", Role: "button", HTMLID: &disabledHTMLID, Text: &disabledText, Actions: []string{"click"}, Attrs: &ElementAttrs{Disabled: &disabled}},
+	}}}}
+	if got := FindActionTargetsByHTMLID(som, "save-button"); len(got) != 2 {
+		t.Fatalf("FindActionTargetsByHTMLID = %#v, want 2 matches", got)
+	}
+	if got := FindActionTargetsByHTMLID(som, "save-button", true); len(got) != 1 || got[0].ID != "enabled" {
+		t.Fatalf("FindActionTargetsByHTMLID(enabledOnly) = %#v, want enabled match", got)
+	}
+	if got := FindActionTargetsByHTMLID(som, "missing"); len(got) != 0 {
+		t.Fatalf("FindActionTargetsByHTMLID(missing) = %#v, want empty", got)
+	}
+}
+
+func TestFindActionTargetRejectsEmptyLookup(t *testing.T) {
+	emptyID := ""
+	text := "Unnamed action"
+	som := &Som{Regions: []Region{{ID: "r", Role: "main", Elements: []Element{
+		{ID: emptyID, Role: "button", HTMLID: &emptyID, Text: &text, Actions: []string{"click"}},
+	}}}}
+	if got := FindActionTarget(som, "", "id"); got != nil {
+		t.Fatalf("FindActionTarget(empty id) = %#v, want nil", got)
+	}
+	if got := FindActionTarget(som, "  ", "html_id"); got != nil {
+		t.Fatalf("FindActionTarget(whitespace html id) = %#v, want nil", got)
+	}
+}
+
 func TestEnabledActionPlanIndexFiltersBlockedTargets(t *testing.T) {
 	somBytes, err := os.ReadFile("../../integrations/fixtures/action-availability.som.json")
 	if err != nil {

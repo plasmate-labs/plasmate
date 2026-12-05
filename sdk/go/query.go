@@ -1574,6 +1574,9 @@ func FindActionTargetByID(som *Som, id string) *ActionPlanItem {
 // The optional lookup key can be "auto", "id", "cache_key", "html_id", "test_id", or "label".
 // Auto lookup checks SOM id, deterministic cache key, HTML id, then test id.
 func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
+	if som == nil || strings.TrimSpace(value) == "" {
+		return nil
+	}
 	lookup := "auto"
 	if len(by) > 0 && by[0] != "" {
 		lookup = by[0]
@@ -1649,6 +1652,25 @@ func FindActionTargetByCacheKey(som *Som, cacheKey string) *ActionPlanItem {
 // FindActionTargetByHTMLID returns the compact action target matching an original HTML id.
 func FindActionTargetByHTMLID(som *Som, htmlID string) *ActionPlanItem {
 	return FindActionTarget(som, htmlID, "html_id")
+}
+
+// FindActionTargetsByHTMLID returns compact action targets sharing an original HTML id.
+// Pass true as the optional second argument to exclude disabled targets.
+func FindActionTargetsByHTMLID(som *Som, htmlID string, enabledOnly ...bool) []ActionPlanItem {
+	if som == nil || htmlID == "" {
+		return nil
+	}
+	plan := GetActionPlan(som)
+	if len(enabledOnly) > 0 && enabledOnly[0] {
+		plan = EnabledActionPlan(som)
+	}
+	result := make([]ActionPlanItem, 0, len(plan))
+	for _, item := range plan {
+		if item.HTMLID != nil && *item.HTMLID == htmlID {
+			result = append(result, item)
+		}
+	}
+	return result
 }
 
 // FindActionTargetByTestID returns the compact action target matching a test locator attribute.
