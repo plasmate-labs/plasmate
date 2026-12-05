@@ -1571,7 +1571,7 @@ func FindActionTargetByID(som *Som, id string) *ActionPlanItem {
 
 // FindActionTarget returns the compact action target matching a replay id.
 //
-// The optional lookup key can be "auto", "id", "cache_key", "html_id", "test_id", or "label".
+// The optional lookup key can be "auto", "id", "cache_key", "html_id", "test_id", "href", or "label".
 // Auto lookup checks SOM id, deterministic cache key, HTML id, then test id.
 func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
 	if som == nil || strings.TrimSpace(value) == "" {
@@ -1600,6 +1600,11 @@ func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
 	if lookup == "test_id" || lookup == "auto" {
 		if item, ok := index.ByTestID[value]; ok {
 			return &item
+		}
+	}
+	if lookup == "href" {
+		if matches := FindActionTargetsByHref(som, value, true); len(matches) > 0 {
+			return &matches[0]
 		}
 	}
 	if lookup == "label" {
