@@ -21,6 +21,7 @@ import {
   findByTestId,
   findByLabel,
   findByPlaceholder,
+  findByAccessKey,
   findByTag,
   findInteractive,
   findByText,
@@ -668,6 +669,29 @@ describe('findByLabel', () => {
         }],
       }],
     } as Som, 'dismiss control', { exact: true }).map((el) => el.id), ['aria-role']);
+  });
+});
+
+describe('findByAccessKey', () => {
+  it('matches space-separated tokens case-insensitively across nested elements', () => {
+    const som: Som = {
+      ...fixture,
+      regions: [{
+        id: 'r_shortcuts',
+        role: 'main',
+        elements: [{
+          id: 'save',
+          role: 'button',
+          attrs: { accesskey: '  S x ' },
+          children: [{ id: 'help', role: 'link', attrs: { accesskey: 'h' } }],
+        }],
+      }],
+    };
+
+    assert.deepEqual(findByAccessKey(som, ' s ').map((el) => el.id), ['save']);
+    assert.deepEqual(findByAccessKey(som, 'H').map((el) => el.id), ['help']);
+    assert.deepEqual(findByAccessKey(som, 'sx'), []);
+    assert.deepEqual(findByAccessKey(som, ' '), []);
   });
 });
 

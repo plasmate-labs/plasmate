@@ -112,7 +112,7 @@ import {
   findActionTargetsByLabel,
   findActionTargetsByRole,
   findByRole, findById, findByTestId, findByTag, findInteractive,
-  findByLabel, findByPlaceholder, findByText, flatElements, getActionPlan, getTokenEstimate,
+  findByLabel, findByPlaceholder, findByAccessKey, findByText, flatElements, getActionPlan, getTokenEstimate,
 } from 'plasmate';
 
 const browser = new Plasmate();
@@ -160,6 +160,7 @@ const exactMatches = findByText(som, 'Sign in', { exact: true });
 const labeled = findByLabel(som, 'email');
 const placeholderMatches = findByPlaceholder(som, 'search');
 const exactPlaceholder = findByPlaceholder(som, 'Search products', { exact: true });
+const shortcutMatches = findByAccessKey(som, 's');
 
 // Flatten all elements across all regions
 const all = flatElements(som);
@@ -191,6 +192,7 @@ browser.close();
 | `findActionTargetsByAction(som, action, options?)` | `ActionPlanItem[]` | Find compact action targets that expose an action |
 | `findByLabel(som, label, options?)` | `SomElement[]` | Case-insensitive accessible-label search |
 | `findByPlaceholder(som, placeholder, options?)` | `SomElement[]` | Case-insensitive native or ARIA placeholder search; pass `{ exact: true }` for an exact, case-sensitive match |
+| `findByAccessKey(som, key)` | `SomElement[]` | Find elements whose space-separated `accesskey` tokens contain the key, case-insensitively |
 | `findByText(som, text, options?)` | `SomElement[]` | Case-insensitive substring search; pass `{ exact: true }` for an exact, case-sensitive match |
 | `flatElements(som)` | `SomElement[]` | Flatten all elements |
 | `getCompressionRatio(som)` | `number` | Return html_bytes / som_bytes (`Infinity` for an empty SOM) |
