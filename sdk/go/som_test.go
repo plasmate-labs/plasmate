@@ -1824,6 +1824,12 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Parse fixture failed: %v", err)
 	}
+	if billing := FindByID(som, "e_billing"); billing == nil || billing.Attrs == nil {
+		t.Fatal("FindByID(e_billing) missing fixture link")
+	} else {
+		disabled := true
+		billing.Attrs.Disabled = &disabled
+	}
 
 	save := FindActionTargetByID(som, "e_save")
 	if save == nil {
@@ -1849,6 +1855,18 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	}
 	if byTests := FindActionTargetsByTestID(som, "missing"); len(byTests) != 0 {
 		t.Fatalf("FindActionTargetsByTestID(missing) = %#v, want empty", byTests)
+	}
+	if byHref := FindActionTargetsByHref(som, " /billing ", true); len(byHref) != 1 || byHref[0].ID != "e_billing" {
+		t.Fatalf("FindActionTargetsByHref(exact) = %#v, want e_billing", byHref)
+	}
+	if byHref := FindActionTargetsByHref(som, "bill", false); len(byHref) != 1 || byHref[0].ID != "e_billing" {
+		t.Fatalf("FindActionTargetsByHref(substring) = %#v, want e_billing", byHref)
+	}
+	if byHref := FindActionTargetsByHref(som, "missing", false); len(byHref) != 0 {
+		t.Fatalf("FindActionTargetsByHref(missing) = %#v, want empty", byHref)
+	}
+	if byHref := FindActionTargetsByHref(som, "/billing", true, true); len(byHref) != 0 {
+		t.Fatalf("FindActionTargetsByHref(enabled-only) = %#v, want empty", byHref)
 	}
 	for _, value := range []string{"e_save", save.CacheKey, "save-button", "settings-save"} {
 		if found := FindActionTarget(som, value); found == nil || found.ID != save.ID {
