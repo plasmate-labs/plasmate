@@ -275,13 +275,14 @@ all := plasmate.FlatElements(som)
 | `FindByAction(som, action)` | Find elements exposing an action |
 | `FindByHint(som, hint)` | Find elements tagged with a semantic hint |
 | `GetActionPlan(som)` | Return compact action targets with cache keys, availability, link target/rel/download cues, form submission context, submitter override cues, text-entry/input-affordance cues, popover/command relationship cues, ARIA live-region cues, ARIA owns/flowto/details relationships, ARIA widget affordances, range constraints, orientation/sort/value state, and set-position cues for agents |
-| `GetActionPlanIndex(som, enabledOnly...)` | Index compact targets by replay ids and group them by role/action |
+| `GetActionPlanIndex(som, enabledOnly...)` | Index compact targets by replay ids and exact href, and group them by role/action |
 | `GetActionPlanCacheKey(item)` | Return a deterministic key for caching or comparing an action target |
-| `FindActionTarget(som, value, by...)` | Resolve a replay id by SOM id, cache key, HTML id, test id, exact label, or auto lookup |
+| `FindActionTarget(som, value, by...)` | Resolve a replay id by SOM id, cache key, HTML id, test id, exact href, exact label, or auto lookup |
 | `FindActionTargetByLabel(som, label)` | Resolve the first compact target with an exact accessible label |
 | `FindActionTargetsByHTMLID(som, htmlID, enabledOnly...)` | Return compact targets sharing an HTML id, optionally limited to enabled targets |
 | `FindActionTargetsByTestID(som, testID, enabledOnly...)` | Return compact targets sharing a test-id attribute, optionally limited to enabled targets |
 | `FindActionTargetsByHref(som, href, exact, enabledOnly...)` | Find compact action targets by href (substring by default; optional exact match and enabled-only filtering) |
+| `FindActionTargetByHref(som, href, enabledOnly...)` | Resolve the first compact action target with an exact href match, optionally excluding disabled targets |
 | `FindActionTargetsByLabel(som, label, exact, enabledOnly...)` | Return compact targets whose label matches exactly or by substring |
 | `FindActionTargetsByRole(som, role, enabledOnly...)` | Return compact action targets for one SOM role or heading-level alias such as `h2`/`heading-2` |
 | `FindActionTargetsByAction(som, action, enabledOnly...)` | Return compact action targets exposing one action |

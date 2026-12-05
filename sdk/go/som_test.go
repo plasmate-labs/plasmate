@@ -1859,6 +1859,21 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	if byHref := FindActionTargetsByHref(som, " /billing ", true); len(byHref) != 1 || byHref[0].ID != "e_billing" {
 		t.Fatalf("FindActionTargetsByHref(exact) = %#v, want e_billing", byHref)
 	}
+	if byHref := FindActionTargetByHref(som, " /billing "); byHref == nil || byHref.ID != "e_billing" {
+		t.Fatalf("FindActionTargetByHref = %#v, want e_billing", byHref)
+	}
+	if byHref := FindActionTargetByHref(som, " /billing ", true); byHref != nil {
+		t.Fatalf("FindActionTargetByHref(enabled-only) = %#v, want no match", byHref)
+	}
+	if byHref := FindActionTargetByHref(som, "bill"); byHref != nil {
+		t.Fatalf("FindActionTargetByHref(substring) = %#v, want no match", byHref)
+	}
+	if byHref := FindActionTarget(som, " /billing ", "href"); byHref == nil || byHref.ID != "e_billing" {
+		t.Fatalf("FindActionTarget(href) = %#v, want e_billing", byHref)
+	}
+	if byHref := FindActionTarget(som, "bill", "href"); byHref != nil {
+		t.Fatalf("FindActionTarget(href substring) = %#v, want no match", byHref)
+	}
 	if byHref := FindActionTargetsByHref(som, "bill", false); len(byHref) != 1 || byHref[0].ID != "e_billing" {
 		t.Fatalf("FindActionTargetsByHref(substring) = %#v, want e_billing", byHref)
 	}
@@ -1950,6 +1965,9 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	}
 	if found := FindActionTargetInIndex(index, save.CacheKey); found == nil || found.ID != save.ID {
 		t.Fatalf("FindActionTargetInIndex(cache_key) = %#v, want %s", found, save.ID)
+	}
+	if found := FindActionTargetInIndex(index, " /billing ", "href"); found == nil || found.ID != "e_billing" {
+		t.Fatalf("FindActionTargetInIndex(href) = %#v, want e_billing", found)
 	}
 	if found := FindActionTargetInIndex(index, "Plan", "label"); found == nil || found.ID != "e_plan" {
 		t.Fatalf("FindActionTargetInIndex(label) = %#v, want e_plan", found)
