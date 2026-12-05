@@ -1574,6 +1574,9 @@ func FindActionTargetByID(som *Som, id string) *ActionPlanItem {
 // The optional lookup key can be "auto", "id", "cache_key", "html_id", "test_id", or "label".
 // Auto lookup checks SOM id, deterministic cache key, HTML id, then test id.
 func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
+	if som == nil || strings.TrimSpace(value) == "" {
+		return nil
+	}
 	lookup := "auto"
 	if len(by) > 0 && by[0] != "" {
 		lookup = by[0]

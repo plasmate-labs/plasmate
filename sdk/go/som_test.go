@@ -1978,6 +1978,20 @@ func TestFindActionTargetsByHTMLIDEnabledOnly(t *testing.T) {
 	}
 }
 
+func TestFindActionTargetRejectsEmptyLookup(t *testing.T) {
+	emptyID := ""
+	text := "Unnamed action"
+	som := &Som{Regions: []Region{{ID: "r", Role: "main", Elements: []Element{
+		{ID: emptyID, Role: "button", HTMLID: &emptyID, Text: &text, Actions: []string{"click"}},
+	}}}}
+	if got := FindActionTarget(som, "", "id"); got != nil {
+		t.Fatalf("FindActionTarget(empty id) = %#v, want nil", got)
+	}
+	if got := FindActionTarget(som, "  ", "html_id"); got != nil {
+		t.Fatalf("FindActionTarget(whitespace html id) = %#v, want nil", got)
+	}
+}
+
 func TestEnabledActionPlanIndexFiltersBlockedTargets(t *testing.T) {
 	somBytes, err := os.ReadFile("../../integrations/fixtures/action-availability.som.json")
 	if err != nil {
