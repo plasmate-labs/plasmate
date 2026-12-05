@@ -1732,8 +1732,9 @@ func FindActionTargetsByHref(som *Som, href string, exact bool, enabledOnly ...b
 }
 
 // FindActionTargetByHref returns the first compact action target with an exact href match.
-func FindActionTargetByHref(som *Som, href string) *ActionPlanItem {
-	if matches := FindActionTargetsByHref(som, href, true); len(matches) > 0 {
+// Pass true as the optional second argument to exclude disabled targets.
+func FindActionTargetByHref(som *Som, href string, enabledOnly ...bool) *ActionPlanItem {
+	if matches := FindActionTargetsByHref(som, href, true, enabledOnly...); len(matches) > 0 {
 		return &matches[0]
 	}
 	return nil
