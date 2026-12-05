@@ -207,6 +207,23 @@ def find_by_placeholder(
     return results
 
 
+def find_by_access_key(som: Som, key: str) -> List[SomElement]:
+    """Find elements whose space-separated access-key tokens contain ``key``."""
+    normalized_key = key.strip().casefold()
+    if not normalized_key:
+        return []
+    return [
+        element
+        for element in flat_elements(som)
+        if element.attrs
+        and isinstance(element.attrs.accesskey, str)
+        and any(
+            token.casefold() == normalized_key
+            for token in element.attrs.accesskey.split()
+        )
+    ]
+
+
 def find_by_tag(som: Som, tag: str) -> List[SomElement]:
     """Find elements by role/tag alias, including exact ``aria-current`` tokens."""
     role_aliases = {

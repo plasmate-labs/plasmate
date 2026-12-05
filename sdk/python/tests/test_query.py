@@ -31,6 +31,7 @@ from plasmate.query import (
     find_action_targets_by_href,
     find_action_targets_by_label,
     find_action_targets_by_role,
+    find_by_access_key,
     find_by_id,
     find_by_html_id,
     find_by_label,
@@ -560,6 +561,40 @@ class TestFindByPlaceholder:
         )
 
         assert [el.id for el in find_by_placeholder(sample_som, "search")] == ["e11"]
+
+
+class TestFindByAccessKey:
+    def test_matches_space_separated_tokens_case_insensitively(self, sample_som: Som) -> None:
+        sample_som.regions[1].elements.append(
+            SomElement(
+                id="e11",
+                role=ElementRole.button,
+                attrs=ElementAttrs(accesskey="  S x "),
+                children=[
+                    SomElement(
+                        id="e12",
+                        role=ElementRole.link,
+                        attrs=ElementAttrs(accesskey="z"),
+                    )
+                ],
+                shadow=SomShadowRoot(
+                    mode="open",
+                    elements=[
+                        SomElement(
+                            id="e13",
+                            role=ElementRole.button,
+                            attrs=ElementAttrs(accesskey="X"),
+                        )
+                    ],
+                ),
+            )
+        )
+
+        assert [el.id for el in find_by_access_key(sample_som, " s ")] == ["e11"]
+        assert [el.id for el in find_by_access_key(sample_som, "X")] == ["e11", "e13"]
+        assert [el.id for el in find_by_access_key(sample_som, "z")] == ["e12"]
+        assert find_by_access_key(sample_som, "sx") == []
+        assert find_by_access_key(sample_som, " ") == []
 
 
 class TestFindByTag:
