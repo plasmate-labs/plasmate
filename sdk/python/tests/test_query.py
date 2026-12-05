@@ -21,6 +21,7 @@ from plasmate.types import (
 )
 from plasmate.query import (
     find_action_target,
+    find_action_target_by_access_key,
     find_action_target_by_cache_key,
     find_action_target_by_href,
     find_action_target_by_html_id,
@@ -1793,7 +1794,7 @@ class TestGetActionPlan:
         assert find_action_targets_by_action(som, "click", enabled_only=True) == [expected[-1]]
 
         next(element for element in flat_elements(som) if element.id == "e_save").attrs = ElementAttrs(
-            accesskey="  S x "
+            accesskey="  S x ", disabled=True
         )
         next(element for element in flat_elements(som) if element.id == "e_billing").attrs = ElementAttrs(
             href="/billing", accesskey="x"
@@ -1805,6 +1806,10 @@ class TestGetActionPlan:
             "e_save",
             "e_billing",
         ]
+        assert find_action_target_by_access_key(som, " s ") == find_action_targets_by_access_key(
+            som, "s"
+        )[0]
+        assert find_action_target_by_access_key(som, "x", enabled_only=True)["id"] == "e_billing"
         assert find_action_targets_by_access_key(som, "sx") == []
         assert find_action_targets_by_access_key(som, " ") == []
 

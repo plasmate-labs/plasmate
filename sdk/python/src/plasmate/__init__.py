@@ -41,6 +41,7 @@ from .types import (
 from .query import (
     find_action_target,
     find_action_target_by_cache_key,
+    find_action_target_by_access_key,
     find_action_target_by_href,
     find_action_target_by_html_id,
     find_action_target_by_id,
@@ -92,6 +93,7 @@ __all__ = [
     # Query helpers
     "find_action_target",
     "find_action_target_by_cache_key",
+    "find_action_target_by_access_key",
     "find_action_target_by_href",
     "find_action_target_by_html_id",
     "find_action_target_by_id",

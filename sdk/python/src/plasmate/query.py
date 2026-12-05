@@ -1064,6 +1064,16 @@ def find_action_targets_by_access_key(
     ]
 
 
+def find_action_target_by_access_key(
+    som: Som, key: str, *, enabled_only: bool = False
+) -> Optional[Dict[str, object]]:
+    """Return the first compact action target containing an access-key token."""
+    matches = find_action_targets_by_access_key(
+        som, key, enabled_only=enabled_only
+    )
+    return matches[0] if matches else None
+
+
 def find_action_targets_by_label(
     som: Som,
     label: str,
