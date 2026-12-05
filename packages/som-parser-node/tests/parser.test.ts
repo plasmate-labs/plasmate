@@ -1102,6 +1102,7 @@ describe('getActionPlan', () => {
     expect(findActionTarget(som, save.cache_key)).toEqual(save);
     expect(findActionTarget(som, 'save-button')).toEqual(save);
     expect(findActionTarget(som, 'settings-save')).toEqual(save);
+    expect(findActionTarget(som, ' /billing ')).toEqual(billing);
     expect(findActionTarget(som, 'Save', { by: 'label' })).toEqual(save);
     expect(findActionTarget(som, 'settings-save', { by: 'test_id' })).toEqual(save);
     expect(findActionTargetById(som, 'e_save')).toEqual(save);

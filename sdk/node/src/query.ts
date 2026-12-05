@@ -984,6 +984,7 @@ export function findActionTarget(
     index.byCacheKey[value] ??
     index.byHtmlId[value] ??
     index.byTestId[value] ??
+    index.byHref[value.trim()] ??
     index.byLabel[value] ??
     plan.find(
       (item) =>
