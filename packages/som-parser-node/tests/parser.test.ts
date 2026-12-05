@@ -14,7 +14,9 @@ import {
   findActionTargetById,
   findActionTargetByLabel,
   findActionTargetByTestId,
+  findActionTargetByHref,
   findActionTargetsByAction,
+  findActionTargetsByHref,
   findActionTargetsByLabel,
   findActionTargetsByRole,
   findByHint,
@@ -1088,6 +1090,7 @@ describe('getActionPlan', () => {
     expect(index.byCacheKey[save.cache_key]).toEqual(save);
     expect(index.byHtmlId['save-button']).toEqual(save);
     expect(index.byTestId['settings-save']).toEqual(save);
+    expect(index.byHref['/billing']).toEqual(billing);
     expect(index.byLabel.Save).toEqual(save);
     expect(index.byRole.button.map((target) => target.id)).toEqual(['e_save', 'e_preview']);
     expect(index.byAction.click.map((target) => target.id)).toEqual([
@@ -1105,6 +1108,9 @@ describe('getActionPlan', () => {
     expect(findActionTargetByCacheKey(som, save.cache_key)).toEqual(save);
     expect(findActionTargetByHtmlId(som, 'save-button')).toEqual(save);
     expect(findActionTargetByTestId(som, 'settings-save')).toEqual(save);
+    expect(findActionTargetByHref(som, ' /billing ')).toEqual(billing);
+    expect(findActionTargetsByHref(som, '/bill')).toEqual([billing]);
+    expect(findActionTargetsByHref(som, '/billing', { exact: true })).toEqual([billing]);
     expect(findActionTargetByLabel(som, 'Save')).toEqual(save);
     expect(findActionTargetsByLabel(som, 'save')).toEqual([save]);
     expect(findActionTargetsByLabel(som, '')).toEqual([]);
@@ -1119,6 +1125,7 @@ describe('getActionPlan', () => {
       billing,
     ]);
     expect(findActionTarget(som, 'settings-save', { enabledOnly: true })).toBeUndefined();
+    expect(findActionTargetsByHref(som, '/billing', { enabledOnly: true })).toEqual([billing]);
     expect(findActionTarget(som, 'Save', { by: 'label', enabledOnly: true })).toBeUndefined();
     expect(findActionTargetsByRole(som, 'button', { enabledOnly: true })).toEqual([]);
     expect(findActionTargetsByAction(som, 'click', { enabledOnly: true })).toEqual([
