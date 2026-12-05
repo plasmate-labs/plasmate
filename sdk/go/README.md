@@ -279,6 +279,7 @@ all := plasmate.FlatElements(som)
 | `GetActionPlanCacheKey(item)` | Return a deterministic key for caching or comparing an action target |
 | `FindActionTarget(som, value, by...)` | Resolve a replay id by SOM id, cache key, HTML id, test id, exact label, or auto lookup |
 | `FindActionTargetByLabel(som, label)` | Resolve the first compact target with an exact accessible label |
+| `FindActionTargetsByHTMLID(som, htmlID, enabledOnly...)` | Return compact targets sharing an HTML id, optionally limited to enabled targets |
 | `FindActionTargetsByTestID(som, testID, enabledOnly...)` | Return compact targets sharing a test-id attribute, optionally limited to enabled targets |
 | `FindActionTargetsByLabel(som, label, exact, enabledOnly...)` | Return compact targets whose label matches exactly or by substring |
 | `FindActionTargetsByRole(som, role, enabledOnly...)` | Return compact action targets for one SOM role or heading-level alias such as `h2`/`heading-2` |

@@ -1651,6 +1651,25 @@ func FindActionTargetByHTMLID(som *Som, htmlID string) *ActionPlanItem {
 	return FindActionTarget(som, htmlID, "html_id")
 }
 
+// FindActionTargetsByHTMLID returns compact action targets sharing an original HTML id.
+// Pass true as the optional second argument to exclude disabled targets.
+func FindActionTargetsByHTMLID(som *Som, htmlID string, enabledOnly ...bool) []ActionPlanItem {
+	if som == nil || htmlID == "" {
+		return nil
+	}
+	plan := GetActionPlan(som)
+	if len(enabledOnly) > 0 && enabledOnly[0] {
+		plan = EnabledActionPlan(som)
+	}
+	result := make([]ActionPlanItem, 0, len(plan))
+	for _, item := range plan {
+		if item.HTMLID != nil && *item.HTMLID == htmlID {
+			result = append(result, item)
+		}
+	}
+	return result
+}
+
 // FindActionTargetByTestID returns the compact action target matching a test locator attribute.
 func FindActionTargetByTestID(som *Som, testID string) *ActionPlanItem {
 	return FindActionTarget(som, testID, "test_id")
