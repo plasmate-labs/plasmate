@@ -713,3 +713,33 @@ done
 		t.Fatalf("FetchPage title = %q, want later block", som.Title)
 	}
 }
+
+func TestToolResultConcatenatesTextContentBlocks(t *testing.T) {
+	dir := t.TempDir()
+	fixture := filepath.Join(dir, "mcp-fixture.sh")
+	script := `#!/bin/sh
+while IFS= read -r request; do
+  case "$request" in
+    *'"method":"initialize"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}'
+      ;;
+    *'"method":"tools/call"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"first block"},{"type":"text","text":"second block"}]}}'
+      ;;
+  esac
+done
+`
+	if err := os.WriteFile(fixture, []byte(script), 0o700); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	client := NewClient(WithBinary(fixture))
+	defer client.Close()
+	text, err := client.ExtractText("fixture")
+	if err != nil {
+		t.Fatalf("ExtractText error = %v, want all text blocks decoded", err)
+	}
+	if text != "first block\nsecond block" {
+		t.Fatalf("ExtractText = %q, want concatenated text blocks", text)
+	}
+}

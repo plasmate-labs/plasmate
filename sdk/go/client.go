@@ -348,10 +348,14 @@ func (c *Client) callTool(name string, args map[string]interface{}) (json.RawMes
 	if result.StructuredContent != nil && len(result.StructuredContent.Result) > 0 {
 		return result.StructuredContent.Result, nil
 	}
+	var texts []string
 	for _, item := range result.Content {
-		if item.Text != "" {
-			return json.RawMessage(item.Text), nil
+		if item.Type == "text" && item.Text != "" {
+			texts = append(texts, item.Text)
 		}
+	}
+	if len(texts) > 0 {
+		return json.RawMessage(strings.Join(texts, "\n")), nil
 	}
 	return nil, nil
 }
