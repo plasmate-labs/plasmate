@@ -22,11 +22,13 @@ from plasmate.types import (
 from plasmate.query import (
     find_action_target,
     find_action_target_by_cache_key,
+    find_action_target_by_href,
     find_action_target_by_html_id,
     find_action_target_by_id,
     find_action_target_by_label,
     find_action_target_by_test_id,
     find_action_targets_by_action,
+    find_action_targets_by_href,
     find_action_targets_by_label,
     find_action_targets_by_role,
     find_by_id,
@@ -1524,6 +1526,21 @@ class TestGetActionPlan:
             "cache_key": "plasmate-action:v1:5b218ab1",
         }
 
+    def test_normalizes_href_in_compact_action_targets(self, sample_som: Som) -> None:
+        sample_som.regions[0].elements.append(
+            SomElement(
+                id="e_href_whitespace",
+                role=ElementRole.link,
+                actions=["click"],
+                attrs=ElementAttrs(href="  /billing  "),
+            )
+        )
+
+        target = find_action_target_by_id(sample_som, "e_href_whitespace")
+
+        assert target is not None
+        assert target["href"] == "/billing"
+
     def test_marks_aria_disabled_targets_unavailable(self, sample_som: Som) -> None:
         aria_disabled_som = sample_som.model_copy(
             update={
@@ -1591,6 +1608,18 @@ class TestGetActionPlan:
             {**base, "label": "Account\n settings"}
         )
 
+    def test_cache_keys_normalize_href_whitespace(self) -> None:
+        base = {
+            "id": "e_billing",
+            "role": "link",
+            "actions": ["click"],
+            "href": "/billing",
+        }
+
+        assert get_action_plan_cache_key(base) == get_action_plan_cache_key(
+            {**base, "href": "  /billing  "}
+        )
+
     def test_indexes_action_targets_for_replay(self, sample_som: Som) -> None:
         fixture_dir = REPO_ROOT / "integrations" / "fixtures"
         som = Som.model_validate(
@@ -1607,6 +1636,8 @@ class TestGetActionPlan:
         assert index["by_cache_key"][save["cache_key"]] == save
         assert index["by_html_id"]["save-button"] == save
         assert index["by_test_id"]["settings-save"] == save
+        billing = next(target for target in expected if target["id"] == "e_billing")
+        assert index["by_href"]["/billing"] == billing
         assert index["by_label"]["Save"] == save
         assert [target["id"] for target in index["by_role"]["button"]] == [
             "e_save",
@@ -1623,13 +1654,18 @@ class TestGetActionPlan:
         assert find_action_target(som, "settings-save") == save
         assert find_action_target(som, "Save", by="label") == save
         assert find_action_target(som, "settings-save", by="test_id") == save
+        assert find_action_target(som, " /billing ") == billing
+        assert find_action_target(som, " /billing ", by="href") == billing
         assert find_action_target_by_id(som, "e_save") == save
         assert find_action_target_by_cache_key(som, save["cache_key"]) == save
         assert find_action_target_by_html_id(som, "save-button") == save
         assert find_action_target_by_test_id(som, "settings-save") == save
+        assert find_action_target_by_href(som, " /billing ") == billing
         assert find_action_target_by_label(som, "Save") == save
         assert find_action_targets_by_label(som, "save") == [save]
         assert find_action_targets_by_label(som, "  Save  ", exact=True) == [save]
+        assert find_action_targets_by_href(som, "/bill") == [billing]
+        assert find_action_targets_by_href(som, "/billing", exact=True) == [billing]
 
         assert find_action_targets_by_label(som, " \n\t ", exact=True) == []
         assert find_action_targets_by_role(som, "button") == [expected[2], expected[3]]
@@ -1660,6 +1696,7 @@ class TestGetActionPlan:
             expected[3],
             expected[-1],
         ]
+        assert find_action_targets_by_href(som, "/billing", enabled_only=True) == [billing]
         assert [target["id"] for target in find_action_targets_by_action(som, " type-text ")] == [
             "e_email",
             "e_upload",

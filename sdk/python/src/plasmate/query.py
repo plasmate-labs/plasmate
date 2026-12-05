@@ -609,6 +609,14 @@ def _compact_string(value: object) -> Optional[str]:
     return value if isinstance(value, str) and value else None
 
 
+def _normalize_href(value: object) -> Optional[str]:
+    """Return a non-empty href with surrounding whitespace removed."""
+    if not isinstance(value, str):
+        return None
+    normalized = value.strip()
+    return normalized or None
+
+
 def get_action_plan_cache_key(item: Dict[str, object]) -> str:
     """Return a deterministic key for caching or comparing an action target."""
     actions = item.get("actions")
@@ -621,7 +629,7 @@ def get_action_plan_cache_key(item: Dict[str, object]) -> str:
         normalized_label,
         ",".join(str(action) for action in action_values) or None,
         _compact_string(item.get("name")),
-        _compact_string(item.get("href")),
+        _normalize_href(item.get("href")),
         _compact_string(item.get("input_type")),
         _compact_string(item.get("group")),
         _compact_string(item.get("placeholder")),
@@ -687,8 +695,9 @@ def get_action_plan(som: Som) -> List[Dict[str, object]]:
         if element.html_id:
             item["html_id"] = element.html_id
         if attrs:
-            if attrs.href:
-                item["href"] = attrs.href
+            normalized_href = _normalize_href(attrs.href)
+            if normalized_href is not None:
+                item["href"] = normalized_href
             if attrs.target:
                 item["target"] = attrs.target
             if attrs.rel:
@@ -891,6 +900,7 @@ def get_action_plan_index(
         "by_cache_key": {},
         "by_html_id": {},
         "by_test_id": {},
+        "by_href": {},
         "by_label": {},
         "by_role": {},
         "by_action": {},
@@ -908,6 +918,9 @@ def get_action_plan_index(
                 value = _normalize_label_text(value)
             if isinstance(value, str) and value not in index[bucket_key]:
                 index[bucket_key][value] = item
+        href = _normalize_href(item.get("href"))
+        if href is not None and href not in index["by_href"]:
+            index["by_href"][href] = item
         role = item.get("role")
         if isinstance(role, str):
             index["by_role"].setdefault(role.casefold(), []).append(item)
@@ -919,7 +932,9 @@ def get_action_plan_index(
     return index
 
 
-ActionTargetLookupKey = Literal["auto", "id", "cache_key", "html_id", "test_id", "label"]
+ActionTargetLookupKey = Literal[
+    "auto", "id", "cache_key", "html_id", "test_id", "href", "label"
+]
 
 
 def find_action_target(
@@ -931,8 +946,8 @@ def find_action_target(
 ) -> Optional[Dict[str, object]]:
     """Return the compact action target matching a replay id.
 
-    ``by="auto"`` checks SOM id, deterministic cache key, HTML id, test id, then
-    a normalized accessible label.
+    ``by="auto"`` checks SOM id, deterministic cache key, HTML id, test id, href,
+    then a normalized accessible label.
     Use ``by="label"`` only when the label is unique enough for the page.
     """
     index = get_action_plan_index(som, enabled_only=enabled_only)
@@ -941,13 +956,17 @@ def find_action_target(
         "cache_key": "by_cache_key",
         "html_id": "by_html_id",
         "test_id": "by_test_id",
+        "href": "by_href",
         "label": "by_label",
     }
     if by == "auto":
-        for bucket in ("by_id", "by_cache_key", "by_html_id", "by_test_id"):
+        for bucket in ("by_id", "by_cache_key", "by_html_id", "by_test_id", "by_href"):
             found = index[bucket].get(value)
             if found is not None:
                 return found
+        found = index["by_href"].get(_normalize_href(value))
+        if found is not None:
+            return found
         normalized_value = _normalize_label_text(value)
         if not normalized_value:
             return None
@@ -966,9 +985,9 @@ def find_action_target(
             None,
         )
     if by not in buckets:
-        raise ValueError("by must be one of: auto, id, cache_key, html_id, test_id, label")
+        raise ValueError("by must be one of: auto, id, cache_key, html_id, test_id, href, label")
     if by != "label":
-        return index[buckets[by]].get(value)
+        return index[buckets[by]].get(_normalize_href(value) if by == "href" else value)
     normalized_value = _normalize_label_text(value)
     if not normalized_value:
         return None
@@ -982,6 +1001,28 @@ def find_action_target(
         ),
         None,
     )
+
+
+def find_action_targets_by_href(
+    som: Som,
+    href: str,
+    *,
+    exact: bool = False,
+    enabled_only: bool = False,
+) -> List[Dict[str, object]]:
+    """Return compact action targets whose href exactly or partially matches."""
+    needle = _normalize_href(href)
+    if needle is None:
+        return []
+    plan = get_enabled_action_plan(som) if enabled_only else get_action_plan(som)
+    results: List[Dict[str, object]] = []
+    for item in plan:
+        candidate = _normalize_href(item.get("href"))
+        if candidate is None:
+            continue
+        if (candidate == needle) if exact else (needle in candidate):
+            results.append(item)
+    return results
 
 
 def find_action_targets_by_label(
@@ -1393,6 +1434,13 @@ def find_action_target_by_test_id(
 ) -> Optional[Dict[str, object]]:
     """Return the compact action target matching a test locator attribute."""
     return find_action_target(som, test_id, by="test_id", enabled_only=enabled_only)
+
+
+def find_action_target_by_href(
+    som: Som, href: str, *, enabled_only: bool = False
+) -> Optional[Dict[str, object]]:
+    """Return the first compact action target with an exact href match."""
+    return find_action_target(som, href, by="href", enabled_only=enabled_only)
 
 
 def find_action_target_by_label(

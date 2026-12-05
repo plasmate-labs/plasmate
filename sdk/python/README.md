@@ -119,7 +119,13 @@ Search and traverse SOM documents:
 ```python
 from plasmate import Som, find_by_role, find_by_id, find_by_tag
 from plasmate import find_interactive, find_by_label, find_by_placeholder, find_by_text, flat_elements
-from plasmate import find_action_target, find_action_targets_by_action, find_action_targets_by_label
+from plasmate import (
+    find_action_target,
+    find_action_target_by_href,
+    find_action_targets_by_action,
+    find_action_targets_by_href,
+    find_action_targets_by_label,
+)
 from plasmate import (
     find_action_targets_by_role,
     get_action_plan,
@@ -161,7 +167,9 @@ for target in get_action_plan(som):
 # Resolve a stored replay id from SOM id, cache key, HTML id, test id, or explicit label
 save = find_action_target(som, "plasmate-action:v1:...", enabled_only=True)
 save_by_label = find_action_target(som, "Save", by="label", enabled_only=True)
+settings_link = find_action_target_by_href(som, "/settings", enabled_only=True)
 buttons = find_action_targets_by_label(som, "save")
+settings_links = find_action_targets_by_href(som, "/settings")
 enabled_buttons = find_action_targets_by_role(som, "button", enabled_only=True)
 enabled_clicks = find_action_targets_by_action(som, "click", enabled_only=True)
 
