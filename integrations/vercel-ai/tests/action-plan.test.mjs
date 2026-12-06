@@ -62,6 +62,23 @@ const whitespaceLabelTarget = extractPlasmateActionTargets({
 })
 assert.equal(whitespaceLabelTarget[0].label, 'Use trimmed fallback text')
 
+const numericStepTarget = extractPlasmateActionTargets({
+  regions: [
+    {
+      elements: [
+        {
+          id: 'e_numeric_step',
+          role: 'text_input',
+          actions: ['type'],
+          attrs: { input_type: 'range', min: 0.5, max: 10.5, step: 2.5 },
+        },
+      ],
+    },
+  ],
+})
+assert.equal(numericStepTarget[0].step, 2.5)
+assert.match(formatPlasmateActionPlan(numericStepTarget), /\[e_numeric_step\].*\[step=2\.5\]/)
+
 const attributeHtmlIdTarget = extractPlasmateActionTargets({
   regions: [
     {

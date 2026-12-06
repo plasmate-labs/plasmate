@@ -349,7 +349,7 @@ function copyStringOrBooleanAttr(
 function copyStringOrNumberAttr(
   item: PlasmateActionTarget,
   attrs: Record<string, unknown>,
-  key: 'minlength' | 'maxlength' | 'min' | 'max' | 'size'
+  key: 'minlength' | 'maxlength' | 'min' | 'max' | 'size' | 'step'
 ) {
   if (typeof attrs[key] === 'string' || typeof attrs[key] === 'number') {
     item[key] = attrs[key]
@@ -442,7 +442,7 @@ export function extractPlasmateActionTargets(
       copyStringOrNumberAttr(target, attrs, 'maxlength')
       copyStringOrNumberAttr(target, attrs, 'min')
       copyStringOrNumberAttr(target, attrs, 'max')
-      copyStringAttr(target, attrs, 'step')
+      copyStringOrNumberAttr(target, attrs, 'step')
       copyStringAttr(target, attrs, 'pattern')
       copyStringAttr(target, attrs, 'description')
       copyStringAttr(target, attrs, 'group')
@@ -877,7 +877,8 @@ export function formatPlasmateActionPlan(
         typeof target.maxlength !== 'undefined' ? ` [maxlength=${target.maxlength}]` : ''
       const min = typeof target.min !== 'undefined' ? ` [min=${target.min}]` : ''
       const max = typeof target.max !== 'undefined' ? ` [max=${target.max}]` : ''
-      const step = target.step ? ` [step=${target.step}]` : ''
+      const step =
+        typeof target.step !== 'undefined' ? ` [step=${target.step}]` : ''
       const pattern = target.pattern ? ` [pattern=${target.pattern}]` : ''
       const checked =
         typeof target.checked !== 'undefined' ? ` [checked=${target.checked}]` : ''
