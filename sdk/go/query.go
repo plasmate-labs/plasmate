@@ -1689,9 +1689,14 @@ func FindActionTargetByCacheKey(som *Som, cacheKey string) *ActionPlanItem {
 	return FindActionTarget(som, cacheKey, "cache_key")
 }
 
-// FindActionTargetByHTMLID returns the compact action target matching an original HTML id.
-func FindActionTargetByHTMLID(som *Som, htmlID string) *ActionPlanItem {
-	return FindActionTarget(som, htmlID, "html_id")
+// FindActionTargetByHTMLID returns the first compact action target matching an
+// original HTML id. Pass true as the optional argument to exclude disabled
+// targets.
+func FindActionTargetByHTMLID(som *Som, htmlID string, enabledOnly ...bool) *ActionPlanItem {
+	if matches := FindActionTargetsByHTMLID(som, htmlID, enabledOnly...); len(matches) > 0 {
+		return &matches[0]
+	}
+	return nil
 }
 
 // FindActionTargetsByHTMLID returns compact action targets sharing an original HTML id.
@@ -1713,9 +1718,14 @@ func FindActionTargetsByHTMLID(som *Som, htmlID string, enabledOnly ...bool) []A
 	return result
 }
 
-// FindActionTargetByTestID returns the compact action target matching a test locator attribute.
-func FindActionTargetByTestID(som *Som, testID string) *ActionPlanItem {
-	return FindActionTarget(som, testID, "test_id")
+// FindActionTargetByTestID returns the first compact action target matching a
+// test locator attribute. Pass true as the optional argument to exclude
+// disabled targets.
+func FindActionTargetByTestID(som *Som, testID string, enabledOnly ...bool) *ActionPlanItem {
+	if matches := FindActionTargetsByTestID(som, testID, enabledOnly...); len(matches) > 0 {
+		return &matches[0]
+	}
+	return nil
 }
 
 // FindActionTargetsByTestID returns compact action targets sharing a test locator attribute.

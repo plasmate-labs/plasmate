@@ -2046,6 +2046,29 @@ func TestFindActionTargetsByHTMLIDEnabledOnly(t *testing.T) {
 	}
 }
 
+func TestFindActionTargetSingularLocatorsHonorEnabledOnly(t *testing.T) {
+	disabled := true
+	htmlID := "save-button"
+	testID := "settings-save"
+	som := &Som{Regions: []Region{{ID: "r", Role: "main", Elements: []Element{
+		{ID: "disabled", Role: "button", Actions: []string{"click"}, Attrs: &ElementAttrs{TestID: &testID, Disabled: &disabled}},
+		{ID: "enabled", Role: "button", Actions: []string{"click"}, Attrs: &ElementAttrs{TestID: &testID}},
+	}}}}
+
+	if got := FindActionTargetByTestID(som, testID); got == nil || got.ID != "disabled" {
+		t.Fatalf("FindActionTargetByTestID = %#v, want disabled first", got)
+	}
+	if got := FindActionTargetByTestID(som, testID, true); got == nil || got.ID != "enabled" {
+		t.Fatalf("FindActionTargetByTestID(enabledOnly) = %#v, want enabled", got)
+	}
+
+	som.Regions[0].Elements[0].HTMLID = &htmlID
+	som.Regions[0].Elements[1].HTMLID = &htmlID
+	if got := FindActionTargetByHTMLID(som, htmlID, true); got == nil || got.ID != "enabled" {
+		t.Fatalf("FindActionTargetByHTMLID(enabledOnly) = %#v, want enabled", got)
+	}
+}
+
 func TestFindActionTargetRejectsEmptyLookup(t *testing.T) {
 	emptyID := ""
 	text := "Unnamed action"
