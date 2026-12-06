@@ -224,7 +224,7 @@ function compactString(value: unknown): string | undefined {
 }
 
 function stableActionTargetParts(target: PlasmateActionTarget) {
-  return [
+  const parts = [
     compactString(target.id),
     compactString(target.role),
     compactString(target.label ?? target.text),
@@ -235,6 +235,10 @@ function stableActionTargetParts(target: PlasmateActionTarget) {
     compactString(target.group),
     compactString(target.placeholder),
   ]
+
+  const accessKey = compactString(target.accesskey)
+  if (accessKey) parts.push(accessKey)
+  return parts
 }
 
 function fnv1a32(input: string): string {

@@ -74,6 +74,10 @@ assert.equal(
   normalizedTarget.cache_key,
   getPlasmateActionTargetCacheKey(normalizedTarget)
 )
+assert.notEqual(
+  getPlasmateActionTargetCacheKey({ ...normalizedTarget, accesskey: 'a' }),
+  getPlasmateActionTargetCacheKey({ ...normalizedTarget, accesskey: 'b' }),
+)
 
 assert.equal(targets.length, expectedTargets.length)
 
@@ -304,7 +308,7 @@ assert.match(formatted, /\[e_billing\].*\[rel=noopener\]/)
 assert.match(formatted, /\[e_billing\].*\[download=billing\.csv\]/)
 assert.match(
   formatted,
-  /\[e_save\] button "Save" \(click\) \[blocked\] \[cache_key=plasmate-action:v1:4d0e8356\] \[html_id=save-button\] \[blocked_reason=disabled\].*\[popovertarget=save-status\].*\[popovertargetaction=show\].*\[commandfor=save-status\].*\[command=toggle-popover\].*\[button_type=submit\].*\[formaction=\/settings\/save\].*\[formmethod=post\].*\[formenctype=application\/x-www-form-urlencoded\].*\[formtarget=_top\].*\[formnovalidate=true\]/
+  /\[e_save\] button "Save" \(click\) \[blocked\] \[cache_key=plasmate-action:v1:47511213\] \[html_id=save-button\] \[blocked_reason=disabled\].*\[popovertarget=save-status\].*\[popovertargetaction=show\].*\[commandfor=save-status\].*\[command=toggle-popover\].*\[button_type=submit\].*\[formaction=\/settings\/save\].*\[formmethod=post\].*\[formenctype=application\/x-www-form-urlencoded\].*\[formtarget=_top\].*\[formnovalidate=true\]/
 )
 assert.match(
   formatted,
