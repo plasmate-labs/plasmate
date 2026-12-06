@@ -917,6 +917,7 @@ def get_action_plan_index(
         "by_cache_key": {},
         "by_html_id": {},
         "by_test_id": {},
+        "by_access_key": {},
         "by_href": {},
         "by_label": {},
         "by_role": {},
@@ -935,6 +936,12 @@ def get_action_plan_index(
                 value = _normalize_label_text(value)
             if isinstance(value, str) and value not in index[bucket_key]:
                 index[bucket_key][value] = item
+        access_key = item.get("accesskey")
+        if isinstance(access_key, str):
+            for token in access_key.split():
+                normalized_token = token.casefold()
+                if normalized_token and normalized_token not in index["by_access_key"]:
+                    index["by_access_key"][normalized_token] = item
         href = _normalize_href(item.get("href"))
         if href is not None and href not in index["by_href"]:
             index["by_href"][href] = item
@@ -950,7 +957,7 @@ def get_action_plan_index(
 
 
 ActionTargetLookupKey = Literal[
-    "auto", "id", "cache_key", "html_id", "test_id", "href", "label"
+    "auto", "id", "cache_key", "html_id", "test_id", "accesskey", "href", "label"
 ]
 
 
@@ -963,7 +970,8 @@ def find_action_target(
 ) -> Optional[Dict[str, object]]:
     """Return the compact action target matching a replay id.
 
-    ``by="auto"`` checks SOM id, deterministic cache key, HTML id, test id, href,
+    ``by="auto"`` checks SOM id, deterministic cache key, HTML id, test id,
+    access key, href,
     then a normalized accessible label.
     Use ``by="label"`` only when the label is unique enough for the page.
     """
@@ -977,8 +985,20 @@ def find_action_target(
         "label": "by_label",
     }
     if by == "auto":
-        for bucket in ("by_id", "by_cache_key", "by_html_id", "by_test_id", "by_href"):
-            found = index[bucket].get(value)
+        for bucket in (
+            "by_id",
+            "by_cache_key",
+            "by_html_id",
+            "by_test_id",
+            "by_access_key",
+            "by_href",
+        ):
+            lookup_value = (
+                value.strip().casefold()
+                if bucket == "by_access_key"
+                else value
+            )
+            found = index[bucket].get(lookup_value)
             if found is not None:
                 return found
         found = index["by_href"].get(_normalize_href(value))
@@ -1001,8 +1021,12 @@ def find_action_target(
             ),
             None,
         )
-    if by not in buckets:
-        raise ValueError("by must be one of: auto, id, cache_key, html_id, test_id, href, label")
+    if by not in buckets and by != "accesskey":
+        raise ValueError(
+            "by must be one of: auto, id, cache_key, html_id, test_id, accesskey, href, label"
+        )
+    if by == "accesskey":
+        return index["by_access_key"].get(value.strip().casefold())
     if by != "label":
         return index[buckets[by]].get(_normalize_href(value) if by == "href" else value)
     normalized_value = _normalize_label_text(value)
