@@ -362,7 +362,7 @@ export function extractPlasmateActionTargets(
         actions: element.actions,
         enabled: true,
       }
-      const label = element.label ?? element.text
+      const label = element.label || element.text
 
       if (label) target.label = label
       if (element.html_id) target.html_id = element.html_id

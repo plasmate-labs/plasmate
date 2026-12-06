@@ -26,6 +26,23 @@ const expectations = JSON.parse(await readFile(expectationsUrl, 'utf8'))
 const expectedTargets = expectations.action_targets
 const targets = extractPlasmateActionTargets(fixture)
 
+const emptyLabelTarget = extractPlasmateActionTargets({
+  regions: [
+    {
+      elements: [
+        {
+          id: 'e_empty_label',
+          role: 'button',
+          label: '',
+          text: 'Use fallback text',
+          actions: ['click'],
+        },
+      ],
+    },
+  ],
+})
+assert.equal(emptyLabelTarget[0].label, 'Use fallback text')
+
 assert.equal(targets.length, expectedTargets.length)
 
 for (const expected of expectedTargets) {
