@@ -24,6 +24,7 @@ from som_parser import (
     find_action_target_by_label,
     find_action_target_by_test_id,
     find_action_targets_by_action,
+    find_action_targets_by_href,
     find_action_targets_by_label,
     find_action_targets_by_role,
     find_by_action,
@@ -1120,6 +1121,10 @@ class TestGetActionPlan:
 
         assert index["by_href"]["/billing"]["id"] == "e_billing"
         assert find_action_target_by_href(som, " /billing ")["id"] == "e_billing"
+        assert [target["id"] for target in find_action_targets_by_href(som, " /billing ")] == [
+            "e_billing"
+        ]
+        assert find_action_targets_by_href(som, " ") == []
         assert find_action_target(som, " /billing ")["id"] == "e_billing"
         assert index["by_href"]["/billing"]["cache_key"] == billing["cache_key"]
 

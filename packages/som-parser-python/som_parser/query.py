@@ -757,6 +757,21 @@ def find_action_target_by_href(
     return find_action_target(som, href, by="href", enabled_only=enabled_only)
 
 
+def find_action_targets_by_href(
+    som: Som, href: str, *, enabled_only: bool = False
+) -> List[Dict[str, object]]:
+    """Return compact action targets whose href matches exactly."""
+    normalized_href = _normalize_href(href)
+    if normalized_href is None:
+        return []
+    plan = get_enabled_action_plan(som) if enabled_only else get_action_plan(som)
+    return [
+        item
+        for item in plan
+        if _normalize_href(item.get("href")) == normalized_href
+    ]
+
+
 def find_action_target_by_label(
     som: Som, label: str, *, enabled_only: bool = False
 ) -> Optional[Dict[str, object]]:

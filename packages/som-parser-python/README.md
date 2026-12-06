@@ -131,6 +131,7 @@ print(som.model_dump_json(indent=2))
 | `get_action_plan_cache_key(item) -> str` | Return a deterministic key for caching or comparing an action target |
 | `find_action_target(som, value, by="auto", enabled_only=False) -> dict \| None` | Resolve a replay id by SOM id, cache key, HTML id, test id, href, explicit label, or auto lookup |
 | `find_action_target_by_href(som, href, enabled_only=False) -> dict \| None` | Resolve the first compact action target with an exact href match |
+| `find_action_targets_by_href(som, href, enabled_only=False) -> list[dict]` | Return all compact action targets with an exact href match |
 | `find_action_targets_by_label(som, label, exact=False, enabled_only=False) -> list[dict]` | Search compact action targets by accessible label |
 | `find_action_targets_by_role(som, role, enabled_only=False) -> list[dict]` | Find compact action targets by SOM role or heading-level alias such as `h2`/`heading-2` |
 | `find_action_targets_by_action(som, action, enabled_only=False) -> list[dict]` | Find compact action targets that expose an action |
