@@ -114,7 +114,7 @@ type ElementAttrs struct {
 	MaxLength       interface{}    `json:"maxlength,omitempty"`
 	Min             interface{}    `json:"min,omitempty"`
 	Max             interface{}    `json:"max,omitempty"`
-	Step            *string        `json:"step,omitempty"`
+	Step            interface{}    `json:"step,omitempty"`
 	Pattern         *string        `json:"pattern,omitempty"`
 	Description     *string        `json:"description,omitempty"`
 	Aria            *AriaState     `json:"aria,omitempty"`
