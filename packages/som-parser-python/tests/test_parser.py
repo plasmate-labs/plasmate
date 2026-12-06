@@ -18,6 +18,7 @@ from som_parser import (
     filter_elements,
     find_action_target,
     find_action_target_by_cache_key,
+    find_action_target_by_href,
     find_action_target_by_html_id,
     find_action_target_by_id,
     find_action_target_by_label,
@@ -1111,6 +1112,17 @@ class TestGetActionPlan:
 
         assert get_action_plan(som) == expected_targets
 
+    def test_indexes_and_resolves_exact_href(self):
+        som, expected_targets = _load_action_availability_fixture()
+        billing = next(target for target in expected_targets if target["id"] == "e_billing")
+
+        index = get_action_plan_index(som)
+
+        assert index["by_href"]["/billing"]["id"] == "e_billing"
+        assert find_action_target_by_href(som, " /billing ")["id"] == "e_billing"
+        assert find_action_target(som, " /billing ")["id"] == "e_billing"
+        assert index["by_href"]["/billing"]["cache_key"] == billing["cache_key"]
+
     def test_indexes_action_targets_for_replay(self):
         som, expected_targets = _load_action_availability_fixture()
         save = next(target for target in expected_targets if target["id"] == "e_save")
@@ -1121,6 +1133,8 @@ class TestGetActionPlan:
         assert index["by_cache_key"][save["cache_key"]] == save
         assert index["by_html_id"]["save-button"] == save
         assert index["by_test_id"]["settings-save"] == save
+        billing = next(target for target in expected_targets if target["id"] == "e_billing")
+        assert index["by_href"]["/billing"] == billing
         assert index["by_label"]["Save"] == save
         assert [target["id"] for target in index["by_role"]["button"]] == [
             "e_save",
@@ -1145,6 +1159,8 @@ class TestGetActionPlan:
         assert find_action_target_by_cache_key(som, save["cache_key"]) == save
         assert find_action_target_by_html_id(som, "save-button") == save
         assert find_action_target_by_test_id(som, "settings-save") == save
+        assert find_action_target_by_href(som, " /billing ") == billing
+        assert find_action_target(som, " /billing ") == billing
         assert find_action_target_by_label(som, "Save") == save
         assert find_action_targets_by_label(som, "save") == [save]
         assert find_action_targets_by_label(som, "") == []
