@@ -43,6 +43,23 @@ const emptyLabelTarget = extractPlasmateActionTargets({
 })
 assert.equal(emptyLabelTarget[0].label, 'Use fallback text')
 
+const whitespaceLabelTarget = extractPlasmateActionTargets({
+  regions: [
+    {
+      elements: [
+        {
+          id: 'e_whitespace_label',
+          role: 'button',
+          label: '  ',
+          text: 'Use trimmed fallback text',
+          actions: ['click'],
+        },
+      ],
+    },
+  ],
+})
+assert.equal(whitespaceLabelTarget[0].label, 'Use trimmed fallback text')
+
 assert.equal(targets.length, expectedTargets.length)
 
 for (const expected of expectedTargets) {
