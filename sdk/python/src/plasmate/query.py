@@ -803,7 +803,7 @@ def get_action_plan(som: Som) -> List[Dict[str, object]]:
                 item["min"] = attrs.min
             if attrs.max is not None:
                 item["max"] = attrs.max
-            if attrs.step:
+            if attrs.step is not None:
                 item["step"] = attrs.step
             if attrs.pattern:
                 item["pattern"] = attrs.pattern

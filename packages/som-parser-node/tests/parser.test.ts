@@ -894,6 +894,24 @@ describe('findByHint', () => {
 });
 
 describe('getActionPlan', () => {
+  it('preserves zero-valued numeric range steps', () => {
+    const som = parseSom({
+      ...FIXTURE,
+      regions: [{
+        id: 'r_range',
+        role: 'main',
+        elements: [{
+          id: 'e_zero_step',
+          role: 'text_input',
+          actions: ['type'],
+          attrs: { input_type: 'range', min: 0, max: 1, step: 0 },
+        }],
+      }],
+    });
+
+    expect(getActionPlan(som)[0]).toMatchObject({ min: 0, max: 1, step: 0 });
+  });
+
   it('returns compact action targets', () => {
     const plan = getActionPlan(FIXTURE);
     expect(plan[0]).toEqual({
