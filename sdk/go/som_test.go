@@ -438,6 +438,29 @@ func TestFindActionTargetsByAccessKeyHonorsTokensAndEnabledOnly(t *testing.T) {
 	}
 }
 
+func TestFindActionTargetByAccessKeyReturnsFirstMatch(t *testing.T) {
+	shortcut := "s"
+	disabled := true
+	actions := []string{"click"}
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "enabled", Role: "button", Actions: actions, Attrs: &ElementAttrs{AccessKey: &shortcut}},
+		{ID: "disabled", Role: "button", Actions: actions, Attrs: &ElementAttrs{AccessKey: &shortcut, Disabled: &disabled}},
+	}}}}
+
+	if got := FindActionTargetByAccessKey(som, " S "); got == nil || got.ID != "enabled" {
+		t.Fatalf("FindActionTargetByAccessKey(s) = %#v, want enabled", got)
+	}
+	disabledOnly := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "disabled", Role: "button", Actions: actions, Attrs: &ElementAttrs{AccessKey: &shortcut, Disabled: &disabled}},
+	}}}}
+	if got := FindActionTargetByAccessKey(disabledOnly, "s", true); got != nil {
+		t.Fatalf("FindActionTargetByAccessKey(disabled-only, true) = %#v, want nil", got)
+	}
+	if got := FindActionTargetByAccessKey(som, "missing"); got != nil {
+		t.Fatalf("FindActionTargetByAccessKey(missing) = %#v, want nil", got)
+	}
+}
+
 func TestFindByRegionLabel(t *testing.T) {
 	mainLabel := "Primary content"
 	navLabel := "Site navigation"
@@ -1850,6 +1873,9 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	if byTest := FindActionTargetByTestID(som, "settings-save"); byTest == nil || byTest.ID != save.ID {
 		t.Fatalf("FindActionTargetByTestID = %#v, want %s", byTest, save.ID)
 	}
+	if byAccessKey := FindActionTarget(som, " S ", "accesskey"); byAccessKey == nil || byAccessKey.ID != save.ID {
+		t.Fatalf("FindActionTarget(accesskey) = %#v, want %s", byAccessKey, save.ID)
+	}
 	if byTests := FindActionTargetsByTestID(som, "settings-save"); len(byTests) != 1 || byTests[0].ID != save.ID {
 		t.Fatalf("FindActionTargetsByTestID = %#v, want %s", byTests, save.ID)
 	}
@@ -1904,6 +1930,9 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	}
 	if index.ByTestID["settings-save"].ID != save.ID {
 		t.Fatalf("ByTestID[settings-save] missing save target")
+	}
+	if index.ByAccessKey["s"].ID != save.ID {
+		t.Fatalf("ByAccessKey[s] missing save target")
 	}
 	if index.ByLabel["plan"].ID != "e_plan" {
 		t.Fatalf("ByLabel[plan] = %#v, want e_plan", index.ByLabel["plan"])
@@ -1972,6 +2001,9 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	if found := FindActionTargetInIndex(index, "Plan", "label"); found == nil || found.ID != "e_plan" {
 		t.Fatalf("FindActionTargetInIndex(label) = %#v, want e_plan", found)
 	}
+	if found := FindActionTargetInIndex(index, " S ", "accesskey"); found == nil || found.ID != save.ID {
+		t.Fatalf("FindActionTargetInIndex(accesskey) = %#v, want %s", found, save.ID)
+	}
 }
 
 func TestFindActionTargetsByTestIDEnabledOnly(t *testing.T) {
@@ -2011,6 +2043,29 @@ func TestFindActionTargetsByHTMLIDEnabledOnly(t *testing.T) {
 	}
 	if got := FindActionTargetsByHTMLID(som, "missing"); len(got) != 0 {
 		t.Fatalf("FindActionTargetsByHTMLID(missing) = %#v, want empty", got)
+	}
+}
+
+func TestFindActionTargetSingularLocatorsHonorEnabledOnly(t *testing.T) {
+	disabled := true
+	htmlID := "save-button"
+	testID := "settings-save"
+	som := &Som{Regions: []Region{{ID: "r", Role: "main", Elements: []Element{
+		{ID: "disabled", Role: "button", Actions: []string{"click"}, Attrs: &ElementAttrs{TestID: &testID, Disabled: &disabled}},
+		{ID: "enabled", Role: "button", Actions: []string{"click"}, Attrs: &ElementAttrs{TestID: &testID}},
+	}}}}
+
+	if got := FindActionTargetByTestID(som, testID); got == nil || got.ID != "disabled" {
+		t.Fatalf("FindActionTargetByTestID = %#v, want disabled first", got)
+	}
+	if got := FindActionTargetByTestID(som, testID, true); got == nil || got.ID != "enabled" {
+		t.Fatalf("FindActionTargetByTestID(enabledOnly) = %#v, want enabled", got)
+	}
+
+	som.Regions[0].Elements[0].HTMLID = &htmlID
+	som.Regions[0].Elements[1].HTMLID = &htmlID
+	if got := FindActionTargetByHTMLID(som, htmlID, true); got == nil || got.ID != "enabled" {
+		t.Fatalf("FindActionTargetByHTMLID(enabledOnly) = %#v, want enabled", got)
 	}
 }
 

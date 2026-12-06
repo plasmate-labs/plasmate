@@ -266,6 +266,7 @@ all := plasmate.FlatElements(som)
 | `FindByTestID(som, testID)` | Find elements by compiled test-id attribute case-insensitively, including nested and shadow-root elements |
 | `FindByAccessKey(som, key)` | Find elements by access key, ignoring surrounding whitespace and letter case |
 | `FindActionTargetsByAccessKey(som, key, enabledOnly...)` | Find compact action targets by access-key token, optionally excluding disabled targets |
+| `FindActionTargetByAccessKey(som, key, enabledOnly...)` | Resolve the first compact action target containing an access-key token, optionally excluding disabled targets |
 | `FindByHref(som, href, exact...)` | Find elements by href (trimmed substring by default; optional exact match) |
 | `FindInteractive(som)` | Find elements with actions |
 | `FindByLabel(som, label, exact...)` | Find elements by accessible label (substring by default; optional exact match) |
@@ -275,11 +276,13 @@ all := plasmate.FlatElements(som)
 | `FindByAction(som, action)` | Find elements exposing an action |
 | `FindByHint(som, hint)` | Find elements tagged with a semantic hint |
 | `GetActionPlan(som)` | Return compact action targets with cache keys, availability, link target/rel/download cues, form submission context, submitter override cues, text-entry/input-affordance cues, popover/command relationship cues, ARIA live-region cues, ARIA owns/flowto/details relationships, ARIA widget affordances, range constraints, orientation/sort/value state, and set-position cues for agents |
-| `GetActionPlanIndex(som, enabledOnly...)` | Index compact targets by replay ids and exact href, and group them by role/action |
+| `GetActionPlanIndex(som, enabledOnly...)` | Index compact targets by replay ids, access-key tokens, and exact href, and group them by role/action |
 | `GetActionPlanCacheKey(item)` | Return a deterministic key for caching or comparing an action target |
-| `FindActionTarget(som, value, by...)` | Resolve a replay id by SOM id, cache key, HTML id, test id, exact href, exact label, or auto lookup |
+| `FindActionTarget(som, value, by...)` | Resolve a replay id by SOM id, cache key, HTML id, test id, access-key token, exact href, exact label, or auto lookup |
 | `FindActionTargetByLabel(som, label)` | Resolve the first compact target with an exact accessible label |
+| `FindActionTargetByHTMLID(som, htmlID, enabledOnly...)` | Resolve the first compact target with an HTML id, optionally excluding disabled targets |
 | `FindActionTargetsByHTMLID(som, htmlID, enabledOnly...)` | Return compact targets sharing an HTML id, optionally limited to enabled targets |
+| `FindActionTargetByTestID(som, testID, enabledOnly...)` | Resolve the first compact target with a test-id attribute, optionally excluding disabled targets |
 | `FindActionTargetsByTestID(som, testID, enabledOnly...)` | Return compact targets sharing a test-id attribute, optionally limited to enabled targets |
 | `FindActionTargetsByHref(som, href, exact, enabledOnly...)` | Find compact action targets by href (substring by default; optional exact match and enabled-only filtering) |
 | `FindActionTargetByHref(som, href, enabledOnly...)` | Resolve the first compact action target with an exact href match, optionally excluding disabled targets |

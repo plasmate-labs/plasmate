@@ -1260,14 +1260,15 @@ type ActionPlanItem struct {
 
 // ActionPlanIndex groups compact action targets for replay lookups and planning.
 type ActionPlanIndex struct {
-	ByID       map[string]ActionPlanItem   `json:"by_id"`
-	ByCacheKey map[string]ActionPlanItem   `json:"by_cache_key"`
-	ByHTMLID   map[string]ActionPlanItem   `json:"by_html_id"`
-	ByTestID   map[string]ActionPlanItem   `json:"by_test_id"`
-	ByHref     map[string]ActionPlanItem   `json:"by_href"`
-	ByLabel    map[string]ActionPlanItem   `json:"by_label"`
-	ByRole     map[string][]ActionPlanItem `json:"by_role"`
-	ByAction   map[string][]ActionPlanItem `json:"by_action"`
+	ByID        map[string]ActionPlanItem   `json:"by_id"`
+	ByCacheKey  map[string]ActionPlanItem   `json:"by_cache_key"`
+	ByHTMLID    map[string]ActionPlanItem   `json:"by_html_id"`
+	ByTestID    map[string]ActionPlanItem   `json:"by_test_id"`
+	ByAccessKey map[string]ActionPlanItem   `json:"by_accesskey"`
+	ByHref      map[string]ActionPlanItem   `json:"by_href"`
+	ByLabel     map[string]ActionPlanItem   `json:"by_label"`
+	ByRole      map[string][]ActionPlanItem `json:"by_role"`
+	ByAction    map[string][]ActionPlanItem `json:"by_action"`
 }
 
 func compactString(value *string) interface{} {
@@ -1504,14 +1505,15 @@ func GetActionPlanIndex(som *Som, enabledOnly ...bool) ActionPlanIndex {
 		plan = EnabledActionPlan(som)
 	}
 	index := ActionPlanIndex{
-		ByID:       map[string]ActionPlanItem{},
-		ByCacheKey: map[string]ActionPlanItem{},
-		ByHTMLID:   map[string]ActionPlanItem{},
-		ByTestID:   map[string]ActionPlanItem{},
-		ByHref:     map[string]ActionPlanItem{},
-		ByLabel:    map[string]ActionPlanItem{},
-		ByRole:     map[string][]ActionPlanItem{},
-		ByAction:   map[string][]ActionPlanItem{},
+		ByID:        map[string]ActionPlanItem{},
+		ByCacheKey:  map[string]ActionPlanItem{},
+		ByHTMLID:    map[string]ActionPlanItem{},
+		ByTestID:    map[string]ActionPlanItem{},
+		ByAccessKey: map[string]ActionPlanItem{},
+		ByHref:      map[string]ActionPlanItem{},
+		ByLabel:     map[string]ActionPlanItem{},
+		ByRole:      map[string][]ActionPlanItem{},
+		ByAction:    map[string][]ActionPlanItem{},
 	}
 	for _, item := range plan {
 		if _, ok := index.ByID[item.ID]; !ok {
@@ -1528,6 +1530,14 @@ func GetActionPlanIndex(som *Som, enabledOnly ...bool) ActionPlanIndex {
 		if item.TestID != nil {
 			if _, ok := index.ByTestID[*item.TestID]; !ok {
 				index.ByTestID[*item.TestID] = item
+			}
+		}
+		if item.AccessKey != nil {
+			for _, token := range strings.Fields(*item.AccessKey) {
+				key := strings.ToLower(token)
+				if _, ok := index.ByAccessKey[key]; !ok {
+					index.ByAccessKey[key] = item
+				}
 			}
 		}
 		if item.Href != nil {
@@ -1580,7 +1590,7 @@ func FindActionTargetByID(som *Som, id string) *ActionPlanItem {
 
 // FindActionTarget returns the compact action target matching a replay id.
 //
-// The optional lookup key can be "auto", "id", "cache_key", "html_id", "test_id", "href", or "label".
+// The optional lookup key can be "auto", "id", "cache_key", "html_id", "test_id", "accesskey", "href", or "label".
 // Auto lookup checks SOM id, deterministic cache key, HTML id, then test id.
 func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
 	if som == nil || strings.TrimSpace(value) == "" {
@@ -1611,6 +1621,11 @@ func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
 			return &item
 		}
 	}
+	if lookup == "accesskey" {
+		if item, ok := index.ByAccessKey[strings.ToLower(strings.TrimSpace(value))]; ok {
+			return &item
+		}
+	}
 	if lookup == "href" {
 		if matches := FindActionTargetsByHref(som, value, true); len(matches) > 0 {
 			return &matches[0]
@@ -1625,7 +1640,7 @@ func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
 }
 
 // FindActionTargetInIndex returns the compact action target matching a replay id in an existing index.
-// The optional lookup key can be "auto", "id", "cache_key", "html_id", "test_id", "href", or "label".
+// The optional lookup key can be "auto", "id", "cache_key", "html_id", "test_id", "accesskey", "href", or "label".
 func FindActionTargetInIndex(index ActionPlanIndex, value string, by ...string) *ActionPlanItem {
 	lookup := "auto"
 	if len(by) > 0 && by[0] != "" {
@@ -1651,6 +1666,11 @@ func FindActionTargetInIndex(index ActionPlanIndex, value string, by ...string) 
 			return &item
 		}
 	}
+	if lookup == "accesskey" {
+		if item, ok := index.ByAccessKey[strings.ToLower(strings.TrimSpace(value))]; ok {
+			return &item
+		}
+	}
 	if lookup == "href" {
 		if item, ok := index.ByHref[strings.TrimSpace(value)]; ok {
 			return &item
@@ -1669,9 +1689,14 @@ func FindActionTargetByCacheKey(som *Som, cacheKey string) *ActionPlanItem {
 	return FindActionTarget(som, cacheKey, "cache_key")
 }
 
-// FindActionTargetByHTMLID returns the compact action target matching an original HTML id.
-func FindActionTargetByHTMLID(som *Som, htmlID string) *ActionPlanItem {
-	return FindActionTarget(som, htmlID, "html_id")
+// FindActionTargetByHTMLID returns the first compact action target matching an
+// original HTML id. Pass true as the optional argument to exclude disabled
+// targets.
+func FindActionTargetByHTMLID(som *Som, htmlID string, enabledOnly ...bool) *ActionPlanItem {
+	if matches := FindActionTargetsByHTMLID(som, htmlID, enabledOnly...); len(matches) > 0 {
+		return &matches[0]
+	}
+	return nil
 }
 
 // FindActionTargetsByHTMLID returns compact action targets sharing an original HTML id.
@@ -1693,9 +1718,14 @@ func FindActionTargetsByHTMLID(som *Som, htmlID string, enabledOnly ...bool) []A
 	return result
 }
 
-// FindActionTargetByTestID returns the compact action target matching a test locator attribute.
-func FindActionTargetByTestID(som *Som, testID string) *ActionPlanItem {
-	return FindActionTarget(som, testID, "test_id")
+// FindActionTargetByTestID returns the first compact action target matching a
+// test locator attribute. Pass true as the optional argument to exclude
+// disabled targets.
+func FindActionTargetByTestID(som *Som, testID string, enabledOnly ...bool) *ActionPlanItem {
+	if matches := FindActionTargetsByTestID(som, testID, enabledOnly...); len(matches) > 0 {
+		return &matches[0]
+	}
+	return nil
 }
 
 // FindActionTargetsByTestID returns compact action targets sharing a test locator attribute.
@@ -1777,6 +1807,16 @@ func FindActionTargetsByAccessKey(som *Som, key string, enabledOnly ...bool) []A
 		}
 	}
 	return result
+}
+
+// FindActionTargetByAccessKey returns the first compact action target
+// containing an accesskey token. Pass true as the optional second argument
+// to exclude disabled targets.
+func FindActionTargetByAccessKey(som *Som, key string, enabledOnly ...bool) *ActionPlanItem {
+	if matches := FindActionTargetsByAccessKey(som, key, enabledOnly...); len(matches) > 0 {
+		return &matches[0]
+	}
+	return nil
 }
 
 // FindActionTargetByLabel returns the first compact action target matching an exact accessible label.
