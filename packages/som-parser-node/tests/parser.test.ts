@@ -195,6 +195,23 @@ describe('parseSom', () => {
     expect(group.attrs?.disabled).toBe(true);
   });
 
+  it('accepts numeric range constraints emitted by the compiler', () => {
+    const som = parseSom({
+      ...FIXTURE,
+      regions: [
+        {
+          ...FIXTURE.regions[2],
+          elements: [{
+            id: 'e_range',
+            role: 'text_input',
+            attrs: { input_type: 'range', min: 0.5, max: 100.5, step: 2.5 },
+          }],
+        },
+      ],
+    });
+    expect(som.regions[0].elements[0].attrs).toMatchObject({ min: 0.5, max: 100.5, step: 2.5 });
+  });
+
   it('throws on invalid input', () => {
     expect(() => parseSom('{}')).toThrow('Invalid SOM');
     expect(() => parseSom('not json')).toThrow();
@@ -877,6 +894,24 @@ describe('findByHint', () => {
 });
 
 describe('getActionPlan', () => {
+  it('preserves zero-valued numeric range steps', () => {
+    const som = parseSom({
+      ...FIXTURE,
+      regions: [{
+        id: 'r_range',
+        role: 'main',
+        elements: [{
+          id: 'e_zero_step',
+          role: 'text_input',
+          actions: ['type'],
+          attrs: { input_type: 'range', min: 0, max: 1, step: 0 },
+        }],
+      }],
+    });
+
+    expect(getActionPlan(som)[0]).toMatchObject({ min: 0, max: 1, step: 0 });
+  });
+
   it('returns compact action targets', () => {
     const plan = getActionPlan(FIXTURE);
     expect(plan[0]).toEqual({

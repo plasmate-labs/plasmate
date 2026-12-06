@@ -248,7 +248,7 @@ export interface ActionPlanItem {
   maxlength?: number | string;
   min?: number | string;
   max?: number | string;
-  step?: string;
+  step?: number | string;
   pattern?: string;
   description?: string;
   checked?: boolean | string;
@@ -437,7 +437,7 @@ export function getActionPlan(som: Som): ActionPlanItem[] {
     if (el.attrs?.maxlength !== undefined) item.maxlength = el.attrs.maxlength;
     if (el.attrs?.min !== undefined) item.min = el.attrs.min;
     if (el.attrs?.max !== undefined) item.max = el.attrs.max;
-    if (el.attrs?.step) item.step = el.attrs.step;
+    if (el.attrs?.step !== undefined) item.step = el.attrs.step;
     if (el.attrs?.pattern) item.pattern = el.attrs.pattern;
     if (el.attrs?.description) item.description = el.attrs.description;
     if (el.attrs?.checked !== undefined) {

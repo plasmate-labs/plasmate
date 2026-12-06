@@ -281,6 +281,22 @@ func TestParseInvalidJSON(t *testing.T) {
 	}
 }
 
+func TestParseNumericRangeConstraints(t *testing.T) {
+	var som Som
+	raw := []byte(`{"som_version":"1.0","regions":[{"id":"main","role":"main","elements":[{"id":"range","role":"text_input","attrs":{"input_type":"range","min":0.5,"max":100.5,"step":2.5}}]}]}`)
+	if err := json.Unmarshal(raw, &som); err != nil {
+		t.Fatalf("unmarshal numeric range constraints: %v", err)
+	}
+
+	attrs := som.Regions[0].Elements[0].Attrs
+	if attrs == nil {
+		t.Fatal("range attrs = nil")
+	}
+	if attrs.Min != 0.5 || attrs.Max != 100.5 || attrs.Step != 2.5 {
+		t.Fatalf("range attrs = %#v, want numeric min/max/step", attrs)
+	}
+}
+
 func TestFindByRole(t *testing.T) {
 	som := mustParse(t)
 
