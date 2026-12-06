@@ -110,7 +110,8 @@ import {
   findActionTargetsByAction,
   findActionTargetsByHref,
   findActionTargetsByLabel,
-  findActionTargetByAccessKey, findActionTargetsByAccessKey,
+  findActionTargetByAccessKey,
+  findActionTargetsByAccessKey,
   findActionTargetsByRole,
   findByRole, findById, findByTestId, findByTag, findInteractive,
   findByLabel, findByPlaceholder, findByAccessKey, findByText, flatElements, getActionPlan, getTokenEstimate,
@@ -144,6 +145,8 @@ console.log(actionPlan.map((target) => [target.id, target.cache_key, target.acti
 // Resolve a stored replay id from SOM id, cache key, HTML id, test id, or explicit label
 const save = findActionTarget(som, 'plasmate-action:v1:...', { enabledOnly: true });
 const saveByLabel = findActionTarget(som, 'Save', { by: 'label', enabledOnly: true });
+const shortcut = findActionTargetByAccessKey(som, 's', { enabledOnly: true });
+const shortcuts = findActionTargetsByAccessKey(som, 's');
 const labeledActions = findActionTargetsByLabel(som, 'save');
 const enabledButtons = findActionTargetsByRole(som, 'button', { enabledOnly: true });
 const enabledClicks = findActionTargetsByAction(som, 'click', { enabledOnly: true });
@@ -185,10 +188,12 @@ browser.close();
 | `findInteractive(som)` | `SomElement[]` | All elements with actions |
 | `getActionPlan(som)` | `ActionPlanItem[]` | Compact action targets with cache keys, availability, link target/rel/download cues, form/list and form submission context, submitter override cues, popover/command relation cues, text-entry/input-affordance cues, validation/range constraints, ARIA live-region cues, ARIA owns/flowto/details relationships, ARIA widget affordances, orientation/sort/value state, and set-position cues |
 | `getActionPlanCacheKey(item)` | `string` | Deterministic key for caching or comparing action targets |
-| `findActionTarget(som, value, options?)` | `ActionPlanItem \| undefined` | Resolve a target by SOM id, cache key, HTML id, test id, href, or explicit label |
+| `findActionTarget(som, value, options?)` | `ActionPlanItem \| undefined` | Resolve a target by SOM id, cache key, HTML id, test id, access-key token, href, or explicit label |
 | `findActionTargetByHref(som, href, options?)` | `ActionPlanItem \| undefined` | Resolve the first compact action target with an exact href match |
 | `findActionTargetsByHref(som, href, options?)` | `ActionPlanItem[]` | Find compact action targets by href; use `exact: true` for an exact match |
 | `findActionTargetsByLabel(som, label, options?)` | `ActionPlanItem[]` | Find compact action targets by accessible label |
+| `findActionTargetByAccessKey(som, key, options?)` | `ActionPlanItem \| undefined` | Resolve the first compact action target exposing an exact access-key token |
+| `findActionTargetsByAccessKey(som, key, options?)` | `ActionPlanItem[]` | Find compact action targets exposing an exact access-key token |
 | `findActionTargetsByRole(som, role, options?)` | `ActionPlanItem[]` | Find compact action targets by canonical SOM role or case-insensitive plural/selector alias (for example, `a`, `anchor`, `anchors`, `h1`, `heading 2`, `heading-2`, `heading_2`, `buttons`, `current`, `current-item`, `current-items`, `aria-current`, `current:page`, `aria-current=step`, `text area`, `email`, `datetime-local`, `progress-bar`, `role:button`, `role button`, `role: "button"`, `role = text-input`, or `role=text-input`). Source-role metadata is matched across case, spaces, hyphens, and underscores. |
 | `findActionTargetsByAction(som, action, options?)` | `ActionPlanItem[]` | Find compact action targets that expose an action |
 | `findByLabel(som, label, options?)` | `SomElement[]` | Case-insensitive accessible-label search |
