@@ -269,12 +269,21 @@ export function isPlasmateActionTargetAvailable(
 export function normalizePlasmateActionTarget(
   target: PlasmateActionTarget
 ): PlasmateActionTarget {
-  const enabled = isPlasmateActionTargetAvailable(target)
+  const normalizedTarget = { ...target }
+  const label = target.label?.trim() || target.text?.trim()
+
+  if (label) {
+    normalizedTarget.label = label
+  } else {
+    delete normalizedTarget.label
+  }
+
+  const enabled = isPlasmateActionTargetAvailable(normalizedTarget)
 
   return {
-    ...target,
+    ...normalizedTarget,
     cache_key:
-      target.cache_key ?? getPlasmateActionTargetCacheKey(target),
+      target.cache_key ?? getPlasmateActionTargetCacheKey(normalizedTarget),
     enabled,
     ...(enabled
       ? {}

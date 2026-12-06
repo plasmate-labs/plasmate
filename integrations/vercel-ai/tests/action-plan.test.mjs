@@ -10,6 +10,7 @@ import {
   getPlasmateActionTargetCacheKey,
   indexPlasmateActionTargets,
   isPlasmateActionTargetAvailable,
+  normalizePlasmateActionTarget,
   preparePlasmateActionPlan,
 } from '../dist/index.js'
 
@@ -59,6 +60,19 @@ const whitespaceLabelTarget = extractPlasmateActionTargets({
   ],
 })
 assert.equal(whitespaceLabelTarget[0].label, 'Use trimmed fallback text')
+
+const normalizedTarget = normalizePlasmateActionTarget({
+  id: 'e_direct_target',
+  role: 'button',
+  label: '  ',
+  text: 'Use normalized fallback text',
+  actions: ['click'],
+})
+assert.equal(normalizedTarget.label, 'Use normalized fallback text')
+assert.equal(
+  normalizedTarget.cache_key,
+  getPlasmateActionTargetCacheKey(normalizedTarget)
+)
 
 assert.equal(targets.length, expectedTargets.length)
 
