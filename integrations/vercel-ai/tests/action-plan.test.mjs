@@ -10,6 +10,7 @@ import {
   getPlasmateActionTargetCacheKey,
   indexPlasmateActionTargets,
   isPlasmateActionTargetAvailable,
+  normalizePlasmateActionTarget,
   preparePlasmateActionPlan,
 } from '../dist/index.js'
 
@@ -25,6 +26,53 @@ const fixture = JSON.parse(await readFile(fixtureUrl, 'utf8'))
 const expectations = JSON.parse(await readFile(expectationsUrl, 'utf8'))
 const expectedTargets = expectations.action_targets
 const targets = extractPlasmateActionTargets(fixture)
+
+const emptyLabelTarget = extractPlasmateActionTargets({
+  regions: [
+    {
+      elements: [
+        {
+          id: 'e_empty_label',
+          role: 'button',
+          label: '',
+          text: 'Use fallback text',
+          actions: ['click'],
+        },
+      ],
+    },
+  ],
+})
+assert.equal(emptyLabelTarget[0].label, 'Use fallback text')
+
+const whitespaceLabelTarget = extractPlasmateActionTargets({
+  regions: [
+    {
+      elements: [
+        {
+          id: 'e_whitespace_label',
+          role: 'button',
+          label: '  ',
+          text: 'Use trimmed fallback text',
+          actions: ['click'],
+        },
+      ],
+    },
+  ],
+})
+assert.equal(whitespaceLabelTarget[0].label, 'Use trimmed fallback text')
+
+const normalizedTarget = normalizePlasmateActionTarget({
+  id: 'e_direct_target',
+  role: 'button',
+  label: '  ',
+  text: 'Use normalized fallback text',
+  actions: ['click'],
+})
+assert.equal(normalizedTarget.label, 'Use normalized fallback text')
+assert.equal(
+  normalizedTarget.cache_key,
+  getPlasmateActionTargetCacheKey(normalizedTarget)
+)
 
 assert.equal(targets.length, expectedTargets.length)
 
