@@ -189,6 +189,7 @@ export interface PlasmateActionTargetIndex {
   by_cache_key: Record<string, PlasmateActionTarget>
   by_html_id: Record<string, PlasmateActionTarget>
   by_test_id: Record<string, PlasmateActionTarget>
+  by_accesskey: Record<string, PlasmateActionTarget>
   by_role: Record<string, PlasmateActionTarget[]>
   by_action: Record<string, PlasmateActionTarget[]>
 }
@@ -196,6 +197,14 @@ export interface PlasmateActionTargetIndex {
 function createActionTargetIndexMap<T>(): Record<string, T> {
   // SOM identifiers come from page content and may collide with Object.prototype.
   return Object.create(null) as Record<string, T>
+}
+
+function accessKeyTokens(value: string): string[] {
+  return value
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => token.toLowerCase())
 }
 
 /**
@@ -625,6 +634,7 @@ export function indexPlasmateActionTargets(
     by_cache_key: createActionTargetIndexMap(),
     by_html_id: createActionTargetIndexMap(),
     by_test_id: createActionTargetIndexMap(),
+    by_accesskey: createActionTargetIndexMap(),
     by_role: createActionTargetIndexMap(),
     by_action: createActionTargetIndexMap(),
   }
@@ -654,6 +664,13 @@ export function indexPlasmateActionTargets(
     ) {
       index.by_test_id[target.test_id] = target
     }
+    if (typeof target.accesskey === 'string') {
+      for (const token of accessKeyTokens(target.accesskey)) {
+        if (!Object.prototype.hasOwnProperty.call(index.by_accesskey, token)) {
+          index.by_accesskey[token] = target
+        }
+      }
+    }
     if (typeof target.role === 'string') {
       index.by_role[target.role] ??= []
       index.by_role[target.role].push(target)
@@ -677,7 +694,7 @@ export function findPlasmateActionTarget(
   targets: readonly PlasmateActionTarget[],
   value: string,
   options: PreparePlasmateActionPlanOptions & {
-    by?: 'auto' | 'id' | 'cache_key' | 'html_id' | 'test_id'
+    by?: 'auto' | 'id' | 'cache_key' | 'html_id' | 'test_id' | 'accesskey'
   } = {}
 ): PlasmateActionTarget | undefined {
   const index = indexPlasmateActionTargets(targets, options)
@@ -685,15 +702,35 @@ export function findPlasmateActionTarget(
   if (by === 'cache_key') return index.by_cache_key[value]
   if (by === 'html_id') return index.by_html_id[value]
   if (by === 'test_id') return index.by_test_id[value]
+  if (by === 'accesskey') return index.by_accesskey[value.trim().toLowerCase()]
   if (by === 'auto') {
     return (
       index.by_id[value] ??
       index.by_cache_key[value] ??
       index.by_html_id[value] ??
-      index.by_test_id[value]
+      index.by_test_id[value] ??
+      index.by_accesskey[value.trim().toLowerCase()]
     )
   }
   return index.by_id[value]
+}
+
+/**
+ * Return action targets whose space-separated access-key tokens contain key.
+ * Matching ignores surrounding whitespace and letter case.
+ */
+export function findPlasmateActionTargetsByAccessKey(
+  targets: readonly PlasmateActionTarget[],
+  key: string,
+  options: PreparePlasmateActionPlanOptions = {}
+): PlasmateActionTarget[] {
+  const normalizedKey = key.trim().toLowerCase()
+  if (!normalizedKey) return []
+  return preparePlasmateActionPlan(targets, options).filter(
+    (target) =>
+      typeof target.accesskey === 'string' &&
+      accessKeyTokens(target.accesskey).includes(normalizedKey)
+  )
 }
 
 /**

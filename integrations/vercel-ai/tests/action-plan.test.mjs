@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import {
   extractPlasmateActionTargets,
   findPlasmateActionTarget,
+  findPlasmateActionTargetsByAccessKey,
   findPlasmateActionTargetsByAction,
   findPlasmateActionTargetsByRole,
   formatPlasmateActionPlan,
@@ -161,6 +162,17 @@ assert.deepEqual(targetIndex.by_id.e_save, save)
 assert.deepEqual(targetIndex.by_cache_key[save.cache_key], save)
 assert.deepEqual(targetIndex.by_html_id['save-button'], save)
 assert.deepEqual(targetIndex.by_test_id['settings-save'], save)
+assert.deepEqual(targetIndex.by_accesskey.s, save)
+assert.deepEqual(findPlasmateActionTargetsByAccessKey(targets, ' S ', {
+  includeUnavailable: true,
+}).map((target) => target.id), ['e_save'])
+assert.deepEqual(
+  findPlasmateActionTarget(targets, ' S ', {
+    by: 'accesskey',
+    includeUnavailable: true,
+  }),
+  save,
+)
 assert.deepEqual(
   targetIndex.by_role.button.map((target) => target.id),
   ['e_save', 'e_preview']
@@ -202,6 +214,7 @@ assert.deepEqual(
   ['e_billing']
 )
 assert.equal(findPlasmateActionTarget(targets, 'settings-save'), undefined)
+assert.equal(findPlasmateActionTarget(targets, 's'), undefined)
 assert.deepEqual(
   findPlasmateActionTargetsByAction(targets, 'click').map((target) => target.id),
   ['e_billing']
