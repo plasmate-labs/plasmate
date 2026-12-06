@@ -218,7 +218,7 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   `alt`/`description`/`aria-description` fallbacks (including nested ARIA descriptions),
 ///   case-insensitively, preserving parent context.
 /// - Id: `#some-id`, `id^=<prefix>`, `id$=<suffix>`, or `id*=<substring>` -
-///   region id first for exact ids, then SOM element `id` or `html_id`
+///   region id first for exact ids, then SOM element `id` or authored `html_id`
 ///
 /// Unrecognised selectors return the full SOM unchanged (with a warning to stderr).
 /// If a recognised selector matches nothing, the full SOM is returned (with a
@@ -1959,7 +1959,7 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
     // to pass through CLI flags and JSON arguments.
     if let Some((matcher, value)) = parse_named_id_string_selector(selector_for_id) {
         return filter_som_elements(som, selector, |element| {
-            element_has_attribute_value(element, "id", &value, matcher)
+            element_matches_id_operator(element, &value, matcher)
         });
     }
 
@@ -2126,6 +2126,26 @@ fn parse_named_id_string_selector(selector: &str) -> Option<(AttributeMatcher, S
         _ => return None,
     };
     Some((matcher, value.to_string()))
+}
+
+fn element_matches_id_operator(
+    element: &Element,
+    expected: &str,
+    matcher: AttributeMatcher,
+) -> bool {
+    [Some(element.id.as_str()), element.html_id.as_deref()]
+        .into_iter()
+        .flatten()
+        .any(|value| {
+            let value = normalize_label_text(value);
+            let expected = normalize_label_text(expected);
+            match matcher {
+                AttributeMatcher::Prefix => value.starts_with(&expected),
+                AttributeMatcher::Suffix => value.ends_with(&expected),
+                AttributeMatcher::Substring => value.contains(&expected),
+                _ => false,
+            }
+        })
 }
 
 fn parse_class_selector(selector: &str) -> Option<Vec<String>> {
@@ -5718,6 +5738,26 @@ mod tests {
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements[0].id, "e-compact-id");
+        }
+
+        som.regions[1].elements.push(Element {
+            id: "som-save-primary".to_string(),
+            role: ElementRole::Button,
+            html_id: None,
+            text: None,
+            label: None,
+            actions: None,
+            attrs: None,
+            children: None,
+            shadow: None,
+            hints: None,
+        });
+
+        for selector in ["id^=som-", "id$=primary", "id*=save-pri"] {
+            let filtered = apply_selector(&som, selector);
+            assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements[0].id, "som-save-primary");
         }
     }
 
