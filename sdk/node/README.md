@@ -110,6 +110,7 @@ import {
   findActionTargetsByAction,
   findActionTargetsByHref,
   findActionTargetsByLabel,
+  findActionTargetByAccessKey, findActionTargetsByAccessKey,
   findActionTargetsByRole,
   findByRole, findById, findByTestId, findByTag, findInteractive,
   findByLabel, findByPlaceholder, findByAccessKey, findByText, flatElements, getActionPlan, getTokenEstimate,

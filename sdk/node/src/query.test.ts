@@ -10,10 +10,12 @@ import {
   findActionTargetById,
   findActionTargetByLabel,
   findActionTargetByTestId,
+  findActionTargetByAccessKey,
   findActionTargetByHref,
   findActionTargetsByAction,
   findActionTargetsByHref,
   findActionTargetsByLabel,
+  findActionTargetsByAccessKey,
   findActionTargetsByRole,
   findByRole,
   findById,
@@ -1834,6 +1836,47 @@ describe('getActionPlan', () => {
     assert.deepEqual(findActionTargetsByAction(som, 'click', { enabledOnly: true }), [
       billing,
     ]);
+  });
+
+  it('indexes and resolves action targets by access-key token', () => {
+    const som: Som = {
+      ...fixture,
+      regions: [{
+        id: 'r_actions',
+        role: 'main',
+        elements: [
+          {
+            id: 'e_save',
+            role: 'button',
+            text: 'Save',
+            actions: ['click'],
+            attrs: { accesskey: ' S save ' },
+          },
+          {
+            id: 'e_disabled',
+            role: 'button',
+            text: 'Disabled',
+            actions: ['click'],
+            attrs: { accesskey: 's', disabled: true },
+          },
+        ],
+      }],
+    };
+    const index = getActionPlanIndex(som);
+
+    assert.equal(index.byAccessKey.s.id, 'e_save');
+    assert.equal(index.byAccessKey.save.id, 'e_save');
+    assert.deepEqual(findActionTargetsByAccessKey(som, ' S ' ).map((item) => item.id), [
+      'e_save',
+      'e_disabled',
+    ]);
+    assert.deepEqual(findActionTargetsByAccessKey(som, 's', { enabledOnly: true }).map((item) => item.id), [
+      'e_save',
+    ]);
+    assert.equal(findActionTargetByAccessKey(som, ' SAVE ')?.id, 'e_save');
+    assert.equal(findActionTarget(som, ' s ', { by: 'accesskey' })?.id, 'e_save');
+    assert.equal(findActionTarget(som, ' SAVE ')?.id, 'e_save');
+    assert.equal(findActionTarget(som, 'missing', { by: 'accesskey' }), undefined);
   });
 
   it('normalizes whitespace when finding action labels', () => {
