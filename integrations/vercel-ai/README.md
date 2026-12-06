@@ -134,14 +134,21 @@ and optionally caps the returned menu with `maxTargets`. Pass
 ### `indexPlasmateActionTargets(targets, options?)`
 
 Returns normalized action targets indexed by `by_id`, `by_cache_key`,
-`by_html_id`, and `by_test_id`, plus grouped `by_role` and `by_action`
-buckets. Use this when cached Vercel AI workflows need to resolve a saved
-target or scope a plan without scanning the full action menu.
+`by_html_id`, `by_test_id`, and lowercase `accesskey` tokens, plus grouped
+`by_role` and `by_action` buckets. Use this when cached Vercel AI workflows
+need to resolve a saved target or scope a plan without scanning the full action
+menu.
 
 ### `findPlasmateActionTarget(targets, value, options?)`
 
-Finds one action target by `id`, `cache_key`, `html_id`, `test_id`, or the
-default auto lookup across all four replay buckets.
+Finds one action target by `id`, `cache_key`, `html_id`, `test_id`,
+case-insensitive `accesskey`, or the default auto lookup across all five replay
+buckets.
+
+### `findPlasmateActionTargetsByAccessKey(targets, key, options?)`
+
+Returns action targets whose space-separated HTML `accesskey` tokens contain
+`key`, ignoring surrounding whitespace and letter case.
 
 ### `findPlasmateActionTargetsByRole(targets, role, options?)`
 

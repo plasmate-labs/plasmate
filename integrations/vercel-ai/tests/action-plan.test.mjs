@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import {
   extractPlasmateActionTargets,
   findPlasmateActionTarget,
+  findPlasmateActionTargetsByAccessKey,
   findPlasmateActionTargetsByAction,
   findPlasmateActionTargetsByRole,
   formatPlasmateActionPlan,
@@ -61,6 +62,29 @@ const whitespaceLabelTarget = extractPlasmateActionTargets({
 })
 assert.equal(whitespaceLabelTarget[0].label, 'Use trimmed fallback text')
 
+const attributeHtmlIdTarget = extractPlasmateActionTargets({
+  regions: [
+    {
+      elements: [
+        {
+          id: 'e_attribute_html_id',
+          role: 'button',
+          label: 'Attribute id',
+          actions: ['click'],
+          attrs: { html_id: 'attribute-button' },
+        },
+      ],
+    },
+  ],
+})
+assert.equal(attributeHtmlIdTarget[0].html_id, 'attribute-button')
+assert.equal(
+  findPlasmateActionTarget(attributeHtmlIdTarget, 'attribute-button', {
+    by: 'html_id',
+  })?.id,
+  'e_attribute_html_id',
+)
+
 const normalizedTarget = normalizePlasmateActionTarget({
   id: 'e_direct_target',
   role: 'button',
@@ -72,6 +96,10 @@ assert.equal(normalizedTarget.label, 'Use normalized fallback text')
 assert.equal(
   normalizedTarget.cache_key,
   getPlasmateActionTargetCacheKey(normalizedTarget)
+)
+assert.notEqual(
+  getPlasmateActionTargetCacheKey({ ...normalizedTarget, accesskey: 'a' }),
+  getPlasmateActionTargetCacheKey({ ...normalizedTarget, accesskey: 'b' }),
 )
 
 assert.equal(targets.length, expectedTargets.length)
@@ -161,6 +189,17 @@ assert.deepEqual(targetIndex.by_id.e_save, save)
 assert.deepEqual(targetIndex.by_cache_key[save.cache_key], save)
 assert.deepEqual(targetIndex.by_html_id['save-button'], save)
 assert.deepEqual(targetIndex.by_test_id['settings-save'], save)
+assert.deepEqual(targetIndex.by_accesskey.s, save)
+assert.deepEqual(findPlasmateActionTargetsByAccessKey(targets, ' S ', {
+  includeUnavailable: true,
+}).map((target) => target.id), ['e_save'])
+assert.deepEqual(
+  findPlasmateActionTarget(targets, ' S ', {
+    by: 'accesskey',
+    includeUnavailable: true,
+  }),
+  save,
+)
 assert.deepEqual(
   targetIndex.by_role.button.map((target) => target.id),
   ['e_save', 'e_preview']
@@ -170,6 +209,17 @@ assert.deepEqual(
   ['e_save', 'e_preview', 'e_billing']
 )
 assert.deepEqual(findPlasmateActionTarget(targets, 'e_save', { includeUnavailable: true }), save)
+assert.deepEqual(
+  findPlasmateActionTarget(targets, '  save-button  ', { includeUnavailable: true }),
+  save,
+)
+assert.deepEqual(
+  findPlasmateActionTarget(targets, `  ${save.cache_key}  `, {
+    by: 'cache_key',
+    includeUnavailable: true,
+  }),
+  save,
+)
 assert.deepEqual(findPlasmateActionTarget(targets, save.cache_key, { includeUnavailable: true }), save)
 assert.deepEqual(findPlasmateActionTarget(targets, 'save-button', { includeUnavailable: true }), save)
 assert.deepEqual(findPlasmateActionTarget(targets, 'settings-save', { includeUnavailable: true }), save)
@@ -202,6 +252,7 @@ assert.deepEqual(
   ['e_billing']
 )
 assert.equal(findPlasmateActionTarget(targets, 'settings-save'), undefined)
+assert.equal(findPlasmateActionTarget(targets, 's'), undefined)
 assert.deepEqual(
   findPlasmateActionTargetsByAction(targets, 'click').map((target) => target.id),
   ['e_billing']
@@ -291,7 +342,7 @@ assert.match(formatted, /\[e_billing\].*\[rel=noopener\]/)
 assert.match(formatted, /\[e_billing\].*\[download=billing\.csv\]/)
 assert.match(
   formatted,
-  /\[e_save\] button "Save" \(click\) \[blocked\] \[cache_key=plasmate-action:v1:4d0e8356\] \[html_id=save-button\] \[blocked_reason=disabled\].*\[popovertarget=save-status\].*\[popovertargetaction=show\].*\[commandfor=save-status\].*\[command=toggle-popover\].*\[button_type=submit\].*\[formaction=\/settings\/save\].*\[formmethod=post\].*\[formenctype=application\/x-www-form-urlencoded\].*\[formtarget=_top\].*\[formnovalidate=true\]/
+  /\[e_save\] button "Save" \(click\) \[blocked\] \[cache_key=plasmate-action:v1:47511213\] \[html_id=save-button\] \[blocked_reason=disabled\].*\[popovertarget=save-status\].*\[popovertargetaction=show\].*\[commandfor=save-status\].*\[command=toggle-popover\].*\[button_type=submit\].*\[formaction=\/settings\/save\].*\[formmethod=post\].*\[formenctype=application\/x-www-form-urlencoded\].*\[formtarget=_top\].*\[formnovalidate=true\]/
 )
 assert.match(
   formatted,
