@@ -1813,6 +1813,24 @@ class TestGetActionPlan:
         assert find_action_targets_by_access_key(som, "sx") == []
         assert find_action_targets_by_access_key(som, " ") == []
 
+    def test_indexes_access_keys_for_generic_action_lookup(self, sample_som: Som) -> None:
+        sample_som.regions[1].elements.append(
+            SomElement(
+                id="e_access",
+                role=ElementRole.button,
+                text="Save",
+                actions=["click"],
+                attrs=ElementAttrs(accesskey="  S save "),
+            )
+        )
+
+        index = get_action_plan_index(sample_som)
+
+        assert index["by_access_key"]["s"]["id"] == "e_access"
+        assert index["by_access_key"]["save"]["id"] == "e_access"
+        assert find_action_target(sample_som, " s ", by="accesskey")["id"] == "e_access"
+        assert find_action_target(sample_som, " SAVE ")["id"] == "e_access"
+
     def test_enabled_action_plan_index_filters_blocked_targets(self) -> None:
         fixture_dir = REPO_ROOT / "integrations" / "fixtures"
         som = Som.model_validate(
