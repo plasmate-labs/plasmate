@@ -209,6 +209,17 @@ assert.deepEqual(
   ['e_save', 'e_preview', 'e_billing']
 )
 assert.deepEqual(findPlasmateActionTarget(targets, 'e_save', { includeUnavailable: true }), save)
+assert.deepEqual(
+  findPlasmateActionTarget(targets, '  save-button  ', { includeUnavailable: true }),
+  save,
+)
+assert.deepEqual(
+  findPlasmateActionTarget(targets, `  ${save.cache_key}  `, {
+    by: 'cache_key',
+    includeUnavailable: true,
+  }),
+  save,
+)
 assert.deepEqual(findPlasmateActionTarget(targets, save.cache_key, { includeUnavailable: true }), save)
 assert.deepEqual(findPlasmateActionTarget(targets, 'save-button', { includeUnavailable: true }), save)
 assert.deepEqual(findPlasmateActionTarget(targets, 'settings-save', { includeUnavailable: true }), save)

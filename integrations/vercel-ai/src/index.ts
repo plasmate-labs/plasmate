@@ -207,6 +207,10 @@ function accessKeyTokens(value: string): string[] {
     .map((token) => token.toLowerCase())
 }
 
+function normalizeLookupValue(value: string): string {
+  return value.trim()
+}
+
 /**
  * System prompt guidance for Vercel AI SDK agents using Plasmate tools.
  *
@@ -707,20 +711,21 @@ export function findPlasmateActionTarget(
 ): PlasmateActionTarget | undefined {
   const index = indexPlasmateActionTargets(targets, options)
   const by = options.by ?? 'auto'
-  if (by === 'cache_key') return index.by_cache_key[value]
-  if (by === 'html_id') return index.by_html_id[value]
-  if (by === 'test_id') return index.by_test_id[value]
-  if (by === 'accesskey') return index.by_accesskey[value.trim().toLowerCase()]
+  const normalizedValue = normalizeLookupValue(value)
+  if (by === 'cache_key') return index.by_cache_key[normalizedValue]
+  if (by === 'html_id') return index.by_html_id[normalizedValue]
+  if (by === 'test_id') return index.by_test_id[normalizedValue]
+  if (by === 'accesskey') return index.by_accesskey[normalizedValue.toLowerCase()]
   if (by === 'auto') {
     return (
-      index.by_id[value] ??
-      index.by_cache_key[value] ??
-      index.by_html_id[value] ??
-      index.by_test_id[value] ??
-      index.by_accesskey[value.trim().toLowerCase()]
+      index.by_id[normalizedValue] ??
+      index.by_cache_key[normalizedValue] ??
+      index.by_html_id[normalizedValue] ??
+      index.by_test_id[normalizedValue] ??
+      index.by_accesskey[normalizedValue.toLowerCase()]
     )
   }
-  return index.by_id[value]
+  return index.by_id[normalizedValue]
 }
 
 /**
