@@ -195,6 +195,23 @@ describe('parseSom', () => {
     expect(group.attrs?.disabled).toBe(true);
   });
 
+  it('accepts numeric range constraints emitted by the compiler', () => {
+    const som = parseSom({
+      ...FIXTURE,
+      regions: [
+        {
+          ...FIXTURE.regions[2],
+          elements: [{
+            id: 'e_range',
+            role: 'text_input',
+            attrs: { input_type: 'range', min: 0.5, max: 100.5, step: 2.5 },
+          }],
+        },
+      ],
+    });
+    expect(som.regions[0].elements[0].attrs).toMatchObject({ min: 0.5, max: 100.5, step: 2.5 });
+  });
+
   it('throws on invalid input', () => {
     expect(() => parseSom('{}')).toThrow('Invalid SOM');
     expect(() => parseSom('not json')).toThrow();

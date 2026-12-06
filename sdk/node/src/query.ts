@@ -233,7 +233,7 @@ export interface ActionPlanItem {
   maxlength?: number | string;
   min?: number | string;
   max?: number | string;
-  step?: string;
+  step?: number | string;
   pattern?: string;
   description?: string;
   checked?: boolean | string;

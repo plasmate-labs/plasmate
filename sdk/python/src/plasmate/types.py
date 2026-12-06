@@ -162,9 +162,9 @@ class ElementAttrs(BaseModel):
     formnovalidate: Optional[bool] = None
     minlength: Optional[Union[int, str]] = None
     maxlength: Optional[Union[int, str]] = None
-    min: Optional[Union[int, str]] = None
-    max: Optional[Union[int, str]] = None
-    step: Optional[str] = None
+    min: Optional[Union[int, float, str]] = None
+    max: Optional[Union[int, float, str]] = None
+    step: Optional[Union[int, float, str]] = None
     pattern: Optional[str] = None
     description: Optional[str] = None
     aria: Optional[Dict[str, Union[bool, str]]] = None

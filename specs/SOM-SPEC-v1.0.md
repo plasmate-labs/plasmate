@@ -272,9 +272,9 @@ field MUST be omitted when the object would be empty.
 | `list` | string | Associated datalist id, when an input uses the `list` attribute. |
 | `minlength` | integer/string | Minimum text length constraint. Invalid source values are preserved as strings. |
 | `maxlength` | integer/string | Maximum text length constraint. Invalid source values are preserved as strings. |
-| `min`       | integer/string | Minimum range/value constraint. Invalid source values are preserved as strings. |
-| `max`       | integer/string | Maximum range/value constraint. Invalid source values are preserved as strings. |
-| `step`      | string  | Step granularity constraint, when present. |
+| `min`       | number/string | Minimum range/value constraint. Numeric source values are emitted as numbers; invalid values are preserved as strings. |
+| `max`       | number/string | Maximum range/value constraint. Numeric source values are emitted as numbers; invalid values are preserved as strings. |
+| `step`      | number/string | Step granularity constraint, when present. Numeric source values are emitted as numbers; invalid values are preserved as strings. |
 | `pattern`   | string  | Pattern constraint from the source element. |
 | `checked`    | boolean | For checkbox/radio: present and `true` when checked. |
 | `group`      | string  | For radio inputs: the `name` attribute identifying the radio group. |

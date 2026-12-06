@@ -76,7 +76,7 @@ export interface PlasmateActionTarget {
   maxlength?: number | string
   min?: number | string
   max?: number | string
-  step?: string
+  step?: number | string
   pattern?: string
   checked?: boolean | string
   expanded?: boolean

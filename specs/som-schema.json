@@ -285,17 +285,22 @@
             },
             "min": {
               "oneOf": [
-                { "type": "integer" },
+                { "type": "number" },
                 { "type": "string" }
               ]
             },
             "max": {
               "oneOf": [
-                { "type": "integer" },
+                { "type": "number" },
                 { "type": "string" }
               ]
             },
-            "step": { "type": "string" },
+            "step": {
+              "oneOf": [
+                { "type": "number" },
+                { "type": "string" }
+              ]
+            },
             "pattern": { "type": "string" },
             "description": { "type": "string" },
             "aria": { "$ref": "#/$defs/AriaState" },

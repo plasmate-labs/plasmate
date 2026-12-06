@@ -177,6 +177,31 @@ class TestParseSom:
         assert isinstance(result, Som)
         assert result.title == "Example Domain"
 
+    def test_parse_numeric_range_constraints(self):
+        payload = {**FIXTURE_SOM}
+        payload["regions"] = [
+            {
+                **FIXTURE_SOM["regions"][2],
+                "elements": [
+                    {
+                        "id": "e_range",
+                        "role": "text_input",
+                        "attrs": {
+                            "input_type": "range",
+                            "min": 0.5,
+                            "max": 100.5,
+                            "step": 2.5,
+                        },
+                    }
+                ],
+            }
+        ]
+        result = parse_som(payload)
+        attrs = result.regions[0].elements[0].attrs
+        assert attrs.min == 0.5
+        assert attrs.max == 100.5
+        assert attrs.step == 2.5
+
     def test_parse_invalid_json_string(self):
         with pytest.raises(ValueError, match="Invalid JSON"):
             parse_som("not valid json {{{")
