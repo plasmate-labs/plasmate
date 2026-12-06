@@ -1873,6 +1873,9 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	if byTest := FindActionTargetByTestID(som, "settings-save"); byTest == nil || byTest.ID != save.ID {
 		t.Fatalf("FindActionTargetByTestID = %#v, want %s", byTest, save.ID)
 	}
+	if byAccessKey := FindActionTarget(som, " S ", "accesskey"); byAccessKey == nil || byAccessKey.ID != save.ID {
+		t.Fatalf("FindActionTarget(accesskey) = %#v, want %s", byAccessKey, save.ID)
+	}
 	if byTests := FindActionTargetsByTestID(som, "settings-save"); len(byTests) != 1 || byTests[0].ID != save.ID {
 		t.Fatalf("FindActionTargetsByTestID = %#v, want %s", byTests, save.ID)
 	}
@@ -1927,6 +1930,9 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	}
 	if index.ByTestID["settings-save"].ID != save.ID {
 		t.Fatalf("ByTestID[settings-save] missing save target")
+	}
+	if index.ByAccessKey["s"].ID != save.ID {
+		t.Fatalf("ByAccessKey[s] missing save target")
 	}
 	if index.ByLabel["plan"].ID != "e_plan" {
 		t.Fatalf("ByLabel[plan] = %#v, want e_plan", index.ByLabel["plan"])
@@ -1994,6 +2000,9 @@ func TestActionPlanLookupHelpers(t *testing.T) {
 	}
 	if found := FindActionTargetInIndex(index, "Plan", "label"); found == nil || found.ID != "e_plan" {
 		t.Fatalf("FindActionTargetInIndex(label) = %#v, want e_plan", found)
+	}
+	if found := FindActionTargetInIndex(index, " S ", "accesskey"); found == nil || found.ID != save.ID {
+		t.Fatalf("FindActionTargetInIndex(accesskey) = %#v, want %s", found, save.ID)
 	}
 }
 
