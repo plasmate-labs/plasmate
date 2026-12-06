@@ -217,7 +217,8 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   element's accessible label, authored text, or `aria-label`/title/placeholder/
 ///   `alt`/`description`/`aria-description` fallbacks (including nested ARIA descriptions),
 ///   case-insensitively, preserving parent context.
-/// - Id: `#some-id` - region id first, then SOM element `id` or `html_id`
+/// - Id: `#some-id`, `id^=<prefix>`, `id$=<suffix>`, or `id*=<substring>` -
+///   region id first for exact ids, then SOM element `id` or `html_id`
 ///
 /// Unrecognised selectors return the full SOM unchanged (with a warning to stderr).
 /// If a recognised selector matches nothing, the full SOM is returned (with a
@@ -1954,6 +1955,14 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
         return filter_som_by_label(som, selector, &label);
     }
 
+    // Compact ID operators mirror the CSS forms below while remaining easy
+    // to pass through CLI flags and JSON arguments.
+    if let Some((matcher, value)) = parse_named_id_string_selector(selector_for_id) {
+        return filter_som_elements(som, selector, |element| {
+            element_has_attribute_value(element, "id", &value, matcher)
+        });
+    }
+
     // Match elements that expose a specific action in their compact action list.
     let action = selector_lower
         .strip_prefix("action")
@@ -2091,6 +2100,32 @@ fn parse_id_selector(selector: &str) -> Option<&str> {
         })?;
     let id = strip_selector_quotes(id);
     (!id.is_empty()).then_some(id)
+}
+
+fn parse_named_id_string_selector(selector: &str) -> Option<(AttributeMatcher, String)> {
+    let rest = selector
+        .get(..2)
+        .filter(|prefix| prefix.eq_ignore_ascii_case("id"))
+        .and_then(|_| selector.get(2..))?;
+    let trimmed = rest.trim_start();
+    let (operator, value) = ["^", "$", "*"]
+        .into_iter()
+        .find_map(|operator| {
+            let after_operator = trimmed.strip_prefix(operator)?.trim_start();
+            let value = after_operator.strip_prefix('=')?.trim();
+            Some((operator, value))
+        })?;
+    let value = strip_selector_quotes(value);
+    if value.is_empty() {
+        return None;
+    }
+    let matcher = match operator {
+        "^" => AttributeMatcher::Prefix,
+        "$" => AttributeMatcher::Suffix,
+        "*" => AttributeMatcher::Substring,
+        _ => return None,
+    };
+    Some((matcher, value.to_string()))
 }
 
 fn parse_class_selector(selector: &str) -> Option<Vec<String>> {
@@ -5659,6 +5694,30 @@ mod tests {
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
             assert_eq!(filtered.regions[0].elements[0].id, "e-css-id");
+        }
+    }
+
+    #[test]
+    fn test_selector_matches_compact_id_operators() {
+        let mut som = make_test_som();
+        som.regions[1].elements.push(Element {
+            id: "e-compact-id".to_string(),
+            role: ElementRole::Button,
+            html_id: Some("save-primary".to_string()),
+            text: None,
+            label: None,
+            actions: None,
+            attrs: None,
+            children: None,
+            hints: None,
+            shadow: None,
+        });
+
+        for selector in ["id^=save-", "id$=primary", "id*=ve-pri", "id ^ = save-"] {
+            let filtered = apply_selector(&som, selector);
+            assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(filtered.regions[0].elements[0].id, "e-compact-id");
         }
     }
 
