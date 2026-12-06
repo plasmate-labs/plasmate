@@ -62,6 +62,29 @@ const whitespaceLabelTarget = extractPlasmateActionTargets({
 })
 assert.equal(whitespaceLabelTarget[0].label, 'Use trimmed fallback text')
 
+const attributeHtmlIdTarget = extractPlasmateActionTargets({
+  regions: [
+    {
+      elements: [
+        {
+          id: 'e_attribute_html_id',
+          role: 'button',
+          label: 'Attribute id',
+          actions: ['click'],
+          attrs: { html_id: 'attribute-button' },
+        },
+      ],
+    },
+  ],
+})
+assert.equal(attributeHtmlIdTarget[0].html_id, 'attribute-button')
+assert.equal(
+  findPlasmateActionTarget(attributeHtmlIdTarget, 'attribute-button', {
+    by: 'html_id',
+  })?.id,
+  'e_attribute_html_id',
+)
+
 const normalizedTarget = normalizePlasmateActionTarget({
   id: 'e_direct_target',
   role: 'button',

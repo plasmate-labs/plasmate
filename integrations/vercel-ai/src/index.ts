@@ -325,7 +325,7 @@ function collectSomElements(elements: readonly PlasmateSomElement[] = []) {
 function copyStringAttr(
   item: PlasmateActionTarget,
   attrs: Record<string, unknown>,
-  key: 'href' | 'target' | 'rel' | 'hreflang' | 'type' | 'referrerpolicy' | 'input_type' | 'value' | 'name' | 'accept' | 'placeholder' | 'description' | 'group' | 'autocomplete' | 'inputmode' | 'enterkeyhint' | 'autocapitalize' | 'dirname' | 'form' | 'list' | 'popovertarget' | 'popovertargetaction' | 'commandfor' | 'command' | 'popover' | 'button_type' | 'formaction' | 'formmethod' | 'formenctype' | 'formtarget' | 'accesskey' | 'title' | 'source_role' | 'test_id' | 'pattern' | 'step'
+  key: 'href' | 'target' | 'rel' | 'hreflang' | 'type' | 'referrerpolicy' | 'input_type' | 'value' | 'name' | 'accept' | 'placeholder' | 'description' | 'group' | 'autocomplete' | 'inputmode' | 'enterkeyhint' | 'autocapitalize' | 'dirname' | 'form' | 'list' | 'popovertarget' | 'popovertargetaction' | 'commandfor' | 'command' | 'popover' | 'button_type' | 'formaction' | 'formmethod' | 'formenctype' | 'formtarget' | 'accesskey' | 'html_id' | 'title' | 'source_role' | 'test_id' | 'pattern' | 'step'
 ) {
   if (typeof attrs[key] === 'string' && attrs[key].length > 0) {
     item[key] = attrs[key]
@@ -387,7 +387,11 @@ export function extractPlasmateActionTargets(
       const label = element.label?.trim() || element.text?.trim()
 
       if (label) target.label = label
-      if (element.html_id) target.html_id = element.html_id
+      if (element.html_id) {
+        target.html_id = element.html_id
+      } else {
+        copyStringAttr(target, attrs, 'html_id')
+      }
       copyFormContext(target, region)
       copyStringAttr(target, attrs, 'href')
       copyStringAttr(target, attrs, 'target')
