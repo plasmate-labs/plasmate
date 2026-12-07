@@ -6345,19 +6345,26 @@ pub async fn handle_toggle(
         .with_session(&params.session_id, |session| {
             let effective_html = session.target.effective_html.clone();
             let url = session.target.current_url.clone();
-            (effective_html, url)
+            let som = session.target.current_som.clone();
+            (effective_html, url, som)
         })
         .await;
 
-    let (effective_html, url) = match session_data {
-        Some((Some(html), Some(url))) => (html, url),
-        Some((None, _)) | Some((_, None)) => {
+    let (effective_html, url, som) = match session_data {
+        Some((Some(html), Some(url), Some(som))) => (html, url, som),
+        Some((None, _, _)) | Some((_, None, _)) | Some((_, _, None)) => {
             return no_page_loaded_response();
         }
         None => {
             return error_response(&format!("Session not found: {}", params.session_id));
         }
     };
+
+    if let Some(element) = find_som_element_by_id(&som, &params.element_id) {
+        if let Some(reason) = interaction_block_reason(element) {
+            return error_response(&format!("Element is {reason}: {}", params.element_id));
+        }
+    }
 
     // Run JS to toggle the element
     let element_id = params.element_id.clone();
@@ -8486,6 +8493,50 @@ mod tests {
         .await;
         assert_eq!(failed["isError"], true, "{failed}");
         let message = format!("Element is readonly: {input_id}");
+        assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    async fn toggle_disabled_element_fails_closed_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Locked</title></head><body><main><input id='alerts' type='checkbox' disabled checked></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/locked".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/locked").unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let checkbox_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("alerts"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the disabled checkbox")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_toggle(
+            &json!({"session_id": session_id, "element_id": checkbox_id}),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert_eq!(failed["isError"], true, "{failed}");
+        let message = format!("Element is disabled: {checkbox_id}");
         assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
         assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
     }
