@@ -315,7 +315,7 @@ def get_action_plan_cache_key(item: Dict[str, object]) -> str:
         _compact_string(item.get("label")),
         ",".join(str(action) for action in action_values) or None,
         _compact_string(item.get("name")),
-        _compact_string(item.get("href")),
+        _normalize_href(item.get("href")),
         _compact_string(item.get("input_type")),
         _compact_string(item.get("group")),
         _compact_string(item.get("placeholder")),

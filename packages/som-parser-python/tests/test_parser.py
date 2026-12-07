@@ -1128,6 +1128,19 @@ class TestGetActionPlan:
         assert find_action_target(som, " /billing ")["id"] == "e_billing"
         assert index["by_href"]["/billing"]["cache_key"] == billing["cache_key"]
 
+    def test_href_whitespace_does_not_change_action_cache_key(self):
+        trimmed_payload = json.loads(json.dumps(FIXTURE_SOM))
+        padded_payload = json.loads(json.dumps(FIXTURE_SOM))
+        trimmed_payload["regions"][0]["elements"][0]["attrs"]["href"] = "/"
+        padded_payload["regions"][0]["elements"][0]["attrs"]["href"] = "  /  "
+
+        trimmed = find_action_target(parse_som(trimmed_payload), "e_1", by="id")
+        padded = find_action_target(parse_som(padded_payload), "e_1", by="id")
+
+        assert trimmed is not None
+        assert padded is not None
+        assert trimmed["cache_key"] == padded["cache_key"]
+
     def test_plural_href_lookup_preserves_duplicates_and_filters_disabled(self):
         payload = json.loads(json.dumps(FIXTURE_SOM))
         payload["regions"][0]["elements"].extend(
