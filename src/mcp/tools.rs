@@ -6043,6 +6043,25 @@ pub async fn handle_select_option(
     if let Some(reason) = interaction_block_reason(element) {
         return error_response(&format!("Element is {reason}: {}", params.element_id));
     }
+    let normalized_value = params.value.split_whitespace().collect::<Vec<_>>().join(" ");
+    let disabled_option = element
+        .attrs
+        .as_ref()
+        .and_then(|attrs| attrs.get("options"))
+        .and_then(Value::as_array)
+        .and_then(|options| {
+            options.iter().find(|option| {
+                let matches = option.get("value").and_then(Value::as_str)
+                    == Some(params.value.as_str())
+                    || option.get("text").and_then(Value::as_str).is_some_and(|text| {
+                        text.split_whitespace().collect::<Vec<_>>().join(" ") == normalized_value
+                    });
+                matches && option.get("disabled").and_then(Value::as_bool) == Some(true)
+            })
+        });
+    if disabled_option.is_some() {
+        return error_response(&format!("Option is disabled: {}", params.value));
+    }
 
     // Run JS to select option
     let element_id = params.element_id.clone();
@@ -6066,7 +6085,11 @@ pub async fn handle_select_option(
                         var optionLabel = (el.options[i].getAttribute('label') || '').replace(/\s+/g, ' ').trim();
                         var optionText = (el.options[i].text || '').replace(/\s+/g, ' ').trim();
                         if (el.options[i].value === '{}' || optionText === '{}' || (optionLabel && optionLabel === '{}')) {{
-                            if (el.options[i].disabled) {{
+                            var optionGroup = el.options[i].parentElement;
+                            var optionDisabled = el.options[i].disabled ||
+                                (optionGroup && optionGroup.tagName === 'OPTGROUP' &&
+                                    (optionGroup.disabled || optionGroup.getAttribute('disabled') !== null));
+                            if (optionDisabled) {{
                                 return JSON.stringify({{ error: 'Option is disabled: {}' }});
                             }}
                             if (el.multiple) {{
@@ -10640,6 +10663,57 @@ mod tests {
                 session.target.effective_html = Some(html.to_string());
                 session.target.current_som = Some(
                     plasmate::som::compiler::compile(html, "https://example.test/disabled-option")
+                        .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let element_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("plan"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the select")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let failed = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": element_id,
+                "value": "pro"
+            }),
+            &reqwest::Client::new(),
+            &sessions,
+        )
+        .await;
+
+        assert_eq!(failed["isError"], true, "{failed}");
+        assert_eq!(
+            failed["content"][0]["text"].as_str(),
+            Some("Option is disabled: pro")
+        );
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn select_option_disabled_optgroup_fails_closed_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Disabled groups</title></head><body><main><select id='plan'><option value='free' selected>Free</option><optgroup label='Paid plans' disabled><option value='pro'>Pro</option></optgroup></select></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/disabled-optgroup".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/disabled-optgroup")
                         .unwrap(),
                 );
                 session.target.rebuild_node_map();
