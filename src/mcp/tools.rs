@@ -6131,7 +6131,10 @@ pub async fn handle_select_option(
                 }}
                 if (el.getAttribute('role') === 'option') {{
                     var optionText = (el.textContent || '').replace(/\s+/g, ' ').trim();
-                    if (optionText !== '{}') {{
+                    var optionLabel = (el.getAttribute('aria-label') || '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                    if (optionText !== '{}' && optionLabel !== '{}') {{
                         return JSON.stringify({{ error: 'Option not found: {}' }});
                     }}
                     var optionContainer = el.parentElement;
@@ -6143,7 +6146,7 @@ pub async fn handle_select_option(
                     }}
                     el.dispatchEvent(new Event('input', {{ bubbles: true }}));
                     el.dispatchEvent(new Event('change', {{ bubbles: true }}));
-                    return JSON.stringify({{ selected: true, value: optionText }});
+                    return JSON.stringify({{ selected: true, value: optionLabel || optionText }});
                 }}
                 return JSON.stringify({{ error: 'Element is not a <select>, ARIA option, or radio' }});
             }})()
@@ -10300,6 +10303,67 @@ mod tests {
             .expect("toggled SOM must keep the ARIA switch");
         assert_eq!(switch["role"], "checkbox", "{switch}");
         assert_eq!(switch["attrs"]["aria"]["checked"], false, "{switch}");
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn select_option_resolves_aria_labelled_option() {
+        let options = stateful_worker_options(Duration::from_secs(5));
+        let sessions = Arc::new(SessionManager::with_worker_options(options));
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Plans</title></head><body><main>\
+            <div role='listbox' aria-label='Plans'>\
+                <div id='enterprise' role='option' aria-label='Enterprise' aria-selected='false'></div>\
+                <div id='starter' role='option' aria-selected='true'>Starter</div>\
+            </div>\
+        </main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/plans".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/plans").unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let element_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("enterprise"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the labelled ARIA option")
+            })
+            .await
+            .unwrap();
+
+        let selected = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": element_id,
+                "value": "Enterprise"
+            }),
+            &reqwest::Client::new(),
+            &sessions,
+        )
+        .await;
+
+        assert!(selected.get("isError").is_none(), "{selected}");
+        let payload = tool_payload(&selected);
+        assert_eq!(payload["title"], "Plans");
+        let option = payload["regions"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|region| region["elements"].as_array().into_iter().flatten())
+            .find(|element| element["html_id"] == "enterprise")
+            .expect("updated SOM must keep the labelled ARIA option");
+        assert_eq!(option["attrs"]["aria"]["selected"], true, "{option}");
     }
 
     #[tokio::test]
