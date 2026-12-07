@@ -5603,7 +5603,7 @@ pub fn scroll_definition() -> ToolDefinition {
 pub fn toggle_definition() -> ToolDefinition {
     ToolDefinition {
         name: "toggle".to_string(),
-        description: "Toggle a checkbox, radio button, details/summary widget, or ARIA switch/checkbox by its SOM element ID. Returns the updated page SOM.".to_string(),
+        description: "Toggle a checkbox, radio button, details/summary widget, or ARIA switch/checkbox by its SOM element ID. Fails closed when the compiled SOM element does not advertise action:toggle or is disabled, aria-disabled, or inert, without mutating session HTML. Returns the updated page SOM.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -6372,6 +6372,16 @@ pub async fn handle_toggle(
     if let Some(element) = find_som_element_by_id(&som, &params.element_id) {
         if let Some(reason) = interaction_block_reason(element) {
             return error_response(&format!("Element is {reason}: {}", params.element_id));
+        }
+        if !element
+            .actions
+            .as_ref()
+            .is_some_and(|actions| actions.iter().any(|action| action == "toggle"))
+        {
+            return error_response(&format!(
+                "Element does not support toggle: {}",
+                params.element_id
+            ));
         }
     }
 
@@ -8546,6 +8556,51 @@ mod tests {
         .await;
         assert_eq!(failed["isError"], true, "{failed}");
         let message = format!("Element is disabled: {checkbox_id}");
+        assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    async fn toggle_non_toggle_element_fails_before_javascript_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Action guard</title></head><body><main><button id='submit'>Submit</button></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/action-guard".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/action-guard")
+                        .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let button_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("submit"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the button")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_toggle(
+            &json!({"session_id": session_id, "element_id": button_id}),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert_eq!(failed["isError"], true, "{failed}");
+        let message = format!("Element does not support toggle: {button_id}");
         assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
         assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
     }
