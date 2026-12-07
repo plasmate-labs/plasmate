@@ -748,17 +748,18 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 }
                 _ => false,
             };
-            element.attrs.as_ref().is_some_and(|attrs| {
+            let current_value = element.attrs.as_ref().and_then(|attrs| {
                 attrs
                     .get("aria-current")
                     .or_else(|| attrs.get("aria_current"))
-                    .is_some_and(matches_state)
-                    || attrs
-                        .get("aria")
-                        .and_then(serde_json::Value::as_object)
-                        .and_then(|aria| aria.get("current"))
-                        .is_some_and(matches_state)
-            })
+                    .or_else(|| {
+                        attrs
+                            .get("aria")
+                            .and_then(serde_json::Value::as_object)
+                            .and_then(|aria| aria.get("current"))
+                    })
+            });
+            current_value.map_or(!wants_current, matches_state)
         });
     }
 
@@ -9522,6 +9523,24 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, vec!["e1", "e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_negative_current_selector_matches_missing_state() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria": {"current": "step"}}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-current": "page"}));
+
+        for selector in ["current=false", "not-current", "not_current", "not current"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, vec!["e3"], "selector: {selector}");
         }
     }
 
