@@ -5543,7 +5543,7 @@ pub fn type_text_definition() -> ToolDefinition {
 pub fn select_option_definition() -> ToolDefinition {
     ToolDefinition {
         name: "select_option".to_string(),
-        description: "Select an option in a <select> dropdown, ARIA listbox option, or native radio group by element ID and option value or visible label, including a compiled option label attribute or whitespace-normalized option text. Returns the updated page SOM. On a multiple select, the matched option is added without clearing other selected options. Use this when a compiled element advertises action:select, including ARIA options and radios.".to_string(),
+        description: "Select an option in a <select> dropdown, ARIA listbox option, or native radio group by element ID and option value or visible label, including a compiled option label attribute or whitespace-normalized option text. Fails closed when the compiled SOM element does not advertise action:select or is disabled, aria-disabled, or inert, without mutating session HTML. Returns the updated page SOM. On a multiple select, the matched option is added without clearing other selected options. Use this when a compiled element advertises action:select, including ARIA options and radios.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -5603,7 +5603,7 @@ pub fn scroll_definition() -> ToolDefinition {
 pub fn toggle_definition() -> ToolDefinition {
     ToolDefinition {
         name: "toggle".to_string(),
-        description: "Toggle a checkbox, radio button, details/summary widget, or ARIA switch/checkbox by its SOM element ID. Returns the updated page SOM.".to_string(),
+        description: "Toggle a checkbox, radio button, details/summary widget, or ARIA switch/checkbox by its SOM element ID. Fails closed when the compiled SOM element does not advertise action:toggle or is disabled, aria-disabled, or inert, without mutating session HTML. Returns the updated page SOM.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -5626,7 +5626,7 @@ pub fn toggle_definition() -> ToolDefinition {
 pub fn clear_definition() -> ToolDefinition {
     ToolDefinition {
         name: "clear".to_string(),
-        description: "Clear the value of a text input or textarea by its SOM element ID. Returns the updated page SOM. Fails closed when the compiled SOM element does not advertise action:clear, without mutating session HTML.".to_string(),
+        description: "Clear the value of a text input or textarea by its SOM element ID. Returns the updated page SOM. Fails closed when the compiled SOM element does not advertise action:clear or is disabled, aria-disabled, readonly, or inert, without mutating session HTML.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -6011,19 +6011,38 @@ pub async fn handle_select_option(
         .with_session(&params.session_id, |session| {
             let effective_html = session.target.effective_html.clone();
             let url = session.target.current_url.clone();
-            (effective_html, url)
+            let som = session.target.current_som.clone();
+            (effective_html, url, som)
         })
         .await;
 
-    let (effective_html, url) = match session_data {
-        Some((Some(html), Some(url))) => (html, url),
-        Some((None, _)) | Some((_, None)) => {
+    let (effective_html, url, som) = match session_data {
+        Some((Some(html), Some(url), Some(som))) => (html, url, som),
+        Some((None, _, _)) | Some((_, None, _)) | Some((_, _, None)) => {
             return no_page_loaded_response();
         }
         None => {
             return error_response(&format!("Session not found: {}", params.session_id));
         }
     };
+
+    let element = match find_som_element_by_id(&som, &params.element_id) {
+        Some(element) => element,
+        None => return error_response(&format!("Element not found: {}", params.element_id)),
+    };
+    if !element
+        .actions
+        .as_ref()
+        .is_some_and(|actions| actions.iter().any(|action| action == "select"))
+    {
+        return error_response(&format!(
+            "Element does not support select: {}",
+            params.element_id
+        ));
+    }
+    if let Some(reason) = interaction_block_reason(element) {
+        return error_response(&format!("Element is {reason}: {}", params.element_id));
+    }
 
     // Run JS to select option
     let element_id = params.element_id.clone();
@@ -6345,19 +6364,36 @@ pub async fn handle_toggle(
         .with_session(&params.session_id, |session| {
             let effective_html = session.target.effective_html.clone();
             let url = session.target.current_url.clone();
-            (effective_html, url)
+            let som = session.target.current_som.clone();
+            (effective_html, url, som)
         })
         .await;
 
-    let (effective_html, url) = match session_data {
-        Some((Some(html), Some(url))) => (html, url),
-        Some((None, _)) | Some((_, None)) => {
+    let (effective_html, url, som) = match session_data {
+        Some((Some(html), Some(url), Some(som))) => (html, url, som),
+        Some((None, _, _)) | Some((_, None, _)) | Some((_, _, None)) => {
             return no_page_loaded_response();
         }
         None => {
             return error_response(&format!("Session not found: {}", params.session_id));
         }
     };
+
+    if let Some(element) = find_som_element_by_id(&som, &params.element_id) {
+        if let Some(reason) = interaction_block_reason(element) {
+            return error_response(&format!("Element is {reason}: {}", params.element_id));
+        }
+        if !element
+            .actions
+            .as_ref()
+            .is_some_and(|actions| actions.iter().any(|action| action == "toggle"))
+        {
+            return error_response(&format!(
+                "Element does not support toggle: {}",
+                params.element_id
+            ));
+        }
+    }
 
     // Run JS to toggle the element
     let element_id = params.element_id.clone();
@@ -6502,6 +6538,9 @@ pub async fn handle_clear(
             "Element does not support clear: {}",
             params.element_id
         ));
+    }
+    if let Some(reason) = typing_block_reason(element) {
+        return error_response(&format!("Element is {reason}: {}", params.element_id));
     }
 
     // Run JS to clear the element value
@@ -8440,6 +8479,139 @@ mod tests {
             failed["content"][0]["text"].as_str(),
             Some(message.as_str())
         );
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    async fn clear_readonly_element_fails_closed_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Locked</title></head><body><main><input id='coupon' readonly value='SAVE'></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/locked".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/locked").unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let input_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("coupon"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the readonly input")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_clear(
+            &json!({"session_id": session_id, "element_id": input_id}),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert_eq!(failed["isError"], true, "{failed}");
+        let message = format!("Element is readonly: {input_id}");
+        assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    async fn toggle_disabled_element_fails_closed_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Locked</title></head><body><main><input id='alerts' type='checkbox' disabled checked></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/locked".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/locked").unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let checkbox_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("alerts"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the disabled checkbox")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_toggle(
+            &json!({"session_id": session_id, "element_id": checkbox_id}),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert_eq!(failed["isError"], true, "{failed}");
+        let message = format!("Element is disabled: {checkbox_id}");
+        assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    async fn toggle_non_toggle_element_fails_before_javascript_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Action guard</title></head><body><main><button id='submit'>Submit</button></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/action-guard".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/action-guard")
+                        .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let button_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("submit"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the button")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_toggle(
+            &json!({"session_id": session_id, "element_id": button_id}),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert_eq!(failed["isError"], true, "{failed}");
+        let message = format!("Element does not support toggle: {button_id}");
+        assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
         assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
     }
 
@@ -10391,6 +10563,107 @@ mod tests {
             free.get("selected").is_none() || free["selected"] == false,
             "free sibling must be unselected: {free}"
         );
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn select_option_disabled_control_fails_closed_and_preserves_session() {
+        let options = stateful_worker_options(Duration::from_secs(5));
+        let sessions = Arc::new(SessionManager::with_worker_options(options));
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Locked filters</title></head><body><main><select id='plan' disabled><option value='free' selected>Free</option><option value='pro'>Pro</option></select></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/locked-filters".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/locked-filters")
+                        .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let element_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("plan"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the disabled select")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": element_id,
+                "value": "pro"
+            }),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert_eq!(failed["isError"], true, "{failed}");
+        let message = format!("Element is disabled: {element_id}");
+        assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn select_option_non_select_element_fails_before_javascript_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Action guard</title></head><body><main><button id='submit'>Submit</button></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/action-guard".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/action-guard")
+                        .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let button_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("submit"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the button")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": button_id,
+                "value": "Submit"
+            }),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert_eq!(failed["isError"], true, "{failed}");
+        let message = format!("Element does not support select: {button_id}");
+        assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
     }
 
     #[tokio::test]
