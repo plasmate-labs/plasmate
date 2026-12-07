@@ -131,6 +131,8 @@ export interface OpenPageOptions {
 /** Options for the SOM returned by navigateTo. */
 export interface NavigateToOptions {
   selector?: string;
+  /** Opt in to bounded, privacy-safe in-memory action tracing for this session. */
+  trace?: boolean;
 }
 
 /** Screenshot behavior for bounded structured-first inspection. */
@@ -698,6 +700,7 @@ export class Plasmate extends EventEmitter {
    * @param sessionId - Session ID from openPage
    * @param url - Absolute or session-relative URL
    * @param options.selector - Optional SOM region, role, action, or element-id filter
+   * @param options.trace - Opt in to bounded, privacy-safe in-memory action tracing
    */
   async navigateTo(
     sessionId: string,
@@ -709,6 +712,7 @@ export class Plasmate extends EventEmitter {
       url,
     };
     if (options?.selector != null) args.selector = options.selector;
+    if (options?.trace != null) args.trace = options.trace;
     return somFromOpenPage(
       await this.callTool('navigate_to', args) as OpenPagePayload,
     );
