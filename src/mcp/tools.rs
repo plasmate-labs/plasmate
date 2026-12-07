@@ -6130,6 +6130,19 @@ pub async fn handle_select_option(
                     return JSON.stringify({{ selected: true, value: el.value }});
                 }}
                 if (el.getAttribute('role') === 'option') {{
+                    var optionDisabled = false;
+                    var optionAncestor = el;
+                    while (optionAncestor) {{
+                        var ariaDisabled = (optionAncestor.getAttribute('aria-disabled') || '').toLowerCase();
+                        if (ariaDisabled === 'true' || optionAncestor.hasAttribute('inert')) {{
+                            optionDisabled = true;
+                            break;
+                        }}
+                        optionAncestor = optionAncestor.parentElement;
+                    }}
+                    if (optionDisabled) {{
+                        return JSON.stringify({{ error: 'Option is disabled: {}' }});
+                    }}
                     var optionText = (el.textContent || '').replace(/\s+/g, ' ').trim();
                     var optionLabel = (el.getAttribute('aria-label') || '')
                         .replace(/\s+/g, ' ')
@@ -10364,6 +10377,67 @@ mod tests {
             .find(|element| element["html_id"] == "enterprise")
             .expect("updated SOM must keep the labelled ARIA option");
         assert_eq!(option["attrs"]["aria"]["selected"], true, "{option}");
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn select_option_live_disabled_aria_ancestor_fails_closed() {
+        let options = stateful_worker_options(Duration::from_secs(5));
+        let sessions = Arc::new(SessionManager::with_worker_options(options));
+        let session_id = sessions.create_session().await.unwrap();
+        let source_html = "<html><head><title>Plans</title></head><body><main>\
+            <div role='listbox' aria-label='Plans'>\
+                <div id='enterprise' role='option' aria-label='Enterprise' aria-selected='false'></div>\
+            </div>\
+        </main></body></html>";
+        let live_html = source_html.replace("aria-label='Plans'", "aria-label='Plans' aria-disabled='true'");
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/live-disabled-plans".to_string());
+                session.target.current_html = Some(source_html.to_string());
+                session.target.effective_html = Some(live_html);
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(
+                        source_html,
+                        "https://example.test/live-disabled-plans",
+                    )
+                    .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let element_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("enterprise"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the ARIA option")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+
+        let failed = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": element_id,
+                "value": "Enterprise"
+            }),
+            &reqwest::Client::new(),
+            &sessions,
+        )
+        .await;
+
+        assert_eq!(failed["isError"], true, "{failed}");
+        assert_eq!(
+            failed["content"][0]["text"].as_str(),
+            Some("Option is disabled: Enterprise")
+        );
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
     }
 
     #[tokio::test]
