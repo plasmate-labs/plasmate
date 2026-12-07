@@ -5626,7 +5626,7 @@ pub fn toggle_definition() -> ToolDefinition {
 pub fn clear_definition() -> ToolDefinition {
     ToolDefinition {
         name: "clear".to_string(),
-        description: "Clear the value of a text input or textarea by its SOM element ID. Returns the updated page SOM. Fails closed when the compiled SOM element does not advertise action:clear, without mutating session HTML.".to_string(),
+        description: "Clear the value of a text input or textarea by its SOM element ID. Returns the updated page SOM. Fails closed when the compiled SOM element does not advertise action:clear or is disabled, aria-disabled, readonly, or inert, without mutating session HTML.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -6502,6 +6502,9 @@ pub async fn handle_clear(
             "Element does not support clear: {}",
             params.element_id
         ));
+    }
+    if let Some(reason) = typing_block_reason(element) {
+        return error_response(&format!("Element is {reason}: {}", params.element_id));
     }
 
     // Run JS to clear the element value
@@ -8440,6 +8443,50 @@ mod tests {
             failed["content"][0]["text"].as_str(),
             Some(message.as_str())
         );
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    async fn clear_readonly_element_fails_closed_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Locked</title></head><body><main><input id='coupon' readonly value='SAVE'></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/locked".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/locked").unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let input_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("coupon"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the readonly input")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_clear(
+            &json!({"session_id": session_id, "element_id": input_id}),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert_eq!(failed["isError"], true, "{failed}");
+        let message = format!("Element is readonly: {input_id}");
+        assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
         assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
     }
 
