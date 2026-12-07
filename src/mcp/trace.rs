@@ -428,7 +428,10 @@ fn replay_target(
     som: Option<&Som>,
     element_id: Option<&str>,
 ) -> Option<ReplayTarget> {
-    let element = find_element(som?, element_id?)?;
+    let som = som?;
+    let element_id = element_id?;
+    let element =
+        find_element(som, element_id).or_else(|| find_element_by_html_id(som, element_id))?;
     Some(target_for_element(key, element))
 }
 
@@ -639,6 +642,38 @@ fn find_element<'a>(som: &'a Som, id: &str) -> Option<&'a Element> {
     for region in &som.regions {
         if let Some(element) = find_element_in(&region.elements, id) {
             return Some(element);
+        }
+    }
+    None
+}
+
+fn find_element_by_html_id<'a>(som: &'a Som, html_id: &str) -> Option<&'a Element> {
+    for region in &som.regions {
+        if let Some(element) = find_element_by_html_id_in(&region.elements, html_id) {
+            return Some(element);
+        }
+    }
+    None
+}
+
+fn find_element_by_html_id_in<'a>(elements: &'a [Element], html_id: &str) -> Option<&'a Element> {
+    for element in elements {
+        if element.html_id.as_deref() == Some(html_id) {
+            return Some(element);
+        }
+        if let Some(found) = element
+            .children
+            .as_deref()
+            .and_then(|children| find_element_by_html_id_in(children, html_id))
+        {
+            return Some(found);
+        }
+        if let Some(found) = element
+            .shadow
+            .as_ref()
+            .and_then(|shadow| find_element_by_html_id_in(&shadow.elements, html_id))
+        {
+            return Some(found);
         }
     }
     None
@@ -937,6 +972,18 @@ mod tests {
             state.fingerprint,
             other_log.page_state(Some(raw_url), Some(&som)).fingerprint
         );
+    }
+
+    #[test]
+    fn replay_target_accepts_authored_html_id() {
+        let log = TraceLog::new();
+        let som = sample_som();
+
+        let target = log.replay_target(Some(&som), Some("submit")).unwrap();
+        let som_id_target = log.replay_target(Some(&som), Some("e1")).unwrap();
+
+        assert_eq!(target.stable_key, som_id_target.stable_key);
+        assert_eq!(target.role, "button");
     }
 
     #[test]
