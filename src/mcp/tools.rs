@@ -6176,6 +6176,8 @@ pub async fn handle_select_option(
         escaped_value,
         escaped_value,
         escaped_value,
+        escaped_value,
+        escaped_value,
         escaped_value
     );
     let select_result =
