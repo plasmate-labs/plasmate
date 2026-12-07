@@ -6011,19 +6011,28 @@ pub async fn handle_select_option(
         .with_session(&params.session_id, |session| {
             let effective_html = session.target.effective_html.clone();
             let url = session.target.current_url.clone();
-            (effective_html, url)
+            let som = session.target.current_som.clone();
+            (effective_html, url, som)
         })
         .await;
 
-    let (effective_html, url) = match session_data {
-        Some((Some(html), Some(url))) => (html, url),
-        Some((None, _)) | Some((_, None)) => {
+    let (effective_html, url, som) = match session_data {
+        Some((Some(html), Some(url), Some(som))) => (html, url, som),
+        Some((None, _, _)) | Some((_, None, _)) | Some((_, _, None)) => {
             return no_page_loaded_response();
         }
         None => {
             return error_response(&format!("Session not found: {}", params.session_id));
         }
     };
+
+    let element = match find_som_element_by_id(&som, &params.element_id) {
+        Some(element) => element,
+        None => return error_response(&format!("Element not found: {}", params.element_id)),
+    };
+    if let Some(reason) = interaction_block_reason(element) {
+        return error_response(&format!("Element is {reason}: {}", params.element_id));
+    }
 
     // Run JS to select option
     let element_id = params.element_id.clone();
@@ -10489,6 +10498,57 @@ mod tests {
             free.get("selected").is_none() || free["selected"] == false,
             "free sibling must be unselected: {free}"
         );
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn select_option_disabled_control_fails_closed_and_preserves_session() {
+        let options = stateful_worker_options(Duration::from_secs(5));
+        let sessions = Arc::new(SessionManager::with_worker_options(options));
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Locked filters</title></head><body><main><select id='plan' disabled><option value='free' selected>Free</option><option value='pro'>Pro</option></select></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/locked-filters".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/locked-filters")
+                        .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let element_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("plan"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the disabled select")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": element_id,
+                "value": "pro"
+            }),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert_eq!(failed["isError"], true, "{failed}");
+        let message = format!("Element is disabled: {element_id}");
+        assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
     }
 
     #[tokio::test]
