@@ -5543,7 +5543,7 @@ pub fn type_text_definition() -> ToolDefinition {
 pub fn select_option_definition() -> ToolDefinition {
     ToolDefinition {
         name: "select_option".to_string(),
-        description: "Select an option in a <select> dropdown, ARIA listbox option, or native radio group by element ID and option value or visible label, including a compiled option label attribute or whitespace-normalized option text. Returns the updated page SOM. On a multiple select, the matched option is added without clearing other selected options. Use this when a compiled element advertises action:select, including ARIA options and radios.".to_string(),
+        description: "Select an option in a <select> dropdown, ARIA listbox option, or native radio group by element ID and option value or visible label, including a compiled option label attribute or whitespace-normalized option text. Fails closed when the compiled SOM element does not advertise action:select or is disabled, aria-disabled, or inert, without mutating session HTML. Returns the updated page SOM. On a multiple select, the matched option is added without clearing other selected options. Use this when a compiled element advertises action:select, including ARIA options and radios.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -6030,6 +6030,16 @@ pub async fn handle_select_option(
         Some(element) => element,
         None => return error_response(&format!("Element not found: {}", params.element_id)),
     };
+    if !element
+        .actions
+        .as_ref()
+        .is_some_and(|actions| actions.iter().any(|action| action == "select"))
+    {
+        return error_response(&format!(
+            "Element does not support select: {}",
+            params.element_id
+        ));
+    }
     if let Some(reason) = interaction_block_reason(element) {
         return error_response(&format!("Element is {reason}: {}", params.element_id));
     }
@@ -10602,6 +10612,56 @@ mod tests {
         .await;
         assert_eq!(failed["isError"], true, "{failed}");
         let message = format!("Element is disabled: {element_id}");
+        assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn select_option_non_select_element_fails_before_javascript_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Action guard</title></head><body><main><button id='submit'>Submit</button></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/action-guard".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/action-guard")
+                        .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let button_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("submit"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the button")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": button_id,
+                "value": "Submit"
+            }),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert_eq!(failed["isError"], true, "{failed}");
+        let message = format!("Element does not support select: {button_id}");
         assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
         assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
     }
