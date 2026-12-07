@@ -8862,7 +8862,7 @@ mod tests {
         let options = stateful_worker_options(Duration::from_secs(5));
         let sessions = Arc::new(SessionManager::with_worker_options(options));
         let session_id = sessions.create_session().await.unwrap();
-        let html = "<html><head><title>Pay</title></head><body><main><button id='pay-now'>Pay</button></main></body></html>";
+        let html = "<html><head><title>Pay</title></head><body><main><!-- __fixture_html_id__ --><button id='pay-now'>Pay</button></main></body></html>";
         sessions
             .with_session(&session_id, |session| {
                 session.target.current_url = Some("https://example.test/pay".to_string());
