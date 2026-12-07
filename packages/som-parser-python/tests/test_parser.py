@@ -1128,6 +1128,38 @@ class TestGetActionPlan:
         assert find_action_target(som, " /billing ")["id"] == "e_billing"
         assert index["by_href"]["/billing"]["cache_key"] == billing["cache_key"]
 
+    def test_plural_href_lookup_preserves_duplicates_and_filters_disabled(self):
+        payload = json.loads(json.dumps(FIXTURE_SOM))
+        payload["regions"][0]["elements"].extend(
+            [
+                {
+                    "id": "e_duplicate_home",
+                    "role": "link",
+                    "text": "Home duplicate",
+                    "actions": ["click"],
+                    "attrs": {"href": "/"},
+                },
+                {
+                    "id": "e_disabled_home",
+                    "role": "link",
+                    "text": "Disabled home",
+                    "actions": ["click"],
+                    "attrs": {"href": "/", "disabled": True},
+                },
+            ]
+        )
+        duplicate_som = parse_som(payload)
+
+        assert [target["id"] for target in find_action_targets_by_href(duplicate_som, "/")] == [
+            "e_1",
+            "e_duplicate_home",
+            "e_disabled_home",
+        ]
+        assert [
+            target["id"]
+            for target in find_action_targets_by_href(duplicate_som, " / ", enabled_only=True)
+        ] == ["e_1", "e_duplicate_home"]
+
     def test_indexes_action_targets_for_replay(self):
         som, expected_targets = _load_action_availability_fixture()
         save = next(target for target in expected_targets if target["id"] == "e_save")

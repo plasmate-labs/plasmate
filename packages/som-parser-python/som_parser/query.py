@@ -564,6 +564,7 @@ def get_action_plan_index(
         "by_html_id": {},
         "by_test_id": {},
         "by_href": {},
+        "by_href_all": {},
         "by_label": {},
         "by_role": {},
         "by_action": {},
@@ -580,8 +581,10 @@ def get_action_plan_index(
             if isinstance(value, str) and value not in index[bucket_key]:
                 index[bucket_key][value] = item
         href = _normalize_href(item.get("href"))
-        if href is not None and href not in index["by_href"]:
-            index["by_href"][href] = item
+        if href is not None:
+            if href not in index["by_href"]:
+                index["by_href"][href] = item
+            index["by_href_all"].setdefault(href, []).append(item)
         role = item.get("role")
         if isinstance(role, str):
             index["by_role"].setdefault(role, []).append(item)
@@ -764,12 +767,9 @@ def find_action_targets_by_href(
     normalized_href = _normalize_href(href)
     if normalized_href is None:
         return []
-    plan = get_enabled_action_plan(som) if enabled_only else get_action_plan(som)
-    return [
-        item
-        for item in plan
-        if _normalize_href(item.get("href")) == normalized_href
-    ]
+    index = get_action_plan_index(som, enabled_only=enabled_only)
+    matches = index["by_href_all"].get(normalized_href, [])
+    return list(matches) if isinstance(matches, list) else []
 
 
 def find_action_target_by_label(
