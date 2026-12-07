@@ -1362,7 +1362,11 @@ fn interactive_node_to_element(
         let accessible_name = label.as_deref().or(text.as_deref()).unwrap_or("");
         let raw_id = generate_element_id(origin, role.as_str(), accessible_name, dom_path);
         let id = id_tracker.register(raw_id);
-        let actions = actions_for_role(&role, tag, &attr_pairs);
+        let actions = if inherited_inert || has_attr(&attr_pairs, "inert") {
+            None
+        } else {
+            actions_for_role(&role, tag, &attr_pairs)
+        };
         let element_attrs = build_element_attrs(
             tag,
             &attr_pairs,
@@ -1475,7 +1479,11 @@ fn node_to_element(
             let accessible_name = label.as_deref().or(text.as_deref()).unwrap_or("");
             let raw_id = generate_element_id(origin, role.as_str(), accessible_name, dom_path);
             let id = id_tracker.register(raw_id);
-            let actions = actions_for_role(&role, tag, &attr_pairs);
+            let actions = if inherited_inert || has_attr(&attr_pairs, "inert") {
+                None
+            } else {
+                actions_for_role(&role, tag, &attr_pairs)
+            };
             let element_attrs = build_element_attrs(
                 tag,
                 &attr_pairs,
@@ -6073,6 +6081,55 @@ mod tests {
             query.actions.as_deref(),
             Some(["type".to_string(), "clear".to_string()].as_slice()),
             "visible text inputs must keep type/clear: {query:?}"
+        );
+    }
+
+    #[test]
+    fn test_inert_controls_do_not_advertise_actions() {
+        let som = compile(
+            r#"
+                <main>
+                    <button id="local" inert>Local</button>
+                    <div inert><input id="nested" value="blocked"></div>
+                    <button id="active">Active</button>
+                </main>
+            "#,
+            "https://example.test/inert",
+        )
+        .unwrap();
+        let elements: Vec<_> = som
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .collect();
+
+        let local = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("local"))
+            .expect("locally inert button should compile");
+        assert_eq!(local.actions, None);
+        assert_eq!(
+            local.attrs.as_ref().and_then(|attrs| attrs.get("inert")),
+            Some(&json!(true))
+        );
+
+        let nested = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("nested"))
+            .expect("nested inert input should compile");
+        assert_eq!(nested.actions, None);
+        assert_eq!(
+            nested.attrs.as_ref().and_then(|attrs| attrs.get("inert")),
+            Some(&json!(true))
+        );
+
+        let active = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("active"))
+            .expect("active button should compile");
+        assert_eq!(
+            active.actions.as_deref(),
+            Some(["click".to_string()].as_slice())
         );
     }
 
