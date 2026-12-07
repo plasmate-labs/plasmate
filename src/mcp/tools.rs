@@ -6287,6 +6287,14 @@ pub async fn handle_scroll(
     let direction = normalize_scroll_direction(&params.direction);
     let pixels = params.pixels;
     let element_id = params.element_id.clone();
+    if let Some(ref element_id) = element_id {
+        let known_element = som
+            .as_ref()
+            .and_then(|som| find_som_element_by_id(som, element_id));
+        if known_element.is_none() {
+            return error_response(&format!("Element not found: {element_id}"));
+        }
+    }
     let scroll_js = if let Some(ref eid) = element_id {
         let html_id = som
             .as_ref()
@@ -8810,6 +8818,41 @@ mod tests {
         assert_eq!(payload["title"], "Pay");
         assert_eq!(payload["scroll_position"], 0.0);
         assert!(payload["regions"].is_array(), "{payload}");
+    }
+
+    #[tokio::test]
+    async fn scroll_unknown_element_fails_before_javascript_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Scroll</title></head><body><main><p>Content</p></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/scroll".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/scroll").unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let client = reqwest::Client::new();
+
+        let failed = handle_scroll(
+            &json!({"session_id": session_id, "element_id": "missing-element"}),
+            &client,
+            &sessions,
+        )
+        .await;
+
+        assert_eq!(failed["isError"], true, "{failed}");
+        assert_eq!(
+            failed["content"][0]["text"].as_str(),
+            Some("Element not found: missing-element")
+        );
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
     }
 
     #[tokio::test]
