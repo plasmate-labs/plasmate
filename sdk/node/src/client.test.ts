@@ -649,6 +649,25 @@ describe('navigateTo payload', () => {
     await browser.navigateTo('s1', '/next', { trace: true });
     browser.close();
   });
+
+  it('forwards an explicit action-tracing opt-out', async () => {
+    const browser = new Plasmate({ binary: 'unused' });
+    const client = browser as unknown as {
+      callTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+    };
+    client.callTool = async (name, args) => {
+      assert.equal(name, 'navigate_to');
+      assert.deepEqual(args, {
+        session_id: 's1',
+        url: '/next',
+        trace: false,
+      });
+      return { regions: [] };
+    };
+
+    await browser.navigateTo('s1', '/next', { trace: false });
+    browser.close();
+  });
 });
 
 describe('sessionStatus payload', () => {

@@ -700,6 +700,7 @@ export class Plasmate extends EventEmitter {
    * @param sessionId - Session ID from openPage
    * @param url - Absolute or session-relative URL
    * @param options.selector - Optional SOM region, role, action, or element-id filter
+   * @param options.trace - Opt in to bounded, privacy-safe in-memory action tracing
    */
   async navigateTo(
     sessionId: string,
