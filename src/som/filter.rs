@@ -10,7 +10,7 @@ use super::types::{Element, ElementRole, RegionRole, ShadowRoot, Som};
 pub const MAX_SELECTOR_BYTES: usize = 256;
 
 const UNKNOWN_SELECTOR_GUIDANCE: &str =
-    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, visible/shown/displayed/not-hidden for elements not marked hidden, current or current item/current-item/current_items/current-items for the aria-current item, selected for aria-selected, pressed/unpressed, busy/loading or not-busy/loaded, checked/unchecked or checked=true/false (including aria-checked=true/false), indeterminate/mixed or checked=mixed/aria-checked=mixed, disabled/enabled, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
+    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, visible/shown/displayed/not-hidden for elements not marked hidden, current or current item/current-item/current_items/current-items for the aria-current item, selected for aria-selected, pressed/unpressed, busy/loading or not-busy/loaded, checked/unchecked or checked=true/false (including aria-checked=true/false), indeterminate/mixed or checked=mixed/aria-checked=mixed, disabled/enabled, inert/not-inert, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
 
 /// Filter a SOM to a specific region or element by semantic selector.
 ///
@@ -174,6 +174,9 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   `aria-busy` state, including nested `aria` metadata. `indeterminate`/`mixed`
 ///   (and `aria-checked`) match controls with the ARIA
 ///   `mixed` state, including nested `aria` metadata.
+///   `inert`/`not-inert` (and explicit `=true`/`:true` or `=false`/`:false`)
+///   match the effective inert state, including inert ancestors compiled onto
+///   descendant elements.
 /// - Label/text search: `label:<text>` / `label=<text>` (also `text:<text>` /
 ///   `text=<text>`, `name:<text>` /
 ///   `name=<text>` and
@@ -745,17 +748,18 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 }
                 _ => false,
             };
-            element.attrs.as_ref().is_some_and(|attrs| {
+            let current_value = element.attrs.as_ref().and_then(|attrs| {
                 attrs
                     .get("aria-current")
                     .or_else(|| attrs.get("aria_current"))
-                    .is_some_and(matches_state)
-                    || attrs
-                        .get("aria")
-                        .and_then(serde_json::Value::as_object)
-                        .and_then(|aria| aria.get("current"))
-                        .is_some_and(matches_state)
-            })
+                    .or_else(|| {
+                        attrs
+                            .get("aria")
+                            .and_then(serde_json::Value::as_object)
+                            .and_then(|aria| aria.get("current"))
+                    })
+            });
+            current_value.map_or(!wants_current, matches_state)
         });
     }
 
@@ -1589,6 +1593,48 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 AttributeMatcher::Exact
             };
             element_has_attribute_value(element, &attribute, &value, matcher)
+        });
+    }
+
+    // Bare inert/not-inert selectors describe effective subtree state, not
+    // merely authored attribute presence. The compiler propagates inert onto
+    // descendants, so this also matches controls blocked by an inert ancestor.
+    if matches!(
+        selector_lower.as_str(),
+        "inert"
+            | "inert=true"
+            | "inert:true"
+            | "not inert"
+            | "not-inert"
+            | "not_inert"
+            | "inert=false"
+            | "inert:false"
+    ) {
+        let want_inert = !matches!(
+            selector_lower.as_str(),
+            "not inert"
+                | "not-inert"
+                | "not_inert"
+                | "inert=false"
+                | "inert:false"
+        );
+        return filter_som_elements(som, selector, |element| {
+            let is_true = |value: &serde_json::Value| {
+                value.as_bool().unwrap_or_else(|| {
+                    value.as_i64().is_some_and(|value| value == 1)
+                        || value.as_str().is_some_and(|value| {
+                            value.eq_ignore_ascii_case("true")
+                                || value.eq_ignore_ascii_case("inert")
+                                || value == "1"
+                        })
+                })
+            };
+            let is_inert = element
+                .attrs
+                .as_ref()
+                .and_then(|attrs| attrs.get("inert"))
+                .is_some_and(is_true);
+            is_inert == want_inert
         });
     }
 
@@ -4543,6 +4589,26 @@ mod tests {
         let enabled = apply_selector(&som, "enabled");
         assert_eq!(enabled.regions[0].elements.len(), 1);
         assert_eq!(enabled.regions[0].elements[0].id, "e3");
+    }
+
+    #[test]
+    fn test_selector_matches_effective_inert_state() {
+        let mut som = make_test_som();
+        som.regions[0].elements.clear();
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"inert": true}));
+        som.regions[1].elements[1].attrs = Some(serde_json::json!({"inert": false}));
+
+        for selector in ["inert", "inert=true", "inert:true"] {
+            let inert = apply_selector(&som, selector);
+            assert_eq!(inert.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(inert.regions[0].elements[0].id, "e2", "selector: {selector}");
+        }
+
+        for selector in ["not-inert", "not_inert", "not inert", "inert=false", "inert:false"] {
+            let active = apply_selector(&som, selector);
+            assert_eq!(active.regions[0].elements.len(), 1, "selector: {selector}");
+            assert_eq!(active.regions[0].elements[0].id, "e3", "selector: {selector}");
+        }
     }
 
     #[test]
@@ -9457,6 +9523,24 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, vec!["e1", "e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_negative_current_selector_matches_missing_state() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria": {"current": "step"}}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria-current": "page"}));
+
+        for selector in ["current=false", "not-current", "not_current", "not current"] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, vec!["e3"], "selector: {selector}");
         }
     }
 
