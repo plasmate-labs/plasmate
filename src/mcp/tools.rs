@@ -5543,7 +5543,7 @@ pub fn type_text_definition() -> ToolDefinition {
 pub fn select_option_definition() -> ToolDefinition {
     ToolDefinition {
         name: "select_option".to_string(),
-        description: "Select an option in a <select> dropdown, ARIA listbox option, or native radio group by element ID and option value or visible label, including a compiled option label attribute or whitespace-normalized option text. Fails closed when the compiled SOM element does not advertise action:select or is disabled, aria-disabled, or inert, without mutating session HTML. Returns the updated page SOM. On a multiple select, the matched option is added without clearing other selected options. Use this when a compiled element advertises action:select, including ARIA options and radios.".to_string(),
+        description: "Select an option in a <select> dropdown, ARIA listbox option, or native radio group by element ID and option value or visible label, including a compiled option label attribute or whitespace-normalized option text. Fails closed when the compiled SOM element or matched native option is disabled, aria-disabled, or inert, without mutating session HTML. Returns the updated page SOM. On a multiple select, the matched option is added without clearing other selected options. Use this when a compiled element advertises action:select, including ARIA options and radios.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -6043,15 +6043,39 @@ pub async fn handle_select_option(
     if let Some(reason) = interaction_block_reason(element) {
         return error_response(&format!("Element is {reason}: {}", params.element_id));
     }
+    let normalized_value = params.value.split_whitespace().collect::<Vec<_>>().join(" ");
+    let disabled_option = element
+        .attrs
+        .as_ref()
+        .and_then(|attrs| attrs.get("options"))
+        .and_then(Value::as_array)
+        .and_then(|options| {
+            options.iter().find(|option| {
+                let matches = option.get("value").and_then(Value::as_str)
+                    == Some(params.value.as_str())
+                    || option.get("text").and_then(Value::as_str).is_some_and(|text| {
+                        text.split_whitespace().collect::<Vec<_>>().join(" ") == normalized_value
+                    });
+                matches && option.get("disabled").and_then(Value::as_bool) == Some(true)
+            })
+        });
+    if disabled_option.is_some() {
+        return error_response(&format!("Option is disabled: {}", params.value));
+    }
 
     // Run JS to select option
     let element_id = params.element_id.clone();
+    let html_id = element.html_id.clone();
     let value = params.value.clone();
+    let html_id = serde_json::to_string(&html_id).unwrap_or_else(|_| "null".to_string());
     let escaped_value = value.replace('\\', "\\\\").replace('\'', "\\'");
     let select_js = format!(
         r#"
             (function() {{
                 var el = document.querySelector('[data-plasmate-id="{}"]');
+                if (!el && {} !== null) {{
+                    el = document.getElementById({});
+                }}
                 if (!el) {{
                     return JSON.stringify({{ error: 'Element not found in DOM' }});
                 }}
@@ -6061,6 +6085,13 @@ pub async fn handle_select_option(
                         var optionLabel = (el.options[i].getAttribute('label') || '').replace(/\s+/g, ' ').trim();
                         var optionText = (el.options[i].text || '').replace(/\s+/g, ' ').trim();
                         if (el.options[i].value === '{}' || optionText === '{}' || (optionLabel && optionLabel === '{}')) {{
+                            var optionGroup = el.options[i].parentElement;
+                            var optionDisabled = el.options[i].disabled ||
+                                (optionGroup && optionGroup.tagName === 'OPTGROUP' &&
+                                    (optionGroup.disabled || optionGroup.getAttribute('disabled') !== null));
+                            if (optionDisabled) {{
+                                return JSON.stringify({{ error: 'Option is disabled: {}' }});
+                            }}
                             if (el.multiple) {{
                                 el.options[i].selected = true;
                             }} else {{
@@ -6099,8 +6130,24 @@ pub async fn handle_select_option(
                     return JSON.stringify({{ selected: true, value: el.value }});
                 }}
                 if (el.getAttribute('role') === 'option') {{
+                    var optionDisabled = false;
+                    var optionAncestor = el;
+                    while (optionAncestor) {{
+                        var ariaDisabled = (optionAncestor.getAttribute('aria-disabled') || '').toLowerCase();
+                        if (ariaDisabled === 'true' || optionAncestor.hasAttribute('inert')) {{
+                            optionDisabled = true;
+                            break;
+                        }}
+                        optionAncestor = optionAncestor.parentElement;
+                    }}
+                    if (optionDisabled) {{
+                        return JSON.stringify({{ error: 'Option is disabled: {}' }});
+                    }}
                     var optionText = (el.textContent || '').replace(/\s+/g, ' ').trim();
-                    if (optionText !== '{}') {{
+                    var optionLabel = (el.getAttribute('aria-label') || '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                    if (optionText !== '{}' && optionLabel !== '{}') {{
                         return JSON.stringify({{ error: 'Option not found: {}' }});
                     }}
                     var optionContainer = el.parentElement;
@@ -6112,12 +6159,17 @@ pub async fn handle_select_option(
                     }}
                     el.dispatchEvent(new Event('input', {{ bubbles: true }}));
                     el.dispatchEvent(new Event('change', {{ bubbles: true }}));
-                    return JSON.stringify({{ selected: true, value: optionText }});
+                    return JSON.stringify({{ selected: true, value: optionLabel || optionText }});
                 }}
                 return JSON.stringify({{ error: 'Element is not a <select>, ARIA option, or radio' }});
             }})()
             "#,
         element_id,
+        html_id,
+        html_id,
+        escaped_value,
+        escaped_value,
+        escaped_value,
         escaped_value,
         escaped_value,
         escaped_value,
@@ -10270,6 +10322,128 @@ mod tests {
 
     #[tokio::test]
     #[serial_test::serial]
+    async fn select_option_resolves_aria_labelled_option() {
+        let options = stateful_worker_options(Duration::from_secs(5));
+        let sessions = Arc::new(SessionManager::with_worker_options(options));
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Plans</title></head><body><main>\
+            <div role='listbox' aria-label='Plans'>\
+                <div id='enterprise' role='option' aria-label='Enterprise' aria-selected='false'></div>\
+                <div id='starter' role='option' aria-selected='true'>Starter</div>\
+            </div>\
+        </main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/plans".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/plans").unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let element_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("enterprise"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the labelled ARIA option")
+            })
+            .await
+            .unwrap();
+
+        let selected = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": element_id,
+                "value": "Enterprise"
+            }),
+            &reqwest::Client::new(),
+            &sessions,
+        )
+        .await;
+
+        assert!(selected.get("isError").is_none(), "{selected}");
+        let payload = tool_payload(&selected);
+        assert_eq!(payload["title"], "Plans");
+        let option = payload["regions"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|region| region["elements"].as_array().into_iter().flatten())
+            .find(|element| element["html_id"] == "enterprise")
+            .expect("updated SOM must keep the labelled ARIA option");
+        assert_eq!(option["attrs"]["aria"]["selected"], true, "{option}");
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn select_option_live_disabled_aria_ancestor_fails_closed() {
+        let options = stateful_worker_options(Duration::from_secs(5));
+        let sessions = Arc::new(SessionManager::with_worker_options(options));
+        let session_id = sessions.create_session().await.unwrap();
+        let source_html = "<html><head><title>Plans</title></head><body><main>\
+            <div role='listbox' aria-label='Plans'>\
+                <div id='enterprise' role='option' aria-label='Enterprise' aria-selected='false'></div>\
+            </div>\
+        </main></body></html>";
+        let live_html = source_html.replace("aria-label='Plans'", "aria-label='Plans' aria-disabled='true'");
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/live-disabled-plans".to_string());
+                session.target.current_html = Some(source_html.to_string());
+                session.target.effective_html = Some(live_html);
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(
+                        source_html,
+                        "https://example.test/live-disabled-plans",
+                    )
+                    .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let element_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("enterprise"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the ARIA option")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+
+        let failed = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": element_id,
+                "value": "Enterprise"
+            }),
+            &reqwest::Client::new(),
+            &sessions,
+        )
+        .await;
+
+        assert_eq!(failed["isError"], true, "{failed}");
+        assert_eq!(
+            failed["content"][0]["text"].as_str(),
+            Some("Option is disabled: Enterprise")
+        );
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
     async fn select_option_selects_native_radio_by_value() {
         let options = stateful_worker_options(Duration::from_secs(5));
         let sessions = Arc::new(SessionManager::with_worker_options(options));
@@ -10613,6 +10787,108 @@ mod tests {
         assert_eq!(failed["isError"], true, "{failed}");
         let message = format!("Element is disabled: {element_id}");
         assert_eq!(failed["content"][0]["text"].as_str(), Some(message.as_str()));
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn select_option_disabled_option_fails_closed_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Disabled options</title></head><body><main><select id='plan'><option value='free' selected>Free</option><option value='pro' disabled>Pro</option></select></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/disabled-option".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/disabled-option")
+                        .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let element_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("plan"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the select")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let failed = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": element_id,
+                "value": "pro"
+            }),
+            &reqwest::Client::new(),
+            &sessions,
+        )
+        .await;
+
+        assert_eq!(failed["isError"], true, "{failed}");
+        assert_eq!(
+            failed["content"][0]["text"].as_str(),
+            Some("Option is disabled: pro")
+        );
+        assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn select_option_disabled_optgroup_fails_closed_and_preserves_session() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Disabled groups</title></head><body><main><select id='plan'><option value='free' selected>Free</option><optgroup label='Paid plans' disabled><option value='pro'>Pro</option></optgroup></select></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/disabled-optgroup".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/disabled-optgroup")
+                        .unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let element_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| element.html_id.as_deref() == Some("plan"))
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the select")
+            })
+            .await
+            .unwrap();
+        let before = state_fingerprint(&sessions, &session_id).await;
+        let failed = handle_select_option(
+            &json!({
+                "session_id": session_id,
+                "element_id": element_id,
+                "value": "pro"
+            }),
+            &reqwest::Client::new(),
+            &sessions,
+        )
+        .await;
+
+        assert_eq!(failed["isError"], true, "{failed}");
+        assert_eq!(
+            failed["content"][0]["text"].as_str(),
+            Some("Option is disabled: pro")
+        );
         assert_eq!(state_fingerprint(&sessions, &session_id).await, before);
     }
 
