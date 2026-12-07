@@ -18,11 +18,13 @@ from som_parser import (
     filter_elements,
     find_action_target,
     find_action_target_by_cache_key,
+    find_action_target_by_href,
     find_action_target_by_html_id,
     find_action_target_by_id,
     find_action_target_by_label,
     find_action_target_by_test_id,
     find_action_targets_by_action,
+    find_action_targets_by_href,
     find_action_targets_by_label,
     find_action_targets_by_role,
     find_by_action,
@@ -1111,6 +1113,66 @@ class TestGetActionPlan:
 
         assert get_action_plan(som) == expected_targets
 
+    def test_indexes_and_resolves_exact_href(self):
+        som, expected_targets = _load_action_availability_fixture()
+        billing = next(target for target in expected_targets if target["id"] == "e_billing")
+
+        index = get_action_plan_index(som)
+
+        assert index["by_href"]["/billing"]["id"] == "e_billing"
+        assert find_action_target_by_href(som, " /billing ")["id"] == "e_billing"
+        assert [target["id"] for target in find_action_targets_by_href(som, " /billing ")] == [
+            "e_billing"
+        ]
+        assert find_action_targets_by_href(som, " ") == []
+        assert find_action_target(som, " /billing ")["id"] == "e_billing"
+        assert index["by_href"]["/billing"]["cache_key"] == billing["cache_key"]
+
+    def test_href_whitespace_does_not_change_action_cache_key(self):
+        trimmed_payload = json.loads(json.dumps(FIXTURE_SOM))
+        padded_payload = json.loads(json.dumps(FIXTURE_SOM))
+        trimmed_payload["regions"][0]["elements"][0]["attrs"]["href"] = "/"
+        padded_payload["regions"][0]["elements"][0]["attrs"]["href"] = "  /  "
+
+        trimmed = find_action_target(parse_som(trimmed_payload), "e_1", by="id")
+        padded = find_action_target(parse_som(padded_payload), "e_1", by="id")
+
+        assert trimmed is not None
+        assert padded is not None
+        assert trimmed["cache_key"] == padded["cache_key"]
+
+    def test_plural_href_lookup_preserves_duplicates_and_filters_disabled(self):
+        payload = json.loads(json.dumps(FIXTURE_SOM))
+        payload["regions"][0]["elements"].extend(
+            [
+                {
+                    "id": "e_duplicate_home",
+                    "role": "link",
+                    "text": "Home duplicate",
+                    "actions": ["click"],
+                    "attrs": {"href": "/"},
+                },
+                {
+                    "id": "e_disabled_home",
+                    "role": "link",
+                    "text": "Disabled home",
+                    "actions": ["click"],
+                    "attrs": {"href": "/", "disabled": True},
+                },
+            ]
+        )
+        duplicate_som = parse_som(payload)
+
+        assert [target["id"] for target in find_action_targets_by_href(duplicate_som, "/")] == [
+            "e_1",
+            "e_duplicate_home",
+            "e_disabled_home",
+        ]
+        assert [
+            target["id"]
+            for target in find_action_targets_by_href(duplicate_som, " / ", enabled_only=True)
+        ] == ["e_1", "e_duplicate_home"]
+
     def test_indexes_action_targets_for_replay(self):
         som, expected_targets = _load_action_availability_fixture()
         save = next(target for target in expected_targets if target["id"] == "e_save")
@@ -1121,6 +1183,8 @@ class TestGetActionPlan:
         assert index["by_cache_key"][save["cache_key"]] == save
         assert index["by_html_id"]["save-button"] == save
         assert index["by_test_id"]["settings-save"] == save
+        billing = next(target for target in expected_targets if target["id"] == "e_billing")
+        assert index["by_href"]["/billing"] == billing
         assert index["by_label"]["Save"] == save
         assert [target["id"] for target in index["by_role"]["button"]] == [
             "e_save",
@@ -1145,6 +1209,8 @@ class TestGetActionPlan:
         assert find_action_target_by_cache_key(som, save["cache_key"]) == save
         assert find_action_target_by_html_id(som, "save-button") == save
         assert find_action_target_by_test_id(som, "settings-save") == save
+        assert find_action_target_by_href(som, " /billing ") == billing
+        assert find_action_target(som, " /billing ") == billing
         assert find_action_target_by_label(som, "Save") == save
         assert find_action_targets_by_label(som, "save") == [save]
         assert find_action_targets_by_label(som, "") == []
