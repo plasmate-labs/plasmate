@@ -3883,6 +3883,39 @@ fn find_som_element_by_id<'a>(
     None
 }
 
+fn find_scroll_target_by_id<'a>(
+    som: &'a Som,
+    target_id: &str,
+) -> Option<&'a crate::som::types::Element> {
+    find_som_element_by_id(som, target_id).or_else(|| {
+        som.regions
+            .iter()
+            .find_map(|region| find_element_by_html_id_in_tree(&region.elements, target_id))
+    })
+}
+
+fn find_element_by_html_id_in_tree<'a>(
+    elements: &'a [crate::som::types::Element],
+    html_id: &str,
+) -> Option<&'a crate::som::types::Element> {
+    for element in elements {
+        if element.html_id.as_deref() == Some(html_id) {
+            return Some(element);
+        }
+        if let Some(children) = &element.children {
+            if let Some(found) = find_element_by_html_id_in_tree(children, html_id) {
+                return Some(found);
+            }
+        }
+        if let Some(shadow) = &element.shadow {
+            if let Some(found) = find_element_by_html_id_in_tree(&shadow.elements, html_id) {
+                return Some(found);
+            }
+        }
+    }
+    None
+}
+
 fn find_element_by_id_in_tree<'a>(
     elements: &'a [crate::som::types::Element],
     element_id: &str,
@@ -5570,7 +5603,7 @@ pub fn select_option_definition() -> ToolDefinition {
 pub fn scroll_definition() -> ToolDefinition {
     ToolDefinition {
         name: "scroll".to_string(),
-        description: "Scroll the current page and return the updated SOM with scroll position. Use direction='down' or 'up' with pixels (default 300) for incremental movement; use 'top'/'home' or 'bottom'/'end' to jump to an edge. Set element_id to scroll a specific SOM element into view instead of the page. Element IDs are checked against the current SOM before JavaScript runs; an unknown ID returns `Element not found: <id>` without changing session state.".to_string(),
+        description: "Scroll the current page and return the updated SOM with scroll position. Use direction='down' or 'up' with pixels (default 300) for incremental movement; use 'top'/'home' or 'bottom'/'end' to jump to an edge. Set element_id to scroll a specific SOM element into view instead of the page; it accepts either the SOM element ID or its authored HTML id. IDs are checked against the current SOM before JavaScript runs; an unknown ID returns `Element not found: <id>` without changing session state.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -6290,7 +6323,7 @@ pub async fn handle_scroll(
     if let Some(ref element_id) = element_id {
         let known_element = som
             .as_ref()
-            .and_then(|som| find_som_element_by_id(som, element_id));
+            .and_then(|som| find_scroll_target_by_id(som, element_id));
         if known_element.is_none() {
             return error_response(&format!("Element not found: {element_id}"));
         }
@@ -6298,7 +6331,7 @@ pub async fn handle_scroll(
     let scroll_js = if let Some(ref eid) = element_id {
         let html_id = som
             .as_ref()
-            .and_then(|som| find_som_element_by_id(som, eid))
+            .and_then(|som| find_scroll_target_by_id(som, eid))
             .and_then(|element| element.html_id.clone());
         let element_id_json = serde_json::to_string(eid).unwrap_or_else(|_| "null".to_string());
         let html_id_json = serde_json::to_string(&html_id).unwrap_or_else(|_| "null".to_string());
@@ -7993,6 +8026,7 @@ mod tests {
         assert!(scroll_description.contains("'top'/'home'"));
         assert!(scroll_description.contains("'bottom'/'end'"));
         assert!(scroll_description.contains("element_id"));
+        assert!(scroll_description.contains("authored HTML id"));
         assert!(scroll_description.contains("Element not found: <id>"));
         assert!(scroll_description.contains("without changing session state"));
 
@@ -8819,6 +8853,40 @@ mod tests {
         let payload = tool_payload(&scrolled);
         assert_eq!(payload["title"], "Pay");
         assert_eq!(payload["scroll_position"], 0.0);
+        assert!(payload["regions"].is_array(), "{payload}");
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn scroll_accepts_authored_html_id_as_target() {
+        let options = stateful_worker_options(Duration::from_secs(5));
+        let sessions = Arc::new(SessionManager::with_worker_options(options));
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Pay</title></head><body><main><button id='pay-now'>Pay</button></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/pay".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/pay").unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let client = reqwest::Client::new();
+
+        let scrolled = handle_scroll(
+            &json!({"session_id": session_id, "element_id": "pay-now"}),
+            &client,
+            &sessions,
+        )
+        .await;
+
+        assert!(scrolled.get("isError").is_none(), "{scrolled}");
+        let payload = tool_payload(&scrolled);
+        assert_eq!(payload["title"], "Pay");
         assert!(payload["regions"].is_array(), "{payload}");
     }
 
