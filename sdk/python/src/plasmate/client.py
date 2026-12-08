@@ -49,6 +49,45 @@ class SessionStatus(TypedDict):
     sessions: list[SessionSummary]
 
 
+def _session_status_from_payload(payload: Any) -> SessionStatus:
+    """Normalize a session-status response to the public Python shape."""
+    if not isinstance(payload, dict):
+        payload = {}
+
+    sessions: list[SessionSummary] = []
+    raw_sessions = payload.get("sessions")
+    if isinstance(raw_sessions, list):
+        for raw_session in raw_sessions:
+            session = raw_session if isinstance(raw_session, dict) else {}
+            sessions.append({
+                "session_id": session.get("session_id") or "",
+                "url": session.get("url"),
+                "title": session.get("title"),
+                "age_ms": session.get("age_ms") or 0,
+                "idle_ms": session.get("idle_ms") or 0,
+                "has_page": session.get("has_page") or False,
+                "has_structured_data": session.get("has_structured_data") or False,
+                "has_effective_html": session.get("has_effective_html") or False,
+                "node_count": session.get("node_count") or 0,
+                "html_bytes": session.get("html_bytes"),
+                "effective_html_bytes": session.get("effective_html_bytes"),
+                "som_bytes": session.get("som_bytes"),
+                "element_count": session.get("element_count"),
+                "interactive_count": session.get("interactive_count"),
+                "disabled_count": session.get("disabled_count"),
+                "readonly_count": session.get("readonly_count"),
+            })
+
+    return {
+        "active_sessions": payload.get("active_sessions") or 0,
+        "max_sessions": payload.get("max_sessions") or 0,
+        "available_sessions": payload.get("available_sessions") or 0,
+        "oldest_session_age_ms": payload.get("oldest_session_age_ms") or 0,
+        "longest_idle_ms": payload.get("longest_idle_ms") or 0,
+        "sessions": sessions,
+    }
+
+
 def _extract_last_json(text: str) -> Any:
     """Extract the last complete JSON object from text that may contain mixed output.
 
@@ -633,7 +672,7 @@ class Plasmate:
 
     def session_status(self) -> SessionStatus:
         """Return capacity and page-state details for active sessions."""
-        return self._call_tool("session_status", {})
+        return _session_status_from_payload(self._call_tool("session_status", {}))
 
 
 class AsyncPlasmate:
@@ -987,4 +1026,6 @@ class AsyncPlasmate:
 
     async def session_status(self) -> SessionStatus:
         """Return capacity and page-state details for active sessions."""
-        return await self._call_tool("session_status", {})
+        return _session_status_from_payload(
+            await self._call_tool("session_status", {})
+        )
