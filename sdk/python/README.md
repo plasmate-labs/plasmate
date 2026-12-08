@@ -15,6 +15,9 @@ Requires the `plasmate` binary in your PATH:
 curl -fsSL https://plasmate.app/install.sh | sh
 ```
 
+The package exports `SDK_VERSION` (the version sent during MCP initialization)
+and `__version__` (the installed Python package version) for runtime metadata.
+
 ## Quick Start
 
 ```python
