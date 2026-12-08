@@ -73,6 +73,7 @@ The package also exports `SDK_VERSION`, the runtime client version sent during M
 - **`openPage(url, options?)`** - Returns `{ sessionId, som }`; `options.selector` can reduce the initial SOM while keeping the full page available to the session, and `options.trace` opts into bounded, privacy-safe in-memory action tracing
 - **`navigateTo(sessionId, url, options?)`** - Navigate an existing session using an absolute or session-relative URL; `options.selector` can reduce the returned SOM and `options.trace` opts into bounded, privacy-safe in-memory action tracing
 - **`sessionStatus()`** - Return session capacity and compact page-state details for active sessions
+- **`traceStatus(sessionId)`** - Return bounded, privacy-safe action-tracing status for a session opened with `trace: true`
 - **`evaluate(sessionId, expression)`** - Run JS, get result
 - **`click(sessionId, elementId)`** - Click element, get updated SOM
 - **`closePage(sessionId)`** - Close session

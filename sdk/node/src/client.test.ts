@@ -755,6 +755,49 @@ describe('sessionStatus payload', () => {
   });
 });
 
+describe('traceStatus payload', () => {
+  it('forwards the session and normalizes trace inventory', async () => {
+    const browser = new Plasmate({ binary: 'unused' });
+    const client = browser as unknown as {
+      callTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+    };
+    client.callTool = async (name, args) => {
+      assert.equal(name, 'trace_status');
+      assert.deepEqual(args, { session_id: 's1' });
+      return {
+        schema: 'plasmate.trace.v1',
+        enabled: true,
+        trace_id: 'trace-1',
+        retained_events: 2,
+        retained_bytes: 128,
+        max_events: 128,
+        max_bytes: 49152,
+        next_sequence: 3,
+        evicted_events: 1,
+        oversized_events: 0,
+        cleared_events: 0,
+        retention: 'memory-only',
+      };
+    };
+
+    assert.deepEqual(await browser.traceStatus('s1'), {
+      schema: 'plasmate.trace.v1',
+      enabled: true,
+      traceId: 'trace-1',
+      retainedEvents: 2,
+      retainedBytes: 128,
+      maxEvents: 128,
+      maxBytes: 49152,
+      nextSequence: 3,
+      evictedEvents: 1,
+      oversizedEvents: 0,
+      clearedEvents: 0,
+      retention: 'memory-only',
+    });
+    browser.close();
+  });
+});
+
 describe('protocol lifecycle', () => {
   it('uses a true notification for initialized', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'plasmate-node-sdk-'));

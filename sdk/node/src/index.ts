@@ -122,6 +122,22 @@ export interface SessionStatus {
   sessions: SessionSummary[];
 }
 
+/** Bounded, privacy-safe tracing status for one browser session. */
+export interface TraceStatus {
+  schema: string;
+  enabled: boolean;
+  traceId: string;
+  retainedEvents: number;
+  retainedBytes: number;
+  maxEvents: number;
+  maxBytes: number;
+  nextSequence: number;
+  evictedEvents: number;
+  oversizedEvents: number;
+  clearedEvents: number;
+  retention: string;
+}
+
 /** Options for the initial SOM returned by openPage. */
 export interface OpenPageOptions {
   selector?: string;
@@ -223,6 +239,38 @@ interface SessionStatusPayload {
     disabled_count?: number | null;
     readonly_count?: number | null;
   }>;
+}
+
+interface TraceStatusPayload {
+  schema?: string;
+  enabled?: boolean;
+  trace_id?: string;
+  retained_events?: number;
+  retained_bytes?: number;
+  max_events?: number;
+  max_bytes?: number;
+  next_sequence?: number;
+  evicted_events?: number;
+  oversized_events?: number;
+  cleared_events?: number;
+  retention?: string;
+}
+
+function traceStatusFromPayload(result: TraceStatusPayload): TraceStatus {
+  return {
+    schema: result.schema ?? '',
+    enabled: result.enabled ?? false,
+    traceId: result.trace_id ?? '',
+    retainedEvents: result.retained_events ?? 0,
+    retainedBytes: result.retained_bytes ?? 0,
+    maxEvents: result.max_events ?? 0,
+    maxBytes: result.max_bytes ?? 0,
+    nextSequence: result.next_sequence ?? 0,
+    evictedEvents: result.evicted_events ?? 0,
+    oversizedEvents: result.oversized_events ?? 0,
+    clearedEvents: result.cleared_events ?? 0,
+    retention: result.retention ?? '',
+  };
 }
 
 function sessionStatusFromPayload(result: SessionStatusPayload): SessionStatus {
@@ -742,6 +790,13 @@ export class Plasmate extends EventEmitter {
   async sessionStatus(): Promise<SessionStatus> {
     return sessionStatusFromPayload(
       await this.callTool('session_status', {}) as SessionStatusPayload,
+    );
+  }
+
+  /** Return bounded, privacy-safe action-tracing status for a browser session. */
+  async traceStatus(sessionId: string): Promise<TraceStatus> {
+    return traceStatusFromPayload(
+      await this.callTool('trace_status', { session_id: sessionId }) as TraceStatusPayload,
     );
   }
 
