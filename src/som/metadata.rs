@@ -224,6 +224,7 @@ fn visit_node(node: &Handle, data: &mut StructuredData) {
                             | "terms-of-service"
                             | "help"
                             | "me"
+                            | "sitemap"
                             | "shortlink"
                             | "webmention"
                             | "pingback"
@@ -774,6 +775,7 @@ mod tests {
             <link rel="Terms-of-Service" href="/legal/terms">
             <link rel="tag" href="/tags/som">
             <link rel="license" href="/license">
+            <link rel="sitemap" href="/sitemap.xml">
             <link rel="prefetch" href="/legal/privacy">
             <link rel="stylesheet" href="/style.css">
             <link rel="privacy-policy prefetch" href="/legal/mixed">
@@ -805,6 +807,12 @@ mod tests {
                 .iter()
                 .any(|link| link.rel == "license" && link.href == "/license"),
             "license must remain: {data:?}"
+        );
+        assert!(
+            data.links
+                .iter()
+                .any(|link| link.rel == "sitemap" && link.href == "/sitemap.xml"),
+            "sitemap must remain in structured data: {data:?}"
         );
         assert!(
             !rels.contains(&"tag"),
