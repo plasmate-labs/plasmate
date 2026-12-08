@@ -84,6 +84,7 @@ __all__ = [
     "Plasmate",
     "AsyncPlasmate",
     "SDK_VERSION",
+    "__version__",
     "SessionStatus",
     "SessionSummary",
     "TraceStatus",
