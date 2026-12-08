@@ -436,6 +436,14 @@ export class Plasmate extends EventEmitter {
     return this.initialized && this.process?.exitCode === null;
   }
 
+  private rejectPending(error: Error): void {
+    for (const [, entry] of this.pending) {
+      clearTimeout(entry.timer);
+      entry.reject(error);
+    }
+    this.pending.clear();
+  }
+
   // ---- Lifecycle ----
 
   private async ensureStarted(): Promise<void> {
@@ -462,18 +470,16 @@ export class Plasmate extends EventEmitter {
     });
 
     this.process.on('error', (err) => {
+      this.initialized = false;
+      this.initPromise = null;
+      this.rejectPending(err);
       this.emit('error', err);
     });
 
     this.process.on('exit', (code) => {
       this.initialized = false;
       this.initPromise = null;
-      // Reject all pending requests
-      for (const [, entry] of this.pending) {
-        clearTimeout(entry.timer);
-        entry.reject(new Error(`Plasmate process exited with code ${code}`));
-      }
-      this.pending.clear();
+      this.rejectPending(new Error(`Plasmate process exited with code ${code}`));
     });
 
     // Capture stderr for debugging

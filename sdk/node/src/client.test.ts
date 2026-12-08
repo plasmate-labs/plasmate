@@ -196,6 +196,17 @@ describe('transport lifecycle', () => {
     assert.equal(browser.isStarted, true);
     browser.close();
   });
+
+  it('rejects promptly when the MCP binary cannot be spawned', async () => {
+    const browser = new Plasmate({ binary: '/definitely/missing/plasmate', timeout: 500 });
+    browser.on('error', () => {});
+    const startedAt = Date.now();
+
+    await assert.rejects(browser.start(), /ENOENT|spawn/);
+
+    assert.ok(Date.now() - startedAt < 400);
+    browser.close();
+  });
 });
 
 describe('extractText payload', () => {
