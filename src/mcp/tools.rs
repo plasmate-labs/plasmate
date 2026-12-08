@@ -1992,6 +1992,7 @@ fn is_extract_links_document_rel(rel: &str) -> bool {
             | "enclosure"
             | "hub"
             | "contents"
+            | "index"
             | "up"
             | "describedby"
             | "manifest"
@@ -13419,6 +13420,7 @@ mod tests {
 <link rel="help" href="https://example.test/docs/help">
 <link rel="up" href="https://example.test/docs">
 <link rel="hub" href="https://example.test/hub">
+<link rel="index" href="https://example.test/docs/index">
 <link rel="chapter" href="https://example.test/docs/chapter">
 <link rel="glossary" href="https://example.test/docs/glossary">
 <link rel="appendix" href="https://example.test/docs/appendix">
@@ -13481,6 +13483,10 @@ mod tests {
             "up must remain: {urls:?}"
         );
         assert!(
+            urls.contains(&"https://example.test/docs/index".to_string()),
+            "index must remain: {urls:?}"
+        );
+        assert!(
             urls.contains(&"https://example.test/docs/som".to_string()),
             "canonical must remain: {urls:?}"
         );
@@ -13502,7 +13508,6 @@ mod tests {
                     || url.contains("/docs/section")
                     || url.contains("/docs/subsection")
                     || url.contains("toc-synonym")
-                    || url.contains("/docs/index")
             }),
             "micropub, tag, prefetch, multi-token rels, icons, and other documentation rels must not copy contents extract_links: {urls:?}"
         );
@@ -13589,6 +13594,10 @@ mod tests {
             "canonical must remain: {urls:?}"
         );
         assert!(
+            urls.contains(&"https://example.test/docs/index".to_string()),
+            "index must remain: {urls:?}"
+        );
+        assert!(
             extract_links_definition().description.contains("up"),
             "agents must be told parent-document up URLs are returned"
         );
@@ -13604,14 +13613,13 @@ mod tests {
                     || url.contains("/docs/end")
                     || url.contains("start-synonym")
                     || url.contains("/docs/top")
-                    || url.contains("/docs/index")
                     || url.contains("/docs/chapter")
                     || url.contains("/docs/glossary")
                     || url.contains("/docs/appendix")
                     || url.contains("/docs/section")
                     || url.contains("/docs/subsection")
             }),
-            "micropub, tag, prefetch, multi-token rels, icons, first/last/start/top/index, and other documentation rels must not copy up extract_links: {urls:?}"
+            "micropub, tag, prefetch, multi-token rels, icons, first/last/start/top, and other documentation rels must not copy up extract_links: {urls:?}"
         );
     }
 
@@ -13685,6 +13693,10 @@ mod tests {
             "help must remain: {urls:?}"
         );
         assert!(
+            urls.contains(&"https://example.test/docs/index".to_string()),
+            "index must remain: {urls:?}"
+        );
+        assert!(
             urls.contains(&"https://example.test/docs/som/compiler".to_string()),
             "canonical must remain: {urls:?}"
         );
@@ -13708,7 +13720,6 @@ mod tests {
                     || url.contains("/docs/glossary")
                     || url.contains("/docs/start")
                     || url.contains("/docs/end")
-                    || url.contains("/docs/index")
             }),
             "micropub, tag, prefetch, multi-token rels, icons, describes/describedat/longdesc, and other documentation rels must not copy describedby extract_links: {urls:?}"
         );
