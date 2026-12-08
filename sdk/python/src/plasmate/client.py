@@ -10,11 +10,102 @@ import asyncio
 import json
 import subprocess
 import threading
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, TypedDict
 
 SDK_VERSION = "0.4.1"
 
 VisualMode = Literal["never", "auto", "always"]
+
+
+class SessionSummary(TypedDict):
+    """Compact state for one persistent browser session."""
+
+    session_id: str
+    url: Optional[str]
+    title: Optional[str]
+    age_ms: int
+    idle_ms: int
+    has_page: bool
+    has_structured_data: bool
+    has_effective_html: bool
+    node_count: int
+    html_bytes: Optional[int]
+    effective_html_bytes: Optional[int]
+    som_bytes: Optional[int]
+    element_count: Optional[int]
+    interactive_count: Optional[int]
+    disabled_count: Optional[int]
+    readonly_count: Optional[int]
+
+
+class SessionStatus(TypedDict):
+    """Capacity and page-state inventory for persistent browser sessions."""
+
+    active_sessions: int
+    max_sessions: int
+    available_sessions: int
+    oldest_session_age_ms: int
+    longest_idle_ms: int
+    sessions: list[SessionSummary]
+
+
+def _session_int(value: Any, default: int = 0) -> int:
+    """Keep integer status fields typed when a tool payload is malformed."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
+def _session_optional_int(value: Any) -> Optional[int]:
+    """Keep nullable integer status fields typed when present."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _session_text(value: Any) -> Optional[str]:
+    """Keep nullable session text fields typed when present."""
+    return value if isinstance(value, str) or value is None else None
+
+
+def _session_bool(value: Any) -> bool:
+    """Keep session flags boolean instead of accepting truthy payloads."""
+    return value if isinstance(value, bool) else False
+
+
+def _session_status_from_payload(payload: Any) -> SessionStatus:
+    """Normalize a session-status response to the public Python shape."""
+    if not isinstance(payload, dict):
+        payload = {}
+
+    sessions: list[SessionSummary] = []
+    raw_sessions = payload.get("sessions")
+    if isinstance(raw_sessions, list):
+        for raw_session in raw_sessions:
+            session = raw_session if isinstance(raw_session, dict) else {}
+            sessions.append({
+                "session_id": _session_text(session.get("session_id")) or "",
+                "url": _session_text(session.get("url")),
+                "title": _session_text(session.get("title")),
+                "age_ms": _session_int(session.get("age_ms")),
+                "idle_ms": _session_int(session.get("idle_ms")),
+                "has_page": _session_bool(session.get("has_page")),
+                "has_structured_data": _session_bool(session.get("has_structured_data")),
+                "has_effective_html": _session_bool(session.get("has_effective_html")),
+                "node_count": _session_int(session.get("node_count")),
+                "html_bytes": _session_optional_int(session.get("html_bytes")),
+                "effective_html_bytes": _session_optional_int(session.get("effective_html_bytes")),
+                "som_bytes": _session_optional_int(session.get("som_bytes")),
+                "element_count": _session_optional_int(session.get("element_count")),
+                "interactive_count": _session_optional_int(session.get("interactive_count")),
+                "disabled_count": _session_optional_int(session.get("disabled_count")),
+                "readonly_count": _session_optional_int(session.get("readonly_count")),
+            })
+
+    return {
+        "active_sessions": _session_int(payload.get("active_sessions")),
+        "max_sessions": _session_int(payload.get("max_sessions")),
+        "available_sessions": _session_int(payload.get("available_sessions")),
+        "oldest_session_age_ms": _session_int(payload.get("oldest_session_age_ms")),
+        "longest_idle_ms": _session_int(payload.get("longest_idle_ms")),
+        "sessions": sessions,
+    }
 
 
 def _extract_last_json(text: str) -> Any:
@@ -599,6 +690,10 @@ class Plasmate:
         """
         self._call_tool("close_page", {"session_id": session_id})
 
+    def session_status(self) -> SessionStatus:
+        """Return capacity and page-state details for active sessions."""
+        return _session_status_from_payload(self._call_tool("session_status", {}))
+
 
 class AsyncPlasmate:
     """
@@ -948,3 +1043,9 @@ class AsyncPlasmate:
     async def close_page(self, session_id: str) -> None:
         """Close a browser session and free resources."""
         await self._call_tool("close_page", {"session_id": session_id})
+
+    async def session_status(self) -> SessionStatus:
+        """Return capacity and page-state details for active sessions."""
+        return _session_status_from_payload(
+            await self._call_tool("session_status", {})
+        )
