@@ -38,6 +38,9 @@ print(report["som"]["title"])
 session = browser.open_page("https://example.com", trace=True)
 print(session["session_id"], session["som"]["title"])
 
+# Keep tracing enabled when navigating within the same session
+session = browser.navigate_to(session["session_id"], "/about", trace=True)
+
 title = browser.evaluate(session["session_id"], "document.title")
 print(title)
 
