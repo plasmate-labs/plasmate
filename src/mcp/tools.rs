@@ -1985,6 +1985,7 @@ fn is_extract_links_document_rel(rel: &str) -> bool {
             | "terms-of-service"
             | "help"
             | "me"
+            | "sitemap"
             | "shortlink"
             | "webmention"
             | "pingback"
@@ -13053,6 +13054,7 @@ mod tests {
 <link rel="preconnect" href="https://cdn.example.test">
 <link rel="dns-prefetch" href="https://fonts.example.test">
 <link rel="manifest" href="manifest.json">
+<link rel="sitemap" href="/sitemap.xml">
 <title>Guide</title>
 </head><body>
 <main>
@@ -13073,6 +13075,7 @@ mod tests {
                 "https://example.test/feed.xml".to_string(),
                 "https://example.test/amp/guide".to_string(),
                 "https://example.test/app/manifest.json".to_string(),
+                "https://example.test/sitemap.xml".to_string(),
             ],
             "{urls:?}"
         );
