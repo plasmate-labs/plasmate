@@ -256,48 +256,76 @@ interface TraceStatusPayload {
   retention?: string;
 }
 
-function traceStatusFromPayload(result: TraceStatusPayload): TraceStatus {
+function statusRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function statusText(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function statusBool(value: unknown): boolean {
+  return typeof value === 'boolean' ? value : false;
+}
+
+function statusInt(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) ? value : 0;
+}
+
+function statusOptionalInt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) ? value : null;
+}
+
+function traceStatusFromPayload(result: unknown): TraceStatus {
+  const payload = statusRecord(result);
   return {
-    schema: result.schema ?? '',
-    enabled: result.enabled ?? false,
-    traceId: result.trace_id ?? '',
-    retainedEvents: result.retained_events ?? 0,
-    retainedBytes: result.retained_bytes ?? 0,
-    maxEvents: result.max_events ?? 0,
-    maxBytes: result.max_bytes ?? 0,
-    nextSequence: result.next_sequence ?? 0,
-    evictedEvents: result.evicted_events ?? 0,
-    oversizedEvents: result.oversized_events ?? 0,
-    clearedEvents: result.cleared_events ?? 0,
-    retention: result.retention ?? '',
+    schema: statusText(payload.schema),
+    enabled: statusBool(payload.enabled),
+    traceId: statusText(payload.trace_id),
+    retainedEvents: statusInt(payload.retained_events),
+    retainedBytes: statusInt(payload.retained_bytes),
+    maxEvents: statusInt(payload.max_events),
+    maxBytes: statusInt(payload.max_bytes),
+    nextSequence: statusInt(payload.next_sequence),
+    evictedEvents: statusInt(payload.evicted_events),
+    oversizedEvents: statusInt(payload.oversized_events),
+    clearedEvents: statusInt(payload.cleared_events),
+    retention: statusText(payload.retention),
   };
 }
 
-function sessionStatusFromPayload(result: SessionStatusPayload): SessionStatus {
+function sessionStatusFromPayload(result: unknown): SessionStatus {
+  const payload = statusRecord(result);
+  const sessions = Array.isArray(payload.sessions) ? payload.sessions : [];
   return {
-    activeSessions: result.active_sessions ?? 0,
-    maxSessions: result.max_sessions ?? 0,
-    availableSessions: result.available_sessions ?? 0,
-    oldestSessionAgeMs: result.oldest_session_age_ms ?? 0,
-    longestIdleMs: result.longest_idle_ms ?? 0,
-    sessions: (result.sessions ?? []).map((session) => ({
-      sessionId: session.session_id ?? '',
-      url: session.url ?? null,
-      title: session.title ?? null,
-      ageMs: session.age_ms ?? 0,
-      idleMs: session.idle_ms ?? 0,
-      hasPage: session.has_page ?? false,
-      hasStructuredData: session.has_structured_data ?? false,
-      hasEffectiveHtml: session.has_effective_html ?? false,
-      nodeCount: session.node_count ?? 0,
-      htmlBytes: session.html_bytes ?? null,
-      effectiveHtmlBytes: session.effective_html_bytes ?? null,
-      somBytes: session.som_bytes ?? null,
-      elementCount: session.element_count ?? null,
-      interactiveCount: session.interactive_count ?? null,
-      disabledCount: session.disabled_count ?? null,
-      readonlyCount: session.readonly_count ?? null,
-    })),
+    activeSessions: statusInt(payload.active_sessions),
+    maxSessions: statusInt(payload.max_sessions),
+    availableSessions: statusInt(payload.available_sessions),
+    oldestSessionAgeMs: statusInt(payload.oldest_session_age_ms),
+    longestIdleMs: statusInt(payload.longest_idle_ms),
+    sessions: sessions.map((rawSession) => {
+      const session = statusRecord(rawSession);
+      return {
+        sessionId: statusText(session.session_id),
+        url: typeof session.url === 'string' ? session.url : null,
+        title: typeof session.title === 'string' ? session.title : null,
+        ageMs: statusInt(session.age_ms),
+        idleMs: statusInt(session.idle_ms),
+        hasPage: statusBool(session.has_page),
+        hasStructuredData: statusBool(session.has_structured_data),
+        hasEffectiveHtml: statusBool(session.has_effective_html),
+        nodeCount: statusInt(session.node_count),
+        htmlBytes: statusOptionalInt(session.html_bytes),
+        effectiveHtmlBytes: statusOptionalInt(session.effective_html_bytes),
+        somBytes: statusOptionalInt(session.som_bytes),
+        elementCount: statusOptionalInt(session.element_count),
+        interactiveCount: statusOptionalInt(session.interactive_count),
+        disabledCount: statusOptionalInt(session.disabled_count),
+        readonlyCount: statusOptionalInt(session.readonly_count),
+      };
+    }),
   };
 }
 

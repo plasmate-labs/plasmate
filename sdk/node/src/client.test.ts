@@ -796,6 +796,40 @@ describe('traceStatus payload', () => {
     });
     browser.close();
   });
+
+  it('keeps malformed payloads within the public status shape', async () => {
+    const browser = new Plasmate({ binary: 'unused' });
+    const client = browser as unknown as {
+      callTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+    };
+    client.callTool = async (name) => name === 'trace_status'
+      ? { enabled: 'yes', retained_events: '2', trace_id: 7 }
+      : null;
+
+    assert.deepEqual(await browser.traceStatus('s1'), {
+      schema: '',
+      enabled: false,
+      traceId: '',
+      retainedEvents: 0,
+      retainedBytes: 0,
+      maxEvents: 0,
+      maxBytes: 0,
+      nextSequence: 0,
+      evictedEvents: 0,
+      oversizedEvents: 0,
+      clearedEvents: 0,
+      retention: '',
+    });
+    assert.deepEqual(await browser.sessionStatus(), {
+      activeSessions: 0,
+      maxSessions: 0,
+      availableSessions: 0,
+      oldestSessionAgeMs: 0,
+      longestIdleMs: 0,
+      sessions: [],
+    });
+    browser.close();
+  });
 });
 
 describe('protocol lifecycle', () => {
