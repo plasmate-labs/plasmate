@@ -22,7 +22,14 @@ Example::
     browser.close()
 """
 
-from .client import AsyncPlasmate, Plasmate, SessionStatus, SessionSummary, VisualMode
+from .client import (
+    AsyncPlasmate,
+    Plasmate,
+    SessionStatus,
+    SessionSummary,
+    TraceStatus,
+    VisualMode,
+)
 from .types import (
     ElementAttrs,
     ElementRole,
@@ -77,6 +84,7 @@ __all__ = [
     "AsyncPlasmate",
     "SessionStatus",
     "SessionSummary",
+    "TraceStatus",
     "VisualMode",
     # Types
     "ElementAttrs",

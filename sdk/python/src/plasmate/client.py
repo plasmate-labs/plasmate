@@ -49,6 +49,23 @@ class SessionStatus(TypedDict):
     sessions: list[SessionSummary]
 
 
+class TraceStatus(TypedDict):
+    """Bounded, privacy-safe tracing status for one browser session."""
+
+    schema: str
+    enabled: bool
+    trace_id: str
+    retained_events: int
+    retained_bytes: int
+    max_events: int
+    max_bytes: int
+    next_sequence: int
+    evicted_events: int
+    oversized_events: int
+    cleared_events: int
+    retention: str
+
+
 def _session_int(value: Any, default: int = 0) -> int:
     """Keep integer status fields typed when a tool payload is malformed."""
     return value if isinstance(value, int) and not isinstance(value, bool) else default
@@ -105,6 +122,27 @@ def _session_status_from_payload(payload: Any) -> SessionStatus:
         "oldest_session_age_ms": _session_int(payload.get("oldest_session_age_ms")),
         "longest_idle_ms": _session_int(payload.get("longest_idle_ms")),
         "sessions": sessions,
+    }
+
+
+def _trace_status_from_payload(payload: Any) -> TraceStatus:
+    """Normalize a trace-status response to the public Python shape."""
+    if not isinstance(payload, dict):
+        payload = {}
+
+    return {
+        "schema": payload.get("schema") if isinstance(payload.get("schema"), str) else "",
+        "enabled": _session_bool(payload.get("enabled")),
+        "trace_id": payload.get("trace_id") if isinstance(payload.get("trace_id"), str) else "",
+        "retained_events": _session_int(payload.get("retained_events")),
+        "retained_bytes": _session_int(payload.get("retained_bytes")),
+        "max_events": _session_int(payload.get("max_events")),
+        "max_bytes": _session_int(payload.get("max_bytes")),
+        "next_sequence": _session_int(payload.get("next_sequence")),
+        "evicted_events": _session_int(payload.get("evicted_events")),
+        "oversized_events": _session_int(payload.get("oversized_events")),
+        "cleared_events": _session_int(payload.get("cleared_events")),
+        "retention": payload.get("retention") if isinstance(payload.get("retention"), str) else "",
     }
 
 
@@ -694,6 +732,12 @@ class Plasmate:
         """Return capacity and page-state details for active sessions."""
         return _session_status_from_payload(self._call_tool("session_status", {}))
 
+    def trace_status(self, session_id: str) -> TraceStatus:
+        """Return bounded, privacy-safe action-tracing status for a session."""
+        return _trace_status_from_payload(
+            self._call_tool("trace_status", {"session_id": session_id})
+        )
+
 
 class AsyncPlasmate:
     """
@@ -1048,4 +1092,10 @@ class AsyncPlasmate:
         """Return capacity and page-state details for active sessions."""
         return _session_status_from_payload(
             await self._call_tool("session_status", {})
+        )
+
+    async def trace_status(self, session_id: str) -> TraceStatus:
+        """Return bounded, privacy-safe action-tracing status for a session."""
+        return _trace_status_from_payload(
+            await self._call_tool("trace_status", {"session_id": session_id})
         )

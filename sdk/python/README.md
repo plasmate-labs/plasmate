@@ -41,6 +41,10 @@ print(session["session_id"], session["som"]["title"])
 # Keep tracing enabled when navigating within the same session
 session = browser.navigate_to(session["session_id"], "/about", trace=True)
 
+# Inspect bounded trace retention without exporting page-derived events
+trace = browser.trace_status(session["session_id"])
+print(trace["enabled"], trace["retained_events"])
+
 title = browser.evaluate(session["session_id"], "document.title")
 print(title)
 
@@ -90,6 +94,7 @@ with Plasmate() as browser:
 - **`click(session_id, element_id)`** - Click element, get updated SOM
 - **`type_text(session_id, element_id, text, *, append=False)`** - Type into an input or textarea, get updated SOM
 - **`session_status()`** - Inspect session capacity and compact page-state details for active sessions; returns a typed `SessionStatus` mapping
+- **`trace_status(session_id)`** - Inspect bounded, privacy-safe in-memory trace retention for a traced session; returns a typed `TraceStatus` mapping
 - **`close_page(session_id)`** - Close session
 
 ### Lifecycle

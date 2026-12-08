@@ -5,7 +5,7 @@ import subprocess
 from unittest.mock import AsyncMock, Mock, call
 from unittest.mock import patch
 
-from plasmate import SessionStatus, SessionSummary
+from plasmate import SessionStatus, SessionSummary, TraceStatus
 from plasmate.client import AsyncPlasmate, Plasmate
 
 
@@ -467,6 +467,53 @@ def test_async_session_status_forwards_empty_arguments() -> None:
     asyncio.run(exercise())
 
 
+def test_sync_trace_status_normalizes_trace_inventory() -> None:
+    browser = Plasmate()
+    calls = Mock(return_value={
+        "schema": "plasmate.trace.v1",
+        "enabled": True,
+        "trace_id": "trace-1",
+        "retained_events": 2,
+        "retained_bytes": 128,
+        "max_events": 128,
+        "max_bytes": 49152,
+        "next_sequence": 3,
+        "evicted_events": 1,
+        "oversized_events": 0,
+        "cleared_events": 0,
+        "retention": "memory-only",
+    })
+    browser._call_tool = calls  # type: ignore[method-assign]
+
+    assert browser.trace_status("s1") == {
+        "schema": "plasmate.trace.v1",
+        "enabled": True,
+        "trace_id": "trace-1",
+        "retained_events": 2,
+        "retained_bytes": 128,
+        "max_events": 128,
+        "max_bytes": 49152,
+        "next_sequence": 3,
+        "evicted_events": 1,
+        "oversized_events": 0,
+        "cleared_events": 0,
+        "retention": "memory-only",
+    }
+    calls.assert_called_once_with("trace_status", {"session_id": "s1"})
+
+
+def test_async_trace_status_forwards_session() -> None:
+    async def exercise() -> None:
+        browser = AsyncPlasmate()
+        calls = AsyncMock(return_value={"enabled": False})
+        browser._call_tool = calls  # type: ignore[method-assign]
+
+        assert (await browser.trace_status("s1"))["enabled"] is False
+        calls.assert_awaited_once_with("trace_status", {"session_id": "s1"})
+
+    asyncio.run(exercise())
+
+
 def test_session_status_types_are_public() -> None:
     assert SessionStatus.__required_keys__ >= {
         "active_sessions",
@@ -474,6 +521,7 @@ def test_session_status_types_are_public() -> None:
         "sessions",
     }
     assert SessionSummary.__required_keys__ >= {"session_id", "has_page"}
+    assert TraceStatus.__required_keys__ >= {"enabled", "trace_id", "retained_events"}
 
 
 def test_session_status_normalizes_sparse_session_entries() -> None:
