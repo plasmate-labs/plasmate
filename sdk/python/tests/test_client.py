@@ -5,6 +5,7 @@ import subprocess
 from unittest.mock import AsyncMock, Mock, call
 from unittest.mock import patch
 
+from plasmate import SessionStatus, SessionSummary
 from plasmate.client import AsyncPlasmate, Plasmate
 
 
@@ -450,6 +451,15 @@ def test_async_session_status_forwards_empty_arguments() -> None:
         calls.assert_awaited_once_with("session_status", {})
 
     asyncio.run(exercise())
+
+
+def test_session_status_types_are_public() -> None:
+    assert SessionStatus.__required_keys__ >= {
+        "active_sessions",
+        "available_sessions",
+        "sessions",
+    }
+    assert SessionSummary.__required_keys__ >= {"session_id", "has_page"}
 
 
 def test_sync_type_text_forwards_session_target_and_append() -> None:

@@ -10,11 +10,43 @@ import asyncio
 import json
 import subprocess
 import threading
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, TypedDict
 
 SDK_VERSION = "0.4.1"
 
 VisualMode = Literal["never", "auto", "always"]
+
+
+class SessionSummary(TypedDict):
+    """Compact state for one persistent browser session."""
+
+    session_id: str
+    url: Optional[str]
+    title: Optional[str]
+    age_ms: int
+    idle_ms: int
+    has_page: bool
+    has_structured_data: bool
+    has_effective_html: bool
+    node_count: int
+    html_bytes: Optional[int]
+    effective_html_bytes: Optional[int]
+    som_bytes: Optional[int]
+    element_count: Optional[int]
+    interactive_count: Optional[int]
+    disabled_count: Optional[int]
+    readonly_count: Optional[int]
+
+
+class SessionStatus(TypedDict):
+    """Capacity and page-state inventory for persistent browser sessions."""
+
+    active_sessions: int
+    max_sessions: int
+    available_sessions: int
+    oldest_session_age_ms: int
+    longest_idle_ms: int
+    sessions: list[SessionSummary]
 
 
 def _extract_last_json(text: str) -> Any:
@@ -599,7 +631,7 @@ class Plasmate:
         """
         self._call_tool("close_page", {"session_id": session_id})
 
-    def session_status(self) -> dict:
+    def session_status(self) -> SessionStatus:
         """Return capacity and page-state details for active sessions."""
         return self._call_tool("session_status", {})
 
@@ -953,6 +985,6 @@ class AsyncPlasmate:
         """Close a browser session and free resources."""
         await self._call_tool("close_page", {"session_id": session_id})
 
-    async def session_status(self) -> dict:
+    async def session_status(self) -> SessionStatus:
         """Return capacity and page-state details for active sessions."""
         return await self._call_tool("session_status", {})
