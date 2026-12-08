@@ -224,6 +224,7 @@ fn visit_node(node: &Handle, data: &mut StructuredData) {
                             | "terms-of-service"
                             | "help"
                             | "me"
+                            | "sitemap"
                             | "shortlink"
                             | "webmention"
                             | "pingback"
@@ -231,6 +232,7 @@ fn visit_node(node: &Handle, data: &mut StructuredData) {
                             | "enclosure"
                             | "up"
                             | "contents"
+                            | "index"
                             | "describedby"
                     ) || is_http_extension_rel(&rel_lower)
                     {
@@ -774,6 +776,8 @@ mod tests {
             <link rel="Terms-of-Service" href="/legal/terms">
             <link rel="tag" href="/tags/som">
             <link rel="license" href="/license">
+            <link rel="sitemap" href="/sitemap.xml">
+            <link rel="index" href="/index.html">
             <link rel="prefetch" href="/legal/privacy">
             <link rel="stylesheet" href="/style.css">
             <link rel="privacy-policy prefetch" href="/legal/mixed">
@@ -805,6 +809,18 @@ mod tests {
                 .iter()
                 .any(|link| link.rel == "license" && link.href == "/license"),
             "license must remain: {data:?}"
+        );
+        assert!(
+            data.links
+                .iter()
+                .any(|link| link.rel == "sitemap" && link.href == "/sitemap.xml"),
+            "sitemap must remain in structured data: {data:?}"
+        );
+        assert!(
+            data.links
+                .iter()
+                .any(|link| link.rel == "index" && link.href == "/index.html"),
+            "index must remain in structured data: {data:?}"
         );
         assert!(
             !rels.contains(&"tag"),
@@ -1503,6 +1519,12 @@ mod tests {
             "help must remain: {data:?}"
         );
         assert!(
+            data.links.iter().any(|link| {
+                link.rel == "index" && link.href == "https://example.test/docs/index"
+            }),
+            "index must remain: {data:?}"
+        );
+        assert!(
             !rels.contains(&"first"),
             "first must not copy up mapping: {data:?}"
         );
@@ -1517,10 +1539,6 @@ mod tests {
         assert!(
             !rels.contains(&"top"),
             "top must not copy up mapping: {data:?}"
-        );
-        assert!(
-            !rels.contains(&"index"),
-            "index must not copy up mapping: {data:?}"
         );
         assert!(
             !rels.contains(&"micropub"),
@@ -1619,6 +1637,12 @@ mod tests {
             "up must remain after contents mapping: {data:?}"
         );
         assert!(
+            data.links.iter().any(|link| {
+                link.rel == "index" && link.href == "https://example.test/docs/index"
+            }),
+            "index must remain after contents mapping: {data:?}"
+        );
+        assert!(
             !rels.contains(&"toc"),
             "toc must not copy contents mapping: {data:?}"
         );
@@ -1657,10 +1681,6 @@ mod tests {
         assert!(
             !rels.contains(&"top"),
             "top must not copy contents mapping: {data:?}"
-        );
-        assert!(
-            !rels.contains(&"index"),
-            "index must not copy contents mapping: {data:?}"
         );
         assert!(
             !rels.contains(&"micropub"),
@@ -1753,6 +1773,12 @@ mod tests {
         );
         assert!(
             data.links.iter().any(|link| {
+                link.rel == "index" && link.href == "https://example.test/docs/index"
+            }),
+            "index must remain after describedby mapping: {data:?}"
+        );
+        assert!(
+            data.links.iter().any(|link| {
                 link.rel == "help" && link.href == "https://example.test/docs/help"
             }),
             "help must remain: {data:?}"
@@ -1780,10 +1806,6 @@ mod tests {
         assert!(
             !rels.contains(&"last"),
             "last must not copy describedby mapping: {data:?}"
-        );
-        assert!(
-            !rels.contains(&"index"),
-            "index must not copy describedby mapping: {data:?}"
         );
         assert!(
             !rels.contains(&"micropub"),
