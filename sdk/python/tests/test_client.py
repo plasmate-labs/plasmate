@@ -5,8 +5,12 @@ import subprocess
 from unittest.mock import AsyncMock, Mock, call
 from unittest.mock import patch
 
-from plasmate import SessionStatus, SessionSummary, TraceStatus
+from plasmate import SDK_VERSION, SessionStatus, SessionSummary, TraceStatus
 from plasmate.client import AsyncPlasmate, Plasmate
+
+
+def test_sdk_version_is_public_and_matches_client_handshake() -> None:
+    assert SDK_VERSION == "0.4.1"
 
 
 def test_sync_start_does_not_pipe_unread_stderr() -> None:

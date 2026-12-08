@@ -25,6 +25,7 @@ Example::
 from .client import (
     AsyncPlasmate,
     Plasmate,
+    SDK_VERSION,
     SessionStatus,
     SessionSummary,
     TraceStatus,
@@ -82,6 +83,7 @@ __all__ = [
     # Client
     "Plasmate",
     "AsyncPlasmate",
+    "SDK_VERSION",
     "SessionStatus",
     "SessionSummary",
     "TraceStatus",
