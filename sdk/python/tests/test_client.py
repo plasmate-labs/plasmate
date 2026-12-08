@@ -501,6 +501,48 @@ def test_session_status_normalizes_sparse_session_entries() -> None:
     }]
 
 
+def test_session_status_rejects_malformed_field_types() -> None:
+    browser = Plasmate()
+    calls = Mock(return_value={
+        "active_sessions": "1",
+        "sessions": [{
+            "session_id": 42,
+            "url": 42,
+            "age_ms": "9",
+            "has_page": "true",
+            "html_bytes": "120",
+            "disabled_count": False,
+        }],
+    })
+    browser._call_tool = calls  # type: ignore[method-assign]
+
+    assert browser.session_status() == {
+        "active_sessions": 0,
+        "max_sessions": 0,
+        "available_sessions": 0,
+        "oldest_session_age_ms": 0,
+        "longest_idle_ms": 0,
+        "sessions": [{
+            "session_id": "",
+            "url": None,
+            "title": None,
+            "age_ms": 0,
+            "idle_ms": 0,
+            "has_page": False,
+            "has_structured_data": False,
+            "has_effective_html": False,
+            "node_count": 0,
+            "html_bytes": None,
+            "effective_html_bytes": None,
+            "som_bytes": None,
+            "element_count": None,
+            "interactive_count": None,
+            "disabled_count": None,
+            "readonly_count": None,
+        }],
+    }
+
+
 def test_sync_type_text_forwards_session_target_and_append() -> None:
     browser = Plasmate()
     calls = Mock(side_effect=[{}, {}])

@@ -49,6 +49,26 @@ class SessionStatus(TypedDict):
     sessions: list[SessionSummary]
 
 
+def _session_int(value: Any, default: int = 0) -> int:
+    """Keep integer status fields typed when a tool payload is malformed."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
+def _session_optional_int(value: Any) -> Optional[int]:
+    """Keep nullable integer status fields typed when present."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _session_text(value: Any) -> Optional[str]:
+    """Keep nullable session text fields typed when present."""
+    return value if isinstance(value, str) or value is None else None
+
+
+def _session_bool(value: Any) -> bool:
+    """Keep session flags boolean instead of accepting truthy payloads."""
+    return value if isinstance(value, bool) else False
+
+
 def _session_status_from_payload(payload: Any) -> SessionStatus:
     """Normalize a session-status response to the public Python shape."""
     if not isinstance(payload, dict):
@@ -60,30 +80,30 @@ def _session_status_from_payload(payload: Any) -> SessionStatus:
         for raw_session in raw_sessions:
             session = raw_session if isinstance(raw_session, dict) else {}
             sessions.append({
-                "session_id": session.get("session_id") or "",
-                "url": session.get("url"),
-                "title": session.get("title"),
-                "age_ms": session.get("age_ms") or 0,
-                "idle_ms": session.get("idle_ms") or 0,
-                "has_page": session.get("has_page") or False,
-                "has_structured_data": session.get("has_structured_data") or False,
-                "has_effective_html": session.get("has_effective_html") or False,
-                "node_count": session.get("node_count") or 0,
-                "html_bytes": session.get("html_bytes"),
-                "effective_html_bytes": session.get("effective_html_bytes"),
-                "som_bytes": session.get("som_bytes"),
-                "element_count": session.get("element_count"),
-                "interactive_count": session.get("interactive_count"),
-                "disabled_count": session.get("disabled_count"),
-                "readonly_count": session.get("readonly_count"),
+                "session_id": _session_text(session.get("session_id")) or "",
+                "url": _session_text(session.get("url")),
+                "title": _session_text(session.get("title")),
+                "age_ms": _session_int(session.get("age_ms")),
+                "idle_ms": _session_int(session.get("idle_ms")),
+                "has_page": _session_bool(session.get("has_page")),
+                "has_structured_data": _session_bool(session.get("has_structured_data")),
+                "has_effective_html": _session_bool(session.get("has_effective_html")),
+                "node_count": _session_int(session.get("node_count")),
+                "html_bytes": _session_optional_int(session.get("html_bytes")),
+                "effective_html_bytes": _session_optional_int(session.get("effective_html_bytes")),
+                "som_bytes": _session_optional_int(session.get("som_bytes")),
+                "element_count": _session_optional_int(session.get("element_count")),
+                "interactive_count": _session_optional_int(session.get("interactive_count")),
+                "disabled_count": _session_optional_int(session.get("disabled_count")),
+                "readonly_count": _session_optional_int(session.get("readonly_count")),
             })
 
     return {
-        "active_sessions": payload.get("active_sessions") or 0,
-        "max_sessions": payload.get("max_sessions") or 0,
-        "available_sessions": payload.get("available_sessions") or 0,
-        "oldest_session_age_ms": payload.get("oldest_session_age_ms") or 0,
-        "longest_idle_ms": payload.get("longest_idle_ms") or 0,
+        "active_sessions": _session_int(payload.get("active_sessions")),
+        "max_sessions": _session_int(payload.get("max_sessions")),
+        "available_sessions": _session_int(payload.get("available_sessions")),
+        "oldest_session_age_ms": _session_int(payload.get("oldest_session_age_ms")),
+        "longest_idle_ms": _session_int(payload.get("longest_idle_ms")),
         "sessions": sessions,
     }
 
