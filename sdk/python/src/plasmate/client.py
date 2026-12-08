@@ -894,7 +894,15 @@ class AsyncPlasmate:
         selector: Optional[str] = None,
         trace: bool = False,
     ) -> dict:
-        """Navigate within a session, optionally filtering SOM or tracing actions."""
+        """Navigate within a session, optionally filtering SOM or tracing actions.
+
+        Args:
+            session_id: Existing browser session ID.
+            url: Absolute URL or a path resolved against the session's page.
+            selector: Optional SOM filter for the navigation response. The full
+                SOM remains available to subsequent session interactions.
+            trace: Opt in to bounded, privacy-safe in-memory action tracing.
+        """
         args: dict[str, Any] = {
             "session_id": session_id,
             "url": url,

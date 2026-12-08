@@ -354,8 +354,8 @@ node-map counts, structured data presence, disabled/readonly interactive
 counts, age, and idle time. Stateful
 `open_page` and `navigate_to` return `cache_restored=true` when they reuse a
 content-hash-validated cache entry with both SOM and effective HTML.
-Set `trace=true` on `open_page` to opt into bounded, memory-only action tracing,
-then use `trace_status`, `trace_export`, and side-effect-free
+Set `trace=true` on `open_page` or `navigate_to` to opt into bounded, memory-only
+action tracing, then use `trace_status`, `trace_export`, and side-effect-free
 `replay_validate`. Typed values and page bodies are never exported. See
 [`docs/session-tracing.md`](docs/session-tracing.md) for the privacy contract,
 bounds, drift classes, and validation-only limitation.
