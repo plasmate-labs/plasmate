@@ -504,6 +504,7 @@ class Plasmate:
         url: str,
         *,
         selector: Optional[str] = None,
+        trace: bool = False,
     ) -> dict:
         """
         Navigate to a new URL within an existing browser session.
@@ -513,6 +514,7 @@ class Plasmate:
             url: URL to navigate to
             selector: Optional SOM filter for the navigation response. The full
                 SOM remains available to subsequent session interactions.
+            trace: Opt in to bounded, privacy-safe in-memory action tracing
 
         Returns:
             Updated page SOM for the same session
@@ -523,6 +525,8 @@ class Plasmate:
         }
         if selector is not None:
             args["selector"] = selector
+        if trace:
+            args["trace"] = True
         return self._call_tool("navigate_to", args)
 
     def evaluate(self, session_id: str, expression: str) -> Any:
@@ -888,14 +892,25 @@ class AsyncPlasmate:
         url: str,
         *,
         selector: Optional[str] = None,
+        trace: bool = False,
     ) -> dict:
-        """Navigate within a session, optionally filtering the response SOM."""
+        """Navigate within a session, optionally filtering SOM or tracing actions.
+
+        Args:
+            session_id: Existing browser session ID.
+            url: Absolute URL or a path resolved against the session's page.
+            selector: Optional SOM filter for the navigation response. The full
+                SOM remains available to subsequent session interactions.
+            trace: Opt in to bounded, privacy-safe in-memory action tracing.
+        """
         args: dict[str, Any] = {
             "session_id": session_id,
             "url": url,
         }
         if selector is not None:
             args["selector"] = selector
+        if trace:
+            args["trace"] = True
         return await self._call_tool("navigate_to", args)
 
     async def evaluate(self, session_id: str, expression: str) -> Any:

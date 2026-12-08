@@ -38,6 +38,9 @@ print(report["som"]["title"])
 session = browser.open_page("https://example.com", trace=True)
 print(session["session_id"], session["som"]["title"])
 
+# Keep tracing enabled when navigating within the same session
+session = browser.navigate_to(session["session_id"], "/about", trace=True)
+
 title = browser.evaluate(session["session_id"], "document.title")
 print(title)
 
@@ -82,7 +85,7 @@ with Plasmate() as browser:
 ### Stateful (interactive sessions)
 
 - **`open_page(url, selector=None, trace=False)`** - Returns dict with `session_id` and an initial `som`; use `selector` to reduce the initial response while keeping the full page available to the session, and set `trace=True` to opt into bounded, privacy-safe in-memory action tracing
-- **`navigate_to(session_id, url, *, selector=None)`** - Load a new URL in the same session, optionally narrow the returned SOM with selectors such as `main` or `interactive`; the full SOM remains available for interactions
+- **`navigate_to(session_id, url, *, selector=None, trace=False)`** - Load a new URL in the same session, optionally narrow the returned SOM with selectors such as `main` or `interactive`, or opt into bounded, privacy-safe in-memory action tracing; the full SOM remains available for interactions
 - **`evaluate(session_id, expression)`** - Run JS, get result
 - **`click(session_id, element_id)`** - Click element, get updated SOM
 - **`type_text(session_id, element_id, text, *, append=False)`** - Type into an input or textarea, get updated SOM
