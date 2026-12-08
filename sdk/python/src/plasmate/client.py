@@ -599,6 +599,10 @@ class Plasmate:
         """
         self._call_tool("close_page", {"session_id": session_id})
 
+    def session_status(self) -> dict:
+        """Return capacity and page-state details for active sessions."""
+        return self._call_tool("session_status", {})
+
 
 class AsyncPlasmate:
     """
@@ -948,3 +952,7 @@ class AsyncPlasmate:
     async def close_page(self, session_id: str) -> None:
         """Close a browser session and free resources."""
         await self._call_tool("close_page", {"session_id": session_id})
+
+    async def session_status(self) -> dict:
+        """Return capacity and page-state details for active sessions."""
+        return await self._call_tool("session_status", {})

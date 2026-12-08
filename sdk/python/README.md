@@ -89,6 +89,7 @@ with Plasmate() as browser:
 - **`evaluate(session_id, expression)`** - Run JS, get result
 - **`click(session_id, element_id)`** - Click element, get updated SOM
 - **`type_text(session_id, element_id, text, *, append=False)`** - Type into an input or textarea, get updated SOM
+- **`session_status()`** - Inspect session capacity and compact page-state details for active sessions
 - **`close_page(session_id)`** - Close session
 
 ### Lifecycle

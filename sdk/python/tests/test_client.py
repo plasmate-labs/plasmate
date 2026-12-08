@@ -431,6 +431,27 @@ def test_async_navigate_to_forwards_selector() -> None:
     asyncio.run(exercise())
 
 
+def test_sync_session_status_forwards_empty_arguments() -> None:
+    browser = Plasmate()
+    calls = Mock(return_value={"active_sessions": 0})
+    browser._call_tool = calls  # type: ignore[method-assign]
+
+    assert browser.session_status() == {"active_sessions": 0}
+    calls.assert_called_once_with("session_status", {})
+
+
+def test_async_session_status_forwards_empty_arguments() -> None:
+    async def exercise() -> None:
+        browser = AsyncPlasmate()
+        calls = AsyncMock(return_value={"active_sessions": 0})
+        browser._call_tool = calls  # type: ignore[method-assign]
+
+        assert await browser.session_status() == {"active_sessions": 0}
+        calls.assert_awaited_once_with("session_status", {})
+
+    asyncio.run(exercise())
+
+
 def test_sync_type_text_forwards_session_target_and_append() -> None:
     browser = Plasmate()
     calls = Mock(side_effect=[{}, {}])
