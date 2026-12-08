@@ -58,6 +58,8 @@ browser.close();
 | `binary` | `string` | `"plasmate"` | Path to the plasmate binary |
 | `timeout` | `number` | `30000` | Response timeout in milliseconds |
 
+The package also exports `SDK_VERSION`, the runtime client version sent during MCP initialization.
+
 ### Stateless (one-shot)
 
 - **`som(url, options?)`** - Convenience alias for `fetchPage`, returns typed `Som`; options include `budget`, `javascript`, and `selector`

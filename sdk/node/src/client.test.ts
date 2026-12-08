@@ -4,9 +4,20 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { Plasmate, type ExtractLinksOptions, type ExtractTextOptions } from './index';
+import {
+  Plasmate,
+  SDK_VERSION,
+  type ExtractLinksOptions,
+  type ExtractTextOptions,
+} from './index';
 
 type ToolCall = { name: string; args: Record<string, unknown> };
+
+describe('SDK version', () => {
+  it('exports the runtime client version', () => {
+    assert.equal(SDK_VERSION, '0.4.1');
+  });
+});
 
 describe('read selectors', () => {
   it('forwards selector options through fetch and text reads', async () => {

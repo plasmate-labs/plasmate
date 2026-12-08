@@ -27,7 +27,8 @@ import { ChildProcess, spawn } from 'child_process';
 import { createInterface, Interface } from 'readline';
 import { EventEmitter } from 'events';
 
-const SDK_VERSION = '0.4.1';
+/** Runtime version reported to the Plasmate MCP server and available to integrations. */
+export const SDK_VERSION = '0.4.1';
 
 // ---- SOM types (from specs/som-schema.json) ----
 
