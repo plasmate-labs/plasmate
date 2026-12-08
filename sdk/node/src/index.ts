@@ -27,7 +27,8 @@ import { ChildProcess, spawn } from 'child_process';
 import { createInterface, Interface } from 'readline';
 import { EventEmitter } from 'events';
 
-const SDK_VERSION = '0.4.0';
+/** Runtime version reported to the Plasmate MCP server and available to integrations. */
+export const SDK_VERSION = '0.4.1';
 
 // ---- SOM types (from specs/som-schema.json) ----
 
@@ -435,6 +436,22 @@ export class Plasmate extends EventEmitter {
     return this.initialized && this.process?.exitCode === null;
   }
 
+  private rejectPending(error: Error): void {
+    for (const [, entry] of this.pending) {
+      clearTimeout(entry.timer);
+      entry.reject(error);
+    }
+    this.pending.clear();
+  }
+
+  private clearTransport(child: ChildProcess): boolean {
+    if (this.process !== child) return false;
+    this.process = null;
+    this.readline?.close();
+    this.readline = null;
+    return true;
+  }
+
   // ---- Lifecycle ----
 
   private async ensureStarted(): Promise<void> {
@@ -456,32 +473,33 @@ export class Plasmate extends EventEmitter {
   }
 
   private async startTransport(): Promise<void> {
-    this.process = spawn(this.binary, ['mcp'], {
+    const child = spawn(this.binary, ['mcp'], {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
+    this.process = child;
 
-    this.process.on('error', (err) => {
+    child.on('error', (err) => {
+      if (!this.clearTransport(child)) return;
+      this.initialized = false;
+      this.initPromise = null;
+      this.rejectPending(err);
       this.emit('error', err);
     });
 
-    this.process.on('exit', (code) => {
+    child.on('exit', (code) => {
+      if (!this.clearTransport(child)) return;
       this.initialized = false;
       this.initPromise = null;
-      // Reject all pending requests
-      for (const [, entry] of this.pending) {
-        clearTimeout(entry.timer);
-        entry.reject(new Error(`Plasmate process exited with code ${code}`));
-      }
-      this.pending.clear();
+      this.rejectPending(new Error(`Plasmate process exited with code ${code}`));
     });
 
     // Capture stderr for debugging
-    this.process.stderr?.on('data', (data: Buffer) => {
+    child.stderr?.on('data', (data: Buffer) => {
       this.emit('log', data.toString());
     });
 
     // Parse stdout as newline-delimited JSON
-    this.readline = createInterface({ input: this.process.stdout! });
+    this.readline = createInterface({ input: child.stdout! });
     this.readline.on('line', (line: string) => {
       if (!line.trim()) return;
       try {

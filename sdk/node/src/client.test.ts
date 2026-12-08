@@ -4,9 +4,20 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { Plasmate, type ExtractLinksOptions, type ExtractTextOptions } from './index';
+import {
+  Plasmate,
+  SDK_VERSION,
+  type ExtractLinksOptions,
+  type ExtractTextOptions,
+} from './index';
 
 type ToolCall = { name: string; args: Record<string, unknown> };
+
+describe('SDK version', () => {
+  it('exports the runtime client version', () => {
+    assert.equal(SDK_VERSION, '0.4.1');
+  });
+});
 
 describe('read selectors', () => {
   it('forwards selector options through fetch and text reads', async () => {
@@ -183,6 +194,20 @@ describe('transport lifecycle', () => {
 
     assert.equal(starts, 1);
     assert.equal(browser.isStarted, true);
+    browser.close();
+  });
+
+  it('rejects promptly when the MCP binary cannot be spawned', async () => {
+    const browser = new Plasmate({ binary: '/definitely/missing/plasmate', timeout: 500 });
+    browser.on('error', () => {});
+    const client = browser as unknown as { process: unknown; readline: unknown };
+    const startedAt = Date.now();
+
+    await assert.rejects(browser.start(), /ENOENT|spawn/);
+
+    assert.ok(Date.now() - startedAt < 400);
+    assert.equal(client.process, null);
+    assert.equal(client.readline, null);
     browser.close();
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "plasmate",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Client SDK for Plasmate, a browser engine with structured SOM output and native MCP/AWP plus a supported CDP subset.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
