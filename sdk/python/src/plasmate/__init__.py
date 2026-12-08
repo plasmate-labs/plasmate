@@ -135,4 +135,4 @@ __all__ = [
     "get_enabled_action_plan",
     "get_token_estimate",
 ]
-__version__ = "0.4.1"
+__version__ = SDK_VERSION
