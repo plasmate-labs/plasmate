@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Plasmate - The Better Browser for AI Agents</title>
-  <meta name="description" content="Plasmate is an open-source browser engine for AI agents. It compiles HTML into a structured Semantic Object Model, exposes native MCP and AWP, and implements a documented CDP subset." />
-  <meta name="keywords" content="browser for AI agents, semantic object model, SOM, agent web protocol, AWP, headless browser, AI browser, web scraping, browser automation, W3C, better browser for agents, Plasmate" />
+  <title>Plasmate - Browser Engine for AI Agents | Semantic Object Model</title>
+  <meta name="description" content="Plasmate is an open-source browser engine for AI agents. It compiles HTML into a Semantic Object Model (SOM), with native MCP and AWP plus a documented CDP subset. Free under Apache 2.0." />
+  <meta name="keywords" content="browser engine for AI agents, Semantic Object Model, SOM, agent web protocol, AWP, headless browser, AI browser, browser automation, MCP, Plasmate" />
 
-  <meta property="og:title" content="Plasmate - The Better Browser for AI Agents" />
-  <meta property="og:description" content="HTML in, structured Semantic Object Model out. Native MCP and AWP, with a CDP compatibility layer. Apache 2.0." />
+  <meta property="og:title" content="Plasmate - Browser Engine for AI Agents | Semantic Object Model" />
+  <meta property="og:description" content="Open-source browser engine for AI agents. HTML in, Semantic Object Model out. Native MCP and AWP, CDP compatibility. Apache 2.0." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://plasmate.app" />
   <meta property="og:site_name" content="Plasmate" />
@@ -27,8 +27,8 @@
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@plasmate_labs" />
-  <meta name="twitter:title" content="Plasmate - The Better Browser for AI Agents" />
-  <meta name="twitter:description" content="HTML in, structured Semantic Object Model out. Native MCP and AWP, with a CDP compatibility layer." />
+  <meta name="twitter:title" content="Plasmate - Browser Engine for AI Agents | Semantic Object Model" />
+  <meta name="twitter:description" content="Open-source browser engine for AI agents. HTML in, Semantic Object Model out. Native MCP and AWP, CDP compatibility." />
   <meta name="twitter:image" content="https://plasmate.app/og-image.png" />
   <meta name="twitter:image:alt" content="Plasmate: The browser engine for agents." />
 
@@ -37,16 +37,31 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Plasmate Labs",
+    "url": "https://plasmatelabs.com",
+    "logo": "https://plasmate.app/brand/plasmate-mark.png",
+    "sameAs": [
+      "https://github.com/plasmate-labs/plasmate",
+      "https://x.com/plasmate_labs",
+      "https://www.linkedin.com/company/plasmate-labs",
+      "https://www.reddit.com/r/plasmate/"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Plasmate",
-    "alternateName": "The Better Browser for AI Agents",
+    "alternateName": "Browser Engine for AI Agents",
     "description": "Open-source headless browser engine for AI agents. Compiles HTML into a structured Semantic Object Model and exposes native MCP and AWP with a CDP compatibility layer. Written in Rust and Apache-2.0 licensed.",
     "applicationCategory": "DeveloperApplication",
     "applicationSubCategory": "AI Agent Infrastructure",
     "operatingSystem": "Linux, macOS, Windows",
     "softwareVersion": "0.6.0 candidate",
     "datePublished": "2026-03-17",
-    "dateModified": "2026-07-20",
+    "dateModified": "2026-12-09",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "url": "https://plasmate.app",
     "downloadUrl": "https://plasmate.app/install.sh",
@@ -69,16 +84,7 @@
     "author": {
       "@type": "Organization",
       "name": "Plasmate Labs",
-      "url": "https://plasmatelabs.com",
-      "founder": {
-        "@type": "Person",
-        "name": "David Hurley",
-        "url": "https://dbhurley.com",
-        "sameAs": [
-          "https://www.linkedin.com/in/dbhurley",
-          "https://github.com/dbhurley"
-        ]
-      }
+      "url": "https://plasmatelabs.com"
     },
     "offers": {
       "@type": "Offer",
@@ -95,6 +101,22 @@
       "WASM compiler for serverless/edge deployment",
       "Structured change detection (som-diff)",
       "Cookie-based authenticated browsing"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is a browser engine for AI agents that outputs a Semantic Object Model?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Plasmate is an open-source browser engine for AI agents. It compiles HTML into a Semantic Object Model (SOM): structured JSON with regions, interactive elements, and actions. Teams building agent browsers, MCP tools, and automation use it locally as a CLI, daemon, MCP server, or AWP/CDP server. The engine is free under Apache 2.0."
+        }
+      }
     ]
   }
   </script>
@@ -668,6 +690,40 @@
       canvas#dust { display: none; }
       .no-motion { display: block; }
     }
+
+    .cite-answer {
+      margin: 28px 0 24px;
+      padding: 22px 24px;
+      border: 1px solid rgba(240,237,232,0.14);
+      border-radius: var(--radius);
+      background: rgba(26,25,24,0.72);
+      box-shadow: var(--shadow-soft);
+      max-width: 72ch;
+    }
+
+    .cite-answer h2 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      margin: 0 0 10px;
+      color: var(--plasma-white);
+    }
+
+    .cite-answer p {
+      margin: 0;
+      font-size: 16px;
+      color: rgba(240,237,232,0.86);
+      max-width: 62ch;
+    }
+
+    .updated-date {
+      margin: 10px 0 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: rgba(240,237,232,0.55);
+    }
   </style>
   <link rel="alternate" type="application/som+json" href="/.well-known/som.json" title="SOM (Plasmate)" />
 </head>
@@ -703,6 +759,12 @@
           <p class="cost-hero">Benchmark claims retain every attempted input and state the exact successful-sample denominator. Compression is supporting byte evidence, not a universal token, cost, latency, or task-success promise.</p>
           <p class="no-motion note">Reduced motion is enabled. Background particles are disabled.</p>
         </div>
+
+        <section class="cite-answer" aria-labelledby="cite-som-question">
+          <h2 id="cite-som-question">What is a browser engine for AI agents that outputs a Semantic Object Model?</h2>
+          <p>Plasmate is an open-source browser engine for AI agents. It compiles HTML into a Semantic Object Model (SOM): structured JSON with regions, interactive elements, and actions. Teams building agent browsers, MCP tools, and automation use it locally as a CLI, daemon, MCP server, or AWP/CDP server. The engine is free under Apache 2.0.</p>
+          <p class="updated-date">Updated: 2026-12-09</p>
+        </section>
 
         <div class="trust-badges">
           <a href="https://www.w3.org/community/web-content-browser-ai/" target="_blank" rel="noreferrer" class="badge">
