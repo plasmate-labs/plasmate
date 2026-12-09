@@ -418,7 +418,7 @@ enum Commands {
         /// surface, or element — same syntax as `plasmate fetch --selector` (e.g. `landmark`, `main`, `h1`,
         /// `button`, `interactive`, `action:click`, `action:type`,
         /// `action:clear`, `action:select`, `action:toggle`, `action:submit`,
-        /// `#my-id`, `label:<text>`).
+        /// `#my-id`, `label:<text>`, `accesskey:<value>`).
         #[arg(long)]
         selector: Option<String>,
     },
@@ -485,7 +485,7 @@ enum Commands {
         /// Same syntax as `plasmate fetch --selector` (e.g. `landmark`, `main`, `h1`, `nav`,
         /// `button`, `interactive`, `action:click`, `action:type`,
         /// `action:clear`, `action:select`, `action:toggle`, `action:submit`,
-        /// `#my-id`, `label:<text>`). Useful for
+        /// `#my-id`, `label:<text>`, `accesskey:<value>`). Useful for
         /// diffing only the content region or action surface and ignoring
         /// navigation or footer churn.
         #[arg(long)]
