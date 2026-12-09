@@ -5250,7 +5250,7 @@ pub async fn handle_click(
             if (!el && testId) {{
                 var testHookAttributes = ['data-testid', 'data-test', 'data-qa'];
                 for (var a = 0; a < testHookAttributes.length && !el; a++) {{
-                    var hooks = document.querySelectorAll('a, button, input, textarea, select, summary, [role]');
+                    var hooks = document.querySelectorAll('*');
                     for (var t = 0; t < hooks.length; t++) {{
                         if (hooks[t].getAttribute(testHookAttributes[a]) === testId) {{
                             el = hooks[t];
