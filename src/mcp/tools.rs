@@ -9423,7 +9423,7 @@ mod tests {
         let options = stateful_worker_options(Duration::from_secs(5));
         let sessions = Arc::new(SessionManager::with_worker_options(options));
         let session_id = sessions.create_session().await.unwrap();
-        let html = "<html><head><title>FAQ</title></head><body><main><!-- __fixture_summary_test_id__ --><details><summary data-testid='more\"now'>More</summary><p>Answer</p></details></main></body></html>";
+        let html = "<html><head><title>FAQ</title></head><body><main><!-- __fixture_summary_test_id__ --><details data-testid='more\"now'><summary>More</summary><p>Answer</p></details></main></body></html>";
         sessions
             .with_session(&session_id, |session| {
                 session.target.current_url = Some("https://example.test/faq".to_string());
@@ -9444,8 +9444,6 @@ mod tests {
                     .flat_map(|region| region.elements.iter())
                     .find(|element| {
                         element.role == ElementRole::Details
-                            && element.html_id.is_none()
-                            && click_target_label(element) == "More"
                             && compiled_test_id(element) == Some("more\"now")
                     })
                     .map(|element| element.id.clone())

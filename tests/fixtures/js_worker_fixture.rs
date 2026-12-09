@@ -144,13 +144,33 @@ fn main() {
         return;
     }
     if input.contains("__fixture_test_id__") {
+        let punctuation_test_id = input.contains("pay")
+            && input.contains("now")
+            && !input.contains("pay-now");
         if input.contains("var testId")
             && input.contains("data-testid")
             && input.contains("data-qa")
-            && input.contains("pay-now")
+            && (input.contains("pay-now") || punctuation_test_id)
         {
             println!(
                 r#"{{"status":"evaluation","value":{{"result":"{{\"clicked\":true}}","effective_html":"<html><head><title>Pay</title></head><body><main><!-- __fixture_test_id__ --><button data-testid='pay-now'></button></main></body></html>"}}}}"#
+            );
+        } else {
+            println!(
+                r#"{{"status":"evaluation","value":{{"result":"{{\"error\":\"Element not found in DOM\"}}","effective_html":"<html><body><p>mutated</p></body></html>"}}}}"#
+            );
+        }
+        return;
+    }
+    if input.contains("__fixture_summary_test_id__") {
+        if input.contains("var testId")
+            && input.contains("data-testid")
+            && input.contains("data-qa")
+            && input.contains("more")
+            && input.contains("getElementsByTagName")
+        {
+            println!(
+                r#"{{"status":"evaluation","value":{{"result":"{{\"clicked\":true}}","effective_html":"<html><head><title>FAQ</title></head><body><main><!-- __fixture_summary_test_id__ --><details data-testid='more&quot;now'><summary>More</summary><p>Answer</p></details></main></body></html>"}}}}"#
             );
         } else {
             println!(
