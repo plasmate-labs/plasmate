@@ -5248,12 +5248,15 @@ pub async fn handle_click(
                 el = document.getElementById(htmlId);
             }}
             if (!el && testId) {{
-                el = document.querySelector('[data-testid="' + testId + '"]');
-                if (!el) {{
-                    el = document.querySelector('[data-test="' + testId + '"]');
-                }}
-                if (!el) {{
-                    el = document.querySelector('[data-qa="' + testId + '"]');
+                var testHookAttributes = ['data-testid', 'data-test', 'data-qa'];
+                for (var a = 0; a < testHookAttributes.length && !el; a++) {{
+                    var hooks = document.querySelectorAll('a, button, input, textarea, select, [role]');
+                    for (var t = 0; t < hooks.length; t++) {{
+                        if (hooks[t].getAttribute(testHookAttributes[a]) === testId) {{
+                            el = hooks[t];
+                            break;
+                        }}
+                    }}
                 }}
             }}
             if (!el && href) {{
@@ -9347,6 +9350,56 @@ mod tests {
                     })
                     .map(|element| element.id.clone())
                     .expect("seeded page must expose the test_id button")
+            })
+            .await
+            .unwrap();
+        let client = reqwest::Client::new();
+
+        let clicked = handle_click(
+            &json!({"session_id": session_id, "element_id": element_id}),
+            &client,
+            &sessions,
+        )
+        .await;
+        assert!(clicked.get("isError").is_none(), "{clicked}");
+        let payload = tool_payload(&clicked);
+        assert_eq!(payload["title"], "Pay");
+        assert!(payload["regions"].is_array(), "{payload}");
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn click_resolves_compiled_test_id_with_css_punctuation() {
+        let options = stateful_worker_options(Duration::from_secs(5));
+        let sessions = Arc::new(SessionManager::with_worker_options(options));
+        let session_id = sessions.create_session().await.unwrap();
+        let html = "<html><head><title>Pay</title></head><body><main><!-- __fixture_test_id__ --><button data-testid='pay\"now'></button></main></body></html>";
+        sessions
+            .with_session(&session_id, |session| {
+                session.target.current_url = Some("https://example.test/pay".to_string());
+                session.target.current_html = Some(html.to_string());
+                session.target.effective_html = Some(html.to_string());
+                session.target.current_som = Some(
+                    plasmate::som::compiler::compile(html, "https://example.test/pay").unwrap(),
+                );
+                session.target.rebuild_node_map();
+            })
+            .await
+            .unwrap();
+        let element_id = sessions
+            .with_session(&session_id, |session| {
+                let som = session.target.current_som.as_ref().unwrap();
+                som.regions
+                    .iter()
+                    .flat_map(|region| region.elements.iter())
+                    .find(|element| {
+                        element.role == ElementRole::Button
+                            && element.html_id.is_none()
+                            && click_target_label(element).is_empty()
+                            && compiled_test_id(element) == Some("pay\"now")
+                    })
+                    .map(|element| element.id.clone())
+                    .expect("seeded page must expose the punctuation test_id button")
             })
             .await
             .unwrap();
