@@ -20,6 +20,24 @@ func TestPageSessionDecodesCacheRestored(t *testing.T) {
 	}
 }
 
+func TestInitializedNotificationOmitsRequestID(t *testing.T) {
+	request, err := json.Marshal(jsonRPCRequest{
+		JSONRPC: "2.0",
+		Method:  "notifications/initialized",
+	})
+	if err != nil {
+		t.Fatalf("marshal initialized notification: %v", err)
+	}
+
+	var decoded map[string]json.RawMessage
+	if err := json.Unmarshal(request, &decoded); err != nil {
+		t.Fatalf("decode initialized notification: %v", err)
+	}
+	if _, ok := decoded["id"]; ok {
+		t.Fatalf("initialized notification unexpectedly included id: %s", request)
+	}
+}
+
 func TestOpenPagePayloadDecodesFlatSOM(t *testing.T) {
 	raw := []byte(`{"session_id":"s1","title":"Example","url":"https://example.com","som_version":"1.0","regions":[{"id":"main","role":"main","elements":[]}],"meta":{"html_bytes":42,"som_bytes":84,"element_count":1,"interactive_count":0}}`)
 	session, err := decodePageSession(raw)
