@@ -202,9 +202,9 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   prefix (`^=`), suffix (`$=`), and substring (`*=`)
 ///   attribute matches are supported alongside exact (`=`) and token (`~=`)
 ///   matches;
-///   compact `accesskey:<value>` / `accesskey=<value>` forms, as well as the
-///   whitespace form `accesskey <value>`, are also supported for keyboard
-///   shortcut discovery;
+///   compact `accesskey:<value>` / `accesskey=<value>` / `accesskey~=<value>`
+///   forms, as well as the whitespace form `accesskey <value>`, are also
+///   supported for keyboard shortcut discovery;
 ///   `[id]` matches authored HTML ids (not generated SOM element ids),
 ///   value selectors such as `[role="button"]` match the normalized SOM role
 ///   elements exposing the corresponding attribute without requiring a
@@ -1575,12 +1575,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
         });
     }
 
-    if let Some(value) = parse_named_accesskey_selector(selector) {
+    if let Some((value, matcher)) = parse_named_accesskey_selector(selector) {
         return filter_som_elements(som, selector, |element| {
             // HTML accesskey is a space-separated list of shortcut tokens.
-            // Keep the compact selector token-aware while CSS attribute
-            // selectors below retain their exact-match semantics.
-            element_has_attribute_value(element, "accesskey", &value, AttributeMatcher::Token)
+            // Keep the compact selector token-aware by default while also
+            // allowing the explicit CSS token operator (`accesskey~=s`).
+            element_has_attribute_value(element, "accesskey", &value, matcher)
         });
     }
 
@@ -2963,19 +2963,26 @@ fn parse_named_attribute_selector(
     (!value.is_empty()).then_some((key, normalize_label_text(&value), matcher))
 }
 
-fn parse_named_accesskey_selector(selector: &str) -> Option<String> {
-    let (key, value) = if let Some((key, value)) = selector.split_once(':') {
-        (key, value)
-    } else if let Some((key, value)) = selector.split_once('=') {
-        (key, value)
+fn parse_named_accesskey_selector(selector: &str) -> Option<(String, AttributeMatcher)> {
+    let (key, value, matcher) = if let Some((key, value)) = selector.split_once(':') {
+        (key, value, AttributeMatcher::Token)
+    } else if let Some((index, operator)) = find_attribute_operator(selector) {
+        let key = &selector[..index];
+        let value = &selector[index + operator.len()..];
+        let matcher = match operator {
+            "=" | "~=" => AttributeMatcher::Token,
+            _ => return None,
+        };
+        (key, value, matcher)
     } else {
-        selector.split_once(char::is_whitespace)?
+        let (key, value) = selector.split_once(char::is_whitespace)?;
+        (key, value, AttributeMatcher::Token)
     };
     if !key.trim().eq_ignore_ascii_case("accesskey") {
         return None;
     }
     let value = unescape_selector_value(strip_selector_quotes(value.trim()));
-    (!value.is_empty()).then(|| normalize_label_text(&value))
+    (!value.is_empty()).then(|| (normalize_label_text(&value), matcher))
 }
 
 fn parse_named_document_attribute_selector(selector: &str) -> Option<(String, String)> {
@@ -3939,6 +3946,7 @@ mod tests {
             "accesskey",
             "accesskey:<value>",
             "accesskey=<value>",
+            "accesskey~=<value>",
             "label:<text>",
             "text:<text>",
             "name:<text>",
@@ -5612,6 +5620,7 @@ mod tests {
             "[accesskey='s']",
             "accesskey:s",
             "accesskey='s'",
+            "accesskey~=s",
             "accesskey s",
         ] {
             let filtered = apply_selector(&som, selector);
