@@ -450,6 +450,35 @@ done
 	}
 }
 
+func TestExtractLinksDecodesWhitespaceAsNonNilEmptySlice(t *testing.T) {
+	dir := t.TempDir()
+	fixture := filepath.Join(dir, "mcp-extract-links-whitespace.sh")
+	if err := os.WriteFile(fixture, []byte(`#!/bin/sh
+while IFS= read -r request; do
+  case "$request" in
+    *'"method":"initialize"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}'
+      ;;
+    *'"method":"tools/call"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":" \n\t"}]}}'
+      ;;
+  esac
+done
+`), 0o700); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	client := NewClient(WithBinary(fixture))
+	defer client.Close()
+	links, err := client.ExtractLinks("fixture")
+	if err != nil {
+		t.Fatalf("ExtractLinks error = %v, want whitespace-only output decoded", err)
+	}
+	if links == nil || len(links) != 0 {
+		t.Fatalf("ExtractLinks = %#v, want non-nil empty slice", links)
+	}
+}
+
 func TestEmptyToolErrorKeepsBoundedMessage(t *testing.T) {
 	dir := t.TempDir()
 	fixture := filepath.Join(dir, "mcp-fixture.sh")

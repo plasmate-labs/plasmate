@@ -850,7 +850,7 @@ func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) (
 		return []string{}, nil
 	}
 	lines := strings.Split(deliveredText, "\n")
-	links = links[:0]
+	links = make([]string, 0, len(lines))
 	for _, line := range lines {
 		if link := strings.TrimSpace(line); link != "" {
 			links = append(links, link)
