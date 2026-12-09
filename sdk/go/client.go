@@ -192,6 +192,9 @@ func (c *Client) ensureStarted() error {
 }
 
 func (c *Client) start() error {
+	// A failed initialization tears down the subprocess. Restart request IDs
+	// with the new MCP session so retries can match the server's responses.
+	c.nextID = 1
 	c.cmd = exec.Command(c.binary, "mcp")
 	var err error
 	c.stdin, err = c.cmd.StdinPipe()

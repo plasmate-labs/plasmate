@@ -98,6 +98,10 @@ done
 	if client.cmd != nil || client.stdin != nil || client.scanner != nil || client.initialized {
 		t.Fatalf("client retained failed subprocess state: cmd=%v stdin=%v scanner=%v initialized=%v", client.cmd, client.stdin != nil, client.scanner != nil, client.initialized)
 	}
+	_, err = client.FetchPage("fixture")
+	if err == nil || !strings.Contains(err.Error(), "fixture initialization failed") {
+		t.Fatalf("retry FetchPage error = %v, want initialization failure after restarting the client", err)
+	}
 }
 
 func TestNavigateToPayloadDecodesFlatSOM(t *testing.T) {
