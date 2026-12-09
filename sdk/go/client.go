@@ -833,6 +833,9 @@ func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) (
 	}
 	var links []string
 	if err := json.Unmarshal(raw, &links); err == nil {
+		if links == nil {
+			return []string{}, nil
+		}
 		return links, nil
 	}
 
