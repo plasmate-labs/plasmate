@@ -162,6 +162,7 @@ enum Commands {
         ///   --selector ".card.featured" (elements carrying both CSS class tokens)
         ///   --selector "class^=card"   (class-string prefix matching)
         ///   --selector "testid=save"    (stable test hook matching)
+        ///   --selector "accesskey=s"    (keyboard-shortcut matching)
         ///   --selector "disabled"       (controls disabled by native or ARIA state)
         ///   --selector "aria-label=Save" (accessible-name attribute matching)
         ///   --selector main --format text   (main content as plain text)
