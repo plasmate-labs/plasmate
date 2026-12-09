@@ -162,7 +162,7 @@ enum Commands {
         ///   --selector ".card.featured" (elements carrying both CSS class tokens)
         ///   --selector "class^=card"   (class-string prefix matching)
         ///   --selector "testid=save"    (stable test hook matching)
-        ///   --selector "accesskey=s"    (keyboard-shortcut matching)
+        ///   --selector "accesskey=s"    (keyboard-shortcut matching; accesskey s also works)
         ///   --selector "disabled"       (controls disabled by native or ARIA state)
         ///   --selector "aria-label=Save" (accessible-name attribute matching)
         ///   --selector main --format text   (main content as plain text)
@@ -418,7 +418,7 @@ enum Commands {
         /// surface, or element — same syntax as `plasmate fetch --selector` (e.g. `landmark`, `main`, `h1`,
         /// `button`, `interactive`, `action:click`, `action:type`,
         /// `action:clear`, `action:select`, `action:toggle`, `action:submit`,
-        /// `#my-id`, `label:<text>`, `accesskey:<value>`).
+        /// `#my-id`, `label:<text>`, `accesskey:<value>` / `accesskey <value>`).
         #[arg(long)]
         selector: Option<String>,
     },
@@ -485,7 +485,7 @@ enum Commands {
         /// Same syntax as `plasmate fetch --selector` (e.g. `landmark`, `main`, `h1`, `nav`,
         /// `button`, `interactive`, `action:click`, `action:type`,
         /// `action:clear`, `action:select`, `action:toggle`, `action:submit`,
-        /// `#my-id`, `label:<text>`, `accesskey:<value>`). Useful for
+        /// `#my-id`, `label:<text>`, `accesskey:<value>` / `accesskey <value>`). Useful for
         /// diffing only the content region or action surface and ignoring
         /// navigation or footer churn.
         #[arg(long)]
