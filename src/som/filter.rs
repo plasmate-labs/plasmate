@@ -202,8 +202,9 @@ const UNKNOWN_SELECTOR_GUIDANCE: &str =
 ///   prefix (`^=`), suffix (`$=`), and substring (`*=`)
 ///   attribute matches are supported alongside exact (`=`) and token (`~=`)
 ///   matches;
-///   compact `accesskey:<value>` / `accesskey=<value>` forms are also
-///   supported for keyboard shortcut discovery;
+///   compact `accesskey:<value>` / `accesskey=<value>` forms, as well as the
+///   whitespace form `accesskey <value>`, are also supported for keyboard
+///   shortcut discovery;
 ///   `[id]` matches authored HTML ids (not generated SOM element ids),
 ///   value selectors such as `[role="button"]` match the normalized SOM role
 ///   elements exposing the corresponding attribute without requiring a
@@ -2963,9 +2964,13 @@ fn parse_named_attribute_selector(
 }
 
 fn parse_named_accesskey_selector(selector: &str) -> Option<String> {
-    let (key, value) = selector
-        .split_once(':')
-        .or_else(|| selector.split_once('='))?;
+    let (key, value) = if let Some((key, value)) = selector.split_once(':') {
+        (key, value)
+    } else if let Some((key, value)) = selector.split_once('=') {
+        (key, value)
+    } else {
+        selector.split_once(char::is_whitespace)?
+    };
     if !key.trim().eq_ignore_ascii_case("accesskey") {
         return None;
     }
@@ -5607,6 +5612,7 @@ mod tests {
             "[accesskey='s']",
             "accesskey:s",
             "accesskey='s'",
+            "accesskey s",
         ] {
             let filtered = apply_selector(&som, selector);
             assert_eq!(filtered.regions.len(), 1, "selector: {selector}");
