@@ -829,11 +829,22 @@ func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) (
 		return nil, err
 	}
 	if raw == nil {
-		return nil, nil
+		return []string{}, nil
 	}
 	var links []string
-	if err := json.Unmarshal(raw, &links); err != nil {
-		return nil, fmt.Errorf("plasmate: unmarshal extracted links: %w", err)
+	if err := json.Unmarshal(raw, &links); err == nil {
+		return links, nil
 	}
-	return links, nil
+
+	// The MCP tool's canonical response is plain text containing one URL per
+	// line. Keep accepting a JSON string or array for compatibility with older
+	// fixtures and integrations that modeled the response as structured JSON.
+	var deliveredText string
+	if err := json.Unmarshal(raw, &deliveredText); err != nil {
+		deliveredText = string(raw)
+	}
+	if deliveredText == "" {
+		return []string{}, nil
+	}
+	return strings.Split(deliveredText, "\n"), nil
 }
