@@ -846,5 +846,12 @@ func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) (
 	if deliveredText == "" {
 		return []string{}, nil
 	}
-	return strings.Split(deliveredText, "\n"), nil
+	lines := strings.Split(deliveredText, "\n")
+	links = links[:0]
+	for _, line := range lines {
+		if link := strings.TrimSpace(line); link != "" {
+			links = append(links, link)
+		}
+	}
+	return links, nil
 }

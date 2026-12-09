@@ -401,7 +401,7 @@ while IFS= read -r request; do
       printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}'
       ;;
     *'"method":"tools/call"'*)
-      printf '%s\n' '{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"https://example.test/a\nhttps://example.test/b"}]}}'
+	      printf '%s\n' '{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"https://example.test/a\nhttps://example.test/b\n"}]}}'
       ;;
   esac
 done
