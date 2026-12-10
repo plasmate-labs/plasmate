@@ -233,6 +233,32 @@ func TestFetchPageRejectsNegativeBudget(t *testing.T) {
 	}
 }
 
+func TestValidateSelectorUsesUTF8ByteLimit(t *testing.T) {
+	valid := strings.Repeat("é", maxSelectorBytes/2)
+	if err := validateSelector(&valid); err != nil {
+		t.Fatalf("validateSelector(%d bytes) = %v, want nil", len(valid), err)
+	}
+
+	tooLong := valid + "é"
+	if err := validateSelector(&tooLong); err == nil || err.Error() != "plasmate: selector exceeds 256 bytes" {
+		t.Fatalf("validateSelector(%d bytes) = %v, want byte-limit error", len(tooLong), err)
+	}
+}
+
+func TestFetchPageRejectsOversizedSelectorBeforeStartingClient(t *testing.T) {
+	selector := strings.Repeat("x", maxSelectorBytes+1)
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	som, err := client.FetchPageWithOptions("fixture", FetchPageOptions{Selector: &selector})
+	if err == nil || err.Error() != "plasmate: selector exceeds 256 bytes" {
+		t.Fatalf("FetchPageWithOptions error = %v, want selector validation", err)
+	}
+	if som != nil {
+		t.Fatalf("FetchPageWithOptions SOM = %#v, want nil on validation error", som)
+	}
+}
+
 func TestOpenPageArgumentsIncludeOptions(t *testing.T) {
 	selector := "main"
 	trace := true

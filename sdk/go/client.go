@@ -408,6 +408,15 @@ type FetchPageOptions struct {
 	Selector   *string // Optional SOM region, role, action, or element-id filter
 }
 
+const maxSelectorBytes = 256
+
+func validateSelector(selector *string) error {
+	if selector != nil && len(*selector) > maxSelectorBytes {
+		return fmt.Errorf("plasmate: selector exceeds %d bytes", maxSelectorBytes)
+	}
+	return nil
+}
+
 func fetchPageArguments(url string, opts FetchPageOptions) map[string]interface{} {
 	args := map[string]interface{}{"url": url}
 	if opts.Budget != nil {
@@ -426,6 +435,9 @@ func fetchPageArguments(url string, opts FetchPageOptions) map[string]interface{
 func (c *Client) FetchPageWithOptions(url string, opts FetchPageOptions) (*Som, error) {
 	if opts.Budget != nil && *opts.Budget < 0 {
 		return nil, errors.New("plasmate: budget must be non-negative")
+	}
+	if err := validateSelector(opts.Selector); err != nil {
+		return nil, err
 	}
 	args := fetchPageArguments(url, opts)
 	raw, err := c.callTool("fetch_page", args)
@@ -460,6 +472,9 @@ func openPageArguments(url string, opts OpenPageOptions) map[string]interface{} 
 // OpenPageWithOptions opens a page in a persistent browser session with
 // optional initial SOM filtering and action tracing.
 func (c *Client) OpenPageWithOptions(url string, opts OpenPageOptions) (*PageSession, error) {
+	if err := validateSelector(opts.Selector); err != nil {
+		return nil, err
+	}
 	raw, err := c.callTool("open_page", openPageArguments(url, opts))
 	if err != nil {
 		return nil, err
@@ -502,6 +517,9 @@ func navigateToArguments(sessionID string, url string, opts NavigateToOptions) m
 // NavigateToWithOptions navigates an existing browser session with optional
 // response filtering and returns the updated page SOM.
 func (c *Client) NavigateToWithOptions(sessionID string, url string, opts NavigateToOptions) (*PageSession, error) {
+	if err := validateSelector(opts.Selector); err != nil {
+		return nil, err
+	}
 	raw, err := c.callTool("navigate_to", navigateToArguments(sessionID, url, opts))
 	if err != nil {
 		return nil, err
@@ -789,6 +807,9 @@ func (c *Client) ExtractTextWithOptions(url string, opts ExtractTextOptions) (st
 	if opts.MaxChars != nil && *opts.MaxChars < 0 {
 		return "", errors.New("plasmate: max_chars must be non-negative")
 	}
+	if err := validateSelector(opts.Selector); err != nil {
+		return "", err
+	}
 	raw, err := c.callTool("extract_text", extractTextArguments(url, opts))
 	if err != nil {
 		return "", err
@@ -834,6 +855,9 @@ func (c *Client) ExtractLinks(url string) ([]string, error) {
 func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) ([]string, error) {
 	if opts.MaxLinks != nil && *opts.MaxLinks < 0 {
 		return nil, errors.New("plasmate: max_links must be non-negative")
+	}
+	if err := validateSelector(opts.Selector); err != nil {
+		return nil, err
 	}
 	raw, err := c.callTool("extract_links", extractLinksArguments(url, opts))
 	if err != nil {
