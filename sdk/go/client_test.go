@@ -266,6 +266,16 @@ func TestValidateURLMatchesMCPBoundary(t *testing.T) {
 	}
 }
 
+func TestNormalizedURLTrimsWhitespaceBeforeMCPCall(t *testing.T) {
+	normalized, err := normalizedURL(" \thttps://example.com/docs\n ")
+	if err != nil {
+		t.Fatalf("normalizedURL returned error: %v", err)
+	}
+	if normalized != "https://example.com/docs" {
+		t.Fatalf("normalizedURL = %q, want trimmed absolute URL", normalized)
+	}
+}
+
 func TestFetchPageRejectsInvalidURLBeforeStartingClient(t *testing.T) {
 	client := NewClient(WithBinary("missing-plasmate-binary"))
 	defer client.Close()

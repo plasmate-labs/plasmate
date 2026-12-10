@@ -396,10 +396,11 @@ func (c *Client) callTool(name string, args map[string]interface{}) (json.RawMes
 
 // FetchPage fetches a page and returns its Semantic Object Model.
 func (c *Client) FetchPage(url string) (*Som, error) {
-	if err := validateURL(url); err != nil {
+	normalized, err := normalizedURL(url)
+	if err != nil {
 		return nil, err
 	}
-	raw, err := c.callTool("fetch_page", map[string]interface{}{"url": url})
+	raw, err := c.callTool("fetch_page", map[string]interface{}{"url": normalized})
 	if err != nil {
 		return nil, err
 	}
@@ -420,21 +421,26 @@ const MaxURLBytes = 4096
 const MaxSelectorBytes = 256
 
 func validateURL(raw string) error {
+	_, err := normalizedURL(raw)
+	return err
+}
+
+func normalizedURL(raw string) (string, error) {
 	normalized := strings.TrimSpace(raw)
 	if normalized == "" {
-		return errors.New("plasmate: url must not be empty")
+		return "", errors.New("plasmate: url must not be empty")
 	}
 	if len(normalized) > MaxURLBytes {
-		return fmt.Errorf("plasmate: url exceeds %d bytes (got %d)", MaxURLBytes, len(normalized))
+		return "", fmt.Errorf("plasmate: url exceeds %d bytes (got %d)", MaxURLBytes, len(normalized))
 	}
 	parsed, err := url.Parse(normalized)
 	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
-		return errors.New("plasmate: url must be an absolute HTTP(S) URL")
+		return "", errors.New("plasmate: url must be an absolute HTTP(S) URL")
 	}
 	if parsed.User != nil {
-		return errors.New("plasmate: url must not include embedded credentials")
+		return "", errors.New("plasmate: url must not include embedded credentials")
 	}
-	return nil
+	return normalized, nil
 }
 
 func validateSelector(selector *string) error {
@@ -466,7 +472,8 @@ func fetchPageArguments(url string, opts FetchPageOptions) map[string]interface{
 
 // FetchPageWithOptions fetches a page with additional options.
 func (c *Client) FetchPageWithOptions(url string, opts FetchPageOptions) (*Som, error) {
-	if err := validateURL(url); err != nil {
+	normalized, err := normalizedURL(url)
+	if err != nil {
 		return nil, err
 	}
 	if opts.Budget != nil && *opts.Budget < 0 {
@@ -475,7 +482,7 @@ func (c *Client) FetchPageWithOptions(url string, opts FetchPageOptions) (*Som, 
 	if err := validateSelector(opts.Selector); err != nil {
 		return nil, err
 	}
-	args := fetchPageArguments(url, opts)
+	args := fetchPageArguments(normalized, opts)
 	raw, err := c.callTool("fetch_page", args)
 	if err != nil {
 		return nil, err
@@ -508,13 +515,14 @@ func openPageArguments(url string, opts OpenPageOptions) map[string]interface{} 
 // OpenPageWithOptions opens a page in a persistent browser session with
 // optional initial SOM filtering and action tracing.
 func (c *Client) OpenPageWithOptions(url string, opts OpenPageOptions) (*PageSession, error) {
-	if err := validateURL(url); err != nil {
+	normalized, err := normalizedURL(url)
+	if err != nil {
 		return nil, err
 	}
 	if err := validateSelector(opts.Selector); err != nil {
 		return nil, err
 	}
-	raw, err := c.callTool("open_page", openPageArguments(url, opts))
+	raw, err := c.callTool("open_page", openPageArguments(normalized, opts))
 	if err != nil {
 		return nil, err
 	}
@@ -556,13 +564,14 @@ func navigateToArguments(sessionID string, url string, opts NavigateToOptions) m
 // NavigateToWithOptions navigates an existing browser session with optional
 // response filtering and returns the updated page SOM.
 func (c *Client) NavigateToWithOptions(sessionID string, url string, opts NavigateToOptions) (*PageSession, error) {
-	if err := validateURL(url); err != nil {
+	normalized, err := normalizedURL(url)
+	if err != nil {
 		return nil, err
 	}
 	if err := validateSelector(opts.Selector); err != nil {
 		return nil, err
 	}
-	raw, err := c.callTool("navigate_to", navigateToArguments(sessionID, url, opts))
+	raw, err := c.callTool("navigate_to", navigateToArguments(sessionID, normalized, opts))
 	if err != nil {
 		return nil, err
 	}
@@ -846,7 +855,8 @@ func (c *Client) ExtractText(url string) (string, error) {
 // ExtractTextWithOptions fetches a page and returns clean, readable text with
 // optional character and SOM selector limits.
 func (c *Client) ExtractTextWithOptions(url string, opts ExtractTextOptions) (string, error) {
-	if err := validateURL(url); err != nil {
+	normalized, err := normalizedURL(url)
+	if err != nil {
 		return "", err
 	}
 	if opts.MaxChars != nil && *opts.MaxChars < 0 {
@@ -855,7 +865,7 @@ func (c *Client) ExtractTextWithOptions(url string, opts ExtractTextOptions) (st
 	if err := validateSelector(opts.Selector); err != nil {
 		return "", err
 	}
-	raw, err := c.callTool("extract_text", extractTextArguments(url, opts))
+	raw, err := c.callTool("extract_text", extractTextArguments(normalized, opts))
 	if err != nil {
 		return "", err
 	}
@@ -898,7 +908,8 @@ func (c *Client) ExtractLinks(url string) ([]string, error) {
 // ExtractLinksWithOptions fetches links with optional JavaScript and SOM
 // selector and result-count limits.
 func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) ([]string, error) {
-	if err := validateURL(url); err != nil {
+	normalized, err := normalizedURL(url)
+	if err != nil {
 		return nil, err
 	}
 	if opts.MaxLinks != nil && *opts.MaxLinks < 0 {
@@ -907,7 +918,7 @@ func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) (
 	if err := validateSelector(opts.Selector); err != nil {
 		return nil, err
 	}
-	raw, err := c.callTool("extract_links", extractLinksArguments(url, opts))
+	raw, err := c.callTool("extract_links", extractLinksArguments(normalized, opts))
 	if err != nil {
 		return nil, err
 	}
