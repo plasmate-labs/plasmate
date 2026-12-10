@@ -301,6 +301,12 @@ func TestNormalizedNavigationURLRejectsUnsupportedAbsoluteReferences(t *testing.
 	}
 }
 
+func TestNormalizedNavigationURLRejectsSchemeRelativeCredentials(t *testing.T) {
+	if _, err := normalizedNavigationURL("//user:pass@example.com/docs"); err == nil || err.Error() != "plasmate: url must not include embedded credentials" {
+		t.Fatalf("normalizedNavigationURL scheme-relative credentials error = %v, want credential rejection", err)
+	}
+}
+
 func TestFetchPageRejectsInvalidURLBeforeStartingClient(t *testing.T) {
 	client := NewClient(WithBinary("missing-plasmate-binary"))
 	defer client.Close()
