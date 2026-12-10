@@ -2071,6 +2071,16 @@ func TestFindActionTargetsByTestIDNormalizesWhitespaceAndCase(t *testing.T) {
 	}
 }
 
+func TestFindActionTargetInIndexSupportsLegacyRawTestIDKeys(t *testing.T) {
+	testID := "  Settings\tSave  "
+	item := ActionPlanItem{ID: "save", TestID: &testID}
+	index := ActionPlanIndex{ByTestID: map[string]ActionPlanItem{testID: item}}
+
+	if got := FindActionTargetInIndex(index, "settings save", "test_id"); got == nil || got.ID != "save" {
+		t.Fatalf("FindActionTargetInIndex(legacy test_id) = %#v, want save", got)
+	}
+}
+
 func TestFindActionTargetsByHTMLIDEnabledOnly(t *testing.T) {
 	disabled := true
 	enabledHTMLID := "save-button"

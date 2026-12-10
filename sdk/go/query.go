@@ -1625,7 +1625,7 @@ func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
 		}
 	}
 	if lookup == "test_id" || lookup == "auto" {
-		if item, ok := index.ByTestID[normalizeQueryText(value)]; ok {
+		if item, ok := findIndexedTestID(index.ByTestID, value); ok {
 			return &item
 		}
 	}
@@ -1670,7 +1670,7 @@ func FindActionTargetInIndex(index ActionPlanIndex, value string, by ...string) 
 		}
 	}
 	if lookup == "test_id" || lookup == "auto" {
-		if item, ok := index.ByTestID[normalizeQueryText(value)]; ok {
+		if item, ok := findIndexedTestID(index.ByTestID, value); ok {
 			return &item
 		}
 	}
@@ -1690,6 +1690,24 @@ func FindActionTargetInIndex(index ActionPlanIndex, value string, by ...string) 
 		}
 	}
 	return nil
+}
+
+// findIndexedTestID accepts normalized keys and legacy raw keys from indexes
+// serialized before test-id normalization was introduced.
+func findIndexedTestID(index map[string]ActionPlanItem, value string) (ActionPlanItem, bool) {
+	needle := normalizeQueryText(value)
+	if item, ok := index[needle]; ok {
+		return item, true
+	}
+	if item, ok := index[value]; ok {
+		return item, true
+	}
+	for key, item := range index {
+		if normalizeQueryText(key) == needle {
+			return item, true
+		}
+	}
+	return ActionPlanItem{}, false
 }
 
 // FindActionTargetByCacheKey returns the compact action target matching a deterministic cache key.
