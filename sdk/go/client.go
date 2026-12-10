@@ -413,7 +413,7 @@ const MaxSelectorBytes = 256
 
 func validateSelector(selector *string) error {
 	if selector != nil && len(*selector) > MaxSelectorBytes {
-		return fmt.Errorf("plasmate: selector exceeds %d bytes", MaxSelectorBytes)
+		return fmt.Errorf("plasmate: selector exceeds %d bytes (got %d)", MaxSelectorBytes, len(*selector))
 	}
 	return nil
 }

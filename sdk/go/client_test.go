@@ -240,7 +240,7 @@ func TestValidateSelectorUsesUTF8ByteLimit(t *testing.T) {
 	}
 
 	tooLong := valid + "é"
-	if err := validateSelector(&tooLong); err == nil || err.Error() != "plasmate: selector exceeds 256 bytes" {
+	if err := validateSelector(&tooLong); err == nil || err.Error() != "plasmate: selector exceeds 256 bytes (got 258)" {
 		t.Fatalf("validateSelector(%d bytes) = %v, want byte-limit error", len(tooLong), err)
 	}
 }
@@ -251,7 +251,7 @@ func TestFetchPageRejectsOversizedSelectorBeforeStartingClient(t *testing.T) {
 	defer client.Close()
 
 	som, err := client.FetchPageWithOptions("fixture", FetchPageOptions{Selector: &selector})
-	if err == nil || err.Error() != "plasmate: selector exceeds 256 bytes" {
+	if err == nil || err.Error() != "plasmate: selector exceeds 256 bytes (got 257)" {
 		t.Fatalf("FetchPageWithOptions error = %v, want selector validation", err)
 	}
 	if som != nil {
