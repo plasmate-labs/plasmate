@@ -253,10 +253,10 @@ all := plasmate.FlatElements(som)
 
 Selectors are limited to `plasmate.MaxSelectorBytes` UTF-8 bytes. The
 selector-bearing methods reject longer values before starting the MCP client.
-URL-bearing methods likewise reject empty, non-HTTP(S), credential-bearing, or
-overlong URLs before starting the MCP client, and trim accepted surrounding
-whitespace before sending them; the byte limit is exposed as
-`plasmate.MaxURLBytes`.
+URL-bearing methods likewise reject empty, invalid UTF-8, non-HTTP(S),
+credential-bearing, or overlong URLs before starting the MCP client, and trim
+accepted surrounding whitespace before sending them; the byte limit is exposed
+as `plasmate.MaxURLBytes`.
 
 ### Query Helpers
 

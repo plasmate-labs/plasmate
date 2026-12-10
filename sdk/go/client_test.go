@@ -252,6 +252,7 @@ func TestValidateURLMatchesMCPBoundary(t *testing.T) {
 		want string
 	}{
 		{name: "empty", url: " ", want: "plasmate: url must not be empty"},
+		{name: "invalid UTF-8", url: string([]byte{'h', 't', 't', 'p', 's', ':', '/', '/', 'e', 'x', 'a', 'm', 'p', 'l', 'e', '.', 'c', 'o', 'm', '/', 0xff}), want: "plasmate: url must be valid UTF-8"},
 		{name: "relative", url: "/docs", want: "plasmate: url must be an absolute HTTP(S) URL"},
 		{name: "credentials", url: "https://user:pass@example.com", want: "plasmate: url must not include embedded credentials"},
 		{name: "oversized", url: "https://example.com/" + strings.Repeat("x", MaxURLBytes), want: "plasmate: url exceeds 4096 bytes (got 4116)"},

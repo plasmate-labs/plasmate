@@ -430,6 +430,9 @@ func normalizedURL(raw string) (string, error) {
 	if normalized == "" {
 		return "", errors.New("plasmate: url must not be empty")
 	}
+	if !utf8.ValidString(normalized) {
+		return "", errors.New("plasmate: url must be valid UTF-8")
+	}
 	if len(normalized) > MaxURLBytes {
 		return "", fmt.Errorf("plasmate: url exceeds %d bytes (got %d)", MaxURLBytes, len(normalized))
 	}
