@@ -1534,8 +1534,10 @@ func GetActionPlanIndex(som *Som, enabledOnly ...bool) ActionPlanIndex {
 			}
 		}
 		if item.TestID != nil {
-			if _, ok := index.ByTestID[*item.TestID]; !ok {
-				index.ByTestID[*item.TestID] = item
+			if testID := normalizeQueryText(*item.TestID); testID != "" {
+				if _, ok := index.ByTestID[testID]; !ok {
+					index.ByTestID[testID] = item
+				}
 			}
 		}
 		if item.AccessKey != nil {
@@ -1623,7 +1625,7 @@ func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
 		}
 	}
 	if lookup == "test_id" || lookup == "auto" {
-		if item, ok := index.ByTestID[value]; ok {
+		if item, ok := index.ByTestID[normalizeQueryText(value)]; ok {
 			return &item
 		}
 	}
@@ -1668,7 +1670,7 @@ func FindActionTargetInIndex(index ActionPlanIndex, value string, by ...string) 
 		}
 	}
 	if lookup == "test_id" || lookup == "auto" {
-		if item, ok := index.ByTestID[value]; ok {
+		if item, ok := index.ByTestID[normalizeQueryText(value)]; ok {
 			return &item
 		}
 	}
@@ -1737,7 +1739,11 @@ func FindActionTargetByTestID(som *Som, testID string, enabledOnly ...bool) *Act
 // FindActionTargetsByTestID returns compact action targets sharing a test locator attribute.
 // Pass true as the optional second argument to exclude disabled targets.
 func FindActionTargetsByTestID(som *Som, testID string, enabledOnly ...bool) []ActionPlanItem {
-	if som == nil || testID == "" {
+	if som == nil {
+		return nil
+	}
+	testID = normalizeQueryText(testID)
+	if testID == "" {
 		return nil
 	}
 	plan := GetActionPlan(som)
@@ -1746,7 +1752,7 @@ func FindActionTargetsByTestID(som *Som, testID string, enabledOnly ...bool) []A
 	}
 	result := make([]ActionPlanItem, 0, len(plan))
 	for _, item := range plan {
-		if item.TestID != nil && *item.TestID == testID {
+		if item.TestID != nil && normalizeQueryText(*item.TestID) == testID {
 			result = append(result, item)
 		}
 	}

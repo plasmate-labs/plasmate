@@ -2052,6 +2052,25 @@ func TestFindActionTargetsByTestIDEnabledOnly(t *testing.T) {
 	}
 }
 
+func TestFindActionTargetsByTestIDNormalizesWhitespaceAndCase(t *testing.T) {
+	testID := "  Settings\tSave  "
+	text := "Save"
+	som := &Som{Regions: []Region{{Elements: []Element{{
+		ID: "save", Role: "button", Text: &text, Actions: []string{"click"},
+		Attrs: &ElementAttrs{TestID: &testID},
+	}}}}}
+
+	if got := FindActionTargetsByTestID(som, "settings save"); len(got) != 1 || got[0].ID != "save" {
+		t.Fatalf("FindActionTargetsByTestID(settings save) = %#v, want save", got)
+	}
+	if got := FindActionTarget(som, " SETTINGS\nSAVE "); got == nil || got.ID != "save" {
+		t.Fatalf("FindActionTarget(normalized test_id) = %#v, want save", got)
+	}
+	if got := FindActionTargetInIndex(GetActionPlanIndex(som), "settings save", "test_id"); got == nil || got.ID != "save" {
+		t.Fatalf("FindActionTargetInIndex(normalized test_id) = %#v, want save", got)
+	}
+}
+
 func TestFindActionTargetsByHTMLIDEnabledOnly(t *testing.T) {
 	disabled := true
 	enabledHTMLID := "save-button"
