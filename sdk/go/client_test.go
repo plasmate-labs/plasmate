@@ -467,6 +467,20 @@ func TestExtractLinksArgumentsOmitNilOptions(t *testing.T) {
 	}
 }
 
+func TestExtractLinksRejectsNegativeMaxLinks(t *testing.T) {
+	maxLinks := -1
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	links, err := client.ExtractLinksWithOptions("fixture", ExtractLinksOptions{MaxLinks: &maxLinks})
+	if err == nil || err.Error() != "plasmate: max_links must be non-negative" {
+		t.Fatalf("ExtractLinksWithOptions error = %v, want negative max_links validation", err)
+	}
+	if links != nil {
+		t.Fatalf("ExtractLinksWithOptions links = %#v, want nil on validation error", links)
+	}
+}
+
 func TestExtractLinksDecodesNewlineDelimitedToolText(t *testing.T) {
 	dir := t.TempDir()
 	fixture := filepath.Join(dir, "mcp-extract-links.sh")

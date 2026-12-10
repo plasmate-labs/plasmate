@@ -826,6 +826,9 @@ func (c *Client) ExtractLinks(url string) ([]string, error) {
 // ExtractLinksWithOptions fetches links with optional JavaScript and SOM
 // selector and result-count limits.
 func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) ([]string, error) {
+	if opts.MaxLinks != nil && *opts.MaxLinks < 0 {
+		return nil, errors.New("plasmate: max_links must be non-negative")
+	}
 	raw, err := c.callTool("extract_links", extractLinksArguments(url, opts))
 	if err != nil {
 		return nil, err
