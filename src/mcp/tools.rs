@@ -5691,9 +5691,19 @@ fn resolve_session_navigation_url(
     if requested.is_empty() {
         return Err("URL is required".to_string());
     }
-    if url::Url::parse(requested).is_ok() {
-        validate_mcp_url(requested)?;
-        return Ok(requested.to_string());
+    match url::Url::parse(requested) {
+        Ok(_) => {
+            validate_mcp_url(requested)?;
+            return Ok(requested.to_string());
+        }
+        Err(_) if requested
+            .split(['/', '?', '#'])
+            .next()
+            .is_some_and(|segment| segment.contains(':')) =>
+        {
+            return Err("Invalid arguments: url must be an absolute HTTP(S) URL".to_string());
+        }
+        Err(_) => {}
     }
     let Some(base) = current_url.map(str::trim).filter(|url| !url.is_empty()) else {
         return Err("Relative URL requires a loaded page in this session.".to_string());
@@ -8405,6 +8415,13 @@ mod tests {
             resolve_session_navigation_url(
                 Some("https://example.test/search"),
                 "javascript:void(0)"
+            ),
+            Err("Invalid arguments: url must be an absolute HTTP(S) URL".to_string())
+        );
+        assert_eq!(
+            resolve_session_navigation_url(
+                Some("https://example.test/search"),
+                "https://exa mple.test/results"
             ),
             Err("Invalid arguments: url must be an absolute HTTP(S) URL".to_string())
         );
