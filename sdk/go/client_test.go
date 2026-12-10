@@ -498,6 +498,49 @@ func TestScrollDirectionConstants(t *testing.T) {
 	}
 }
 
+func TestNormalizeScrollOptionsMatchesMCP(t *testing.T) {
+	pixels := 640
+	got, err := normalizeScrollOptions(ScrollOptions{Direction: " HOME ", Pixels: &pixels})
+	if err != nil {
+		t.Fatalf("normalizeScrollOptions returned error: %v", err)
+	}
+	if got.Direction != ScrollTop || got.Pixels == nil || *got.Pixels != pixels {
+		t.Fatalf("normalized scroll options = %#v, want top and %d pixels", got, pixels)
+	}
+}
+
+func TestNormalizeScrollOptionsRejectsInvalidValues(t *testing.T) {
+	negative := -1
+	tests := []struct {
+		name string
+		opts ScrollOptions
+		want string
+	}{
+		{name: "direction", opts: ScrollOptions{Direction: "dwon"}, want: "plasmate: direction must be one of down, up, top, bottom, home, or end"},
+		{name: "pixels", opts: ScrollOptions{Pixels: &negative}, want: "plasmate: pixels must be nonnegative"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if _, err := normalizeScrollOptions(test.opts); err == nil || err.Error() != test.want {
+				t.Fatalf("normalizeScrollOptions(%#v) = %v, want %q", test.opts, err, test.want)
+			}
+		})
+	}
+}
+
+func TestScrollRejectsInvalidOptionsBeforeStartingClient(t *testing.T) {
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	_, err := client.ScrollWithOptions("s1", ScrollOptions{Direction: "sideways"})
+	if err == nil || err.Error() != "plasmate: direction must be one of down, up, top, bottom, home, or end" {
+		t.Fatalf("ScrollWithOptions error = %v, want local validation", err)
+	}
+	if client.cmd != nil {
+		t.Fatal("ScrollWithOptions started the MCP client before validating options")
+	}
+}
+
 func TestScrollIntoViewArguments(t *testing.T) {
 	elementID := "e9"
 	got := scrollArguments("s1", ScrollOptions{ElementID: &elementID})

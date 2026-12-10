@@ -790,6 +790,26 @@ func scrollArguments(sessionID string, opts ScrollOptions) map[string]interface{
 	return args
 }
 
+func normalizeScrollOptions(opts ScrollOptions) (ScrollOptions, error) {
+	direction := strings.ToLower(strings.TrimSpace(opts.Direction))
+	switch direction {
+	case "":
+		// Preserve the server default when no direction is provided.
+	case "down", "up", "top", "bottom":
+	case "home":
+		direction = ScrollTop
+	case "end":
+		direction = ScrollBottom
+	default:
+		return ScrollOptions{}, errors.New("plasmate: direction must be one of down, up, top, bottom, home, or end")
+	}
+	if opts.Pixels != nil && *opts.Pixels < 0 {
+		return ScrollOptions{}, errors.New("plasmate: pixels must be nonnegative")
+	}
+	opts.Direction = direction
+	return opts, nil
+}
+
 // Scroll scrolls the current page down by the server's default amount and
 // returns the updated page SOM.
 func (c *Client) Scroll(sessionID string) (*Som, error) {
@@ -799,7 +819,11 @@ func (c *Client) Scroll(sessionID string) (*Som, error) {
 // ScrollWithOptions scrolls the current page or a SOM element into view and
 // returns the updated page SOM.
 func (c *Client) ScrollWithOptions(sessionID string, opts ScrollOptions) (*Som, error) {
-	raw, err := c.callTool("scroll", scrollArguments(sessionID, opts))
+	normalized, err := normalizeScrollOptions(opts)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := c.callTool("scroll", scrollArguments(sessionID, normalized))
 	if err != nil {
 		return nil, err
 	}
