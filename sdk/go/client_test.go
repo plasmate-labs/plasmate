@@ -145,14 +145,14 @@ done
 	}
 
 	client := NewClient(WithBinary(fixture))
-	_, err := client.FetchPage("fixture")
+	_, err := client.FetchPage("https://example.com")
 	if err == nil || !strings.Contains(err.Error(), "fixture initialization failed") {
 		t.Fatalf("FetchPage error = %v, want initialization failure", err)
 	}
 	if client.cmd != nil || client.stdin != nil || client.scanner != nil || client.initialized {
 		t.Fatalf("client retained failed subprocess state: cmd=%v stdin=%v scanner=%v initialized=%v", client.cmd, client.stdin != nil, client.scanner != nil, client.initialized)
 	}
-	_, err = client.FetchPage("fixture")
+	_, err = client.FetchPage("https://example.com")
 	if err == nil || !strings.Contains(err.Error(), "fixture initialization failed") {
 		t.Fatalf("retry FetchPage error = %v, want initialization failure after restarting the client", err)
 	}
@@ -224,7 +224,7 @@ func TestFetchPageRejectsNegativeBudget(t *testing.T) {
 	client := NewClient(WithBinary("missing-plasmate-binary"))
 	defer client.Close()
 
-	som, err := client.FetchPageWithOptions("fixture", FetchPageOptions{Budget: &budget})
+	som, err := client.FetchPageWithOptions("https://example.com", FetchPageOptions{Budget: &budget})
 	if err == nil || err.Error() != "plasmate: budget must be non-negative" {
 		t.Fatalf("FetchPageWithOptions error = %v, want negative budget validation", err)
 	}
@@ -245,12 +245,49 @@ func TestValidateSelectorUsesUTF8ByteLimit(t *testing.T) {
 	}
 }
 
+func TestValidateURLMatchesMCPBoundary(t *testing.T) {
+	tests := []struct {
+		name string
+		url  string
+		want string
+	}{
+		{name: "empty", url: " ", want: "plasmate: url must not be empty"},
+		{name: "relative", url: "/docs", want: "plasmate: url must be an absolute HTTP(S) URL"},
+		{name: "credentials", url: "https://user:pass@example.com", want: "plasmate: url must not include embedded credentials"},
+		{name: "oversized", url: "https://example.com/" + strings.Repeat("x", MaxURLBytes), want: "plasmate: url exceeds 4096 bytes (got 4116)"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if err := validateURL(test.url); err == nil || err.Error() != test.want {
+				t.Fatalf("validateURL(%q) = %v, want %q", test.url, err, test.want)
+			}
+		})
+	}
+}
+
+func TestFetchPageRejectsInvalidURLBeforeStartingClient(t *testing.T) {
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	som, err := client.FetchPage("not-a-url")
+	if err == nil || err.Error() != "plasmate: url must be an absolute HTTP(S) URL" {
+		t.Fatalf("FetchPage error = %v, want URL validation", err)
+	}
+	if som != nil {
+		t.Fatalf("FetchPage SOM = %#v, want nil on validation error", som)
+	}
+	if client.cmd != nil {
+		t.Fatal("FetchPage started the MCP client before validating the URL")
+	}
+}
+
 func TestValidateSelectorRejectsInvalidUTF8BeforeStartingClient(t *testing.T) {
 	selector := string([]byte{'m', 'a', 'i', 'n', 0xff})
 	client := NewClient(WithBinary("missing-plasmate-binary"))
 	defer client.Close()
 
-	som, err := client.FetchPageWithOptions("fixture", FetchPageOptions{Selector: &selector})
+	som, err := client.FetchPageWithOptions("https://example.com", FetchPageOptions{Selector: &selector})
 	if err == nil || err.Error() != "plasmate: selector must be valid UTF-8" {
 		t.Fatalf("FetchPageWithOptions error = %v, want invalid UTF-8 validation", err)
 	}
@@ -264,7 +301,7 @@ func TestFetchPageRejectsOversizedSelectorBeforeStartingClient(t *testing.T) {
 	client := NewClient(WithBinary("missing-plasmate-binary"))
 	defer client.Close()
 
-	som, err := client.FetchPageWithOptions("fixture", FetchPageOptions{Selector: &selector})
+	som, err := client.FetchPageWithOptions("https://example.com", FetchPageOptions{Selector: &selector})
 	if err == nil || err.Error() != "plasmate: selector exceeds 256 bytes (got 257)" {
 		t.Fatalf("FetchPageWithOptions error = %v, want selector validation", err)
 	}
@@ -497,7 +534,7 @@ func TestExtractTextRejectsNegativeMaxChars(t *testing.T) {
 	client := NewClient(WithBinary("missing-plasmate-binary"))
 	defer client.Close()
 
-	text, err := client.ExtractTextWithOptions("fixture", ExtractTextOptions{MaxChars: &maxChars})
+	text, err := client.ExtractTextWithOptions("https://example.com", ExtractTextOptions{MaxChars: &maxChars})
 	if err == nil || err.Error() != "plasmate: max_chars must be non-negative" {
 		t.Fatalf("ExtractTextWithOptions error = %v, want negative max_chars validation", err)
 	}
@@ -540,7 +577,7 @@ func TestExtractLinksRejectsNegativeMaxLinks(t *testing.T) {
 	client := NewClient(WithBinary("missing-plasmate-binary"))
 	defer client.Close()
 
-	links, err := client.ExtractLinksWithOptions("fixture", ExtractLinksOptions{MaxLinks: &maxLinks})
+	links, err := client.ExtractLinksWithOptions("https://example.com", ExtractLinksOptions{MaxLinks: &maxLinks})
 	if err == nil || err.Error() != "plasmate: max_links must be non-negative" {
 		t.Fatalf("ExtractLinksWithOptions error = %v, want negative max_links validation", err)
 	}
@@ -569,7 +606,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	links, err := client.ExtractLinks("fixture")
+	links, err := client.ExtractLinks("https://example.com")
 	if err != nil {
 		t.Fatalf("ExtractLinks error = %v, want newline-delimited tool text decoded", err)
 	}
@@ -599,7 +636,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	links, err := client.ExtractLinks("fixture")
+	links, err := client.ExtractLinks("https://example.com")
 	if err != nil {
 		t.Fatalf("ExtractLinks error = %v, want normalized structured links", err)
 	}
@@ -629,7 +666,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	links, err := client.ExtractLinks("fixture")
+	links, err := client.ExtractLinks("https://example.com")
 	if err != nil {
 		t.Fatalf("ExtractLinks error = %v, want null decoded as empty slice", err)
 	}
@@ -658,7 +695,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	links, err := client.ExtractLinks("fixture")
+	links, err := client.ExtractLinks("https://example.com")
 	if err != nil {
 		t.Fatalf("ExtractLinks error = %v, want whitespace-only output decoded", err)
 	}
@@ -687,7 +724,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	_, err := client.FetchPage("fixture")
+	_, err := client.FetchPage("https://example.com")
 	if err == nil || err.Error() != "unknown error" {
 		t.Fatalf("FetchPage error = %v, want bounded unknown error", err)
 	}
@@ -713,7 +750,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	_, err := client.FetchPage("fixture")
+	_, err := client.FetchPage("https://example.com")
 	if err == nil || err.Error() != "diagnostic from second block" {
 		t.Fatalf("FetchPage error = %v, want later text diagnostic", err)
 	}
@@ -740,7 +777,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	_, err := client.FetchPage("fixture")
+	_, err := client.FetchPage("https://example.com")
 	if err == nil || err.Error() != "structured diagnostic" {
 		t.Fatalf("FetchPage error = %v, want structured diagnostic", err)
 	}
@@ -767,7 +804,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	_, err := client.FetchPage("fixture")
+	_, err := client.FetchPage("https://example.com")
 	if err == nil || err.Error() != `{"code":"navigation_failed","retryable":true}` {
 		t.Fatalf("FetchPage error = %v, want compact structured diagnostic", err)
 	}
@@ -794,7 +831,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	_, err := client.FetchPage("fixture")
+	_, err := client.FetchPage("https://example.com")
 	if err == nil || err.Error() != "object diagnostic" {
 		t.Fatalf("FetchPage error = %v, want object diagnostic", err)
 	}
@@ -821,7 +858,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	_, err := client.FetchPage("fixture")
+	_, err := client.FetchPage("https://example.com")
 	if err == nil || err.Error() != "modern structured diagnostic" {
 		t.Fatalf("FetchPage error = %v, want modern structured diagnostic", err)
 	}
@@ -849,7 +886,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	_, err := client.FetchPage("fixture")
+	_, err := client.FetchPage("https://example.com")
 	if err == nil {
 		t.Fatal("FetchPage returned nil error for a failed tool result")
 	}
@@ -882,7 +919,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	_, err := client.FetchPage("fixture")
+	_, err := client.FetchPage("https://example.com")
 	if err == nil || err.Error() != "expected tool failure" {
 		t.Fatalf("FetchPage error = %v, want mismatched responses ignored", err)
 	}
@@ -909,7 +946,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	som, err := client.FetchPage("fixture")
+	som, err := client.FetchPage("https://example.com")
 	if err != nil {
 		t.Fatalf("FetchPage error = %v, want embedded JSON-RPC response decoded", err)
 	}
@@ -939,7 +976,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	som, err := client.FetchPage("fixture")
+	som, err := client.FetchPage("https://example.com")
 	if err != nil {
 		t.Fatalf("FetchPage error = %v, want structured result decoded", err)
 	}
@@ -969,7 +1006,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	som, err := client.FetchPage("fixture")
+	som, err := client.FetchPage("https://example.com")
 	if err != nil {
 		t.Fatalf("FetchPage error = %v, want structured result decoded", err)
 	}
@@ -999,7 +1036,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	som, err := client.FetchPage("fixture")
+	som, err := client.FetchPage("https://example.com")
 	if err != nil {
 		t.Fatalf("FetchPage error = %v, want later text block decoded", err)
 	}
@@ -1029,7 +1066,7 @@ done
 
 	client := NewClient(WithBinary(fixture))
 	defer client.Close()
-	text, err := client.ExtractText("fixture")
+	text, err := client.ExtractText("https://example.com")
 	if err != nil {
 		t.Fatalf("ExtractText error = %v, want all text blocks decoded", err)
 	}

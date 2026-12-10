@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os/exec"
 	"strings"
 	"sync"
@@ -395,6 +396,9 @@ func (c *Client) callTool(name string, args map[string]interface{}) (json.RawMes
 
 // FetchPage fetches a page and returns its Semantic Object Model.
 func (c *Client) FetchPage(url string) (*Som, error) {
+	if err := validateURL(url); err != nil {
+		return nil, err
+	}
 	raw, err := c.callTool("fetch_page", map[string]interface{}{"url": url})
 	if err != nil {
 		return nil, err
@@ -409,8 +413,29 @@ type FetchPageOptions struct {
 	Selector   *string // Optional SOM region, role, action, or element-id filter
 }
 
+// MaxURLBytes is the maximum UTF-8 encoded URL size accepted by MCP.
+const MaxURLBytes = 4096
+
 // MaxSelectorBytes is the maximum UTF-8 encoded selector size accepted by MCP.
 const MaxSelectorBytes = 256
+
+func validateURL(raw string) error {
+	normalized := strings.TrimSpace(raw)
+	if normalized == "" {
+		return errors.New("plasmate: url must not be empty")
+	}
+	if len(normalized) > MaxURLBytes {
+		return fmt.Errorf("plasmate: url exceeds %d bytes (got %d)", MaxURLBytes, len(normalized))
+	}
+	parsed, err := url.Parse(normalized)
+	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return errors.New("plasmate: url must be an absolute HTTP(S) URL")
+	}
+	if parsed.User != nil {
+		return errors.New("plasmate: url must not include embedded credentials")
+	}
+	return nil
+}
 
 func validateSelector(selector *string) error {
 	if selector == nil {
@@ -441,6 +466,9 @@ func fetchPageArguments(url string, opts FetchPageOptions) map[string]interface{
 
 // FetchPageWithOptions fetches a page with additional options.
 func (c *Client) FetchPageWithOptions(url string, opts FetchPageOptions) (*Som, error) {
+	if err := validateURL(url); err != nil {
+		return nil, err
+	}
 	if opts.Budget != nil && *opts.Budget < 0 {
 		return nil, errors.New("plasmate: budget must be non-negative")
 	}
@@ -480,6 +508,9 @@ func openPageArguments(url string, opts OpenPageOptions) map[string]interface{} 
 // OpenPageWithOptions opens a page in a persistent browser session with
 // optional initial SOM filtering and action tracing.
 func (c *Client) OpenPageWithOptions(url string, opts OpenPageOptions) (*PageSession, error) {
+	if err := validateURL(url); err != nil {
+		return nil, err
+	}
 	if err := validateSelector(opts.Selector); err != nil {
 		return nil, err
 	}
@@ -525,6 +556,9 @@ func navigateToArguments(sessionID string, url string, opts NavigateToOptions) m
 // NavigateToWithOptions navigates an existing browser session with optional
 // response filtering and returns the updated page SOM.
 func (c *Client) NavigateToWithOptions(sessionID string, url string, opts NavigateToOptions) (*PageSession, error) {
+	if err := validateURL(url); err != nil {
+		return nil, err
+	}
 	if err := validateSelector(opts.Selector); err != nil {
 		return nil, err
 	}
@@ -812,6 +846,9 @@ func (c *Client) ExtractText(url string) (string, error) {
 // ExtractTextWithOptions fetches a page and returns clean, readable text with
 // optional character and SOM selector limits.
 func (c *Client) ExtractTextWithOptions(url string, opts ExtractTextOptions) (string, error) {
+	if err := validateURL(url); err != nil {
+		return "", err
+	}
 	if opts.MaxChars != nil && *opts.MaxChars < 0 {
 		return "", errors.New("plasmate: max_chars must be non-negative")
 	}
@@ -861,6 +898,9 @@ func (c *Client) ExtractLinks(url string) ([]string, error) {
 // ExtractLinksWithOptions fetches links with optional JavaScript and SOM
 // selector and result-count limits.
 func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) ([]string, error) {
+	if err := validateURL(url); err != nil {
+		return nil, err
+	}
 	if opts.MaxLinks != nil && *opts.MaxLinks < 0 {
 		return nil, errors.New("plasmate: max_links must be non-negative")
 	}
