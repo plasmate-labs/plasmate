@@ -783,6 +783,9 @@ func (c *Client) ExtractText(url string) (string, error) {
 // ExtractTextWithOptions fetches a page and returns clean, readable text with
 // optional character and SOM selector limits.
 func (c *Client) ExtractTextWithOptions(url string, opts ExtractTextOptions) (string, error) {
+	if opts.MaxChars != nil && *opts.MaxChars < 0 {
+		return "", errors.New("plasmate: max_chars must be non-negative")
+	}
 	raw, err := c.callTool("extract_text", extractTextArguments(url, opts))
 	if err != nil {
 		return "", err

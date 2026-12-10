@@ -438,6 +438,20 @@ func TestExtractTextArgumentsOmitNilOptions(t *testing.T) {
 	}
 }
 
+func TestExtractTextRejectsNegativeMaxChars(t *testing.T) {
+	maxChars := -1
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	text, err := client.ExtractTextWithOptions("fixture", ExtractTextOptions{MaxChars: &maxChars})
+	if err == nil || err.Error() != "plasmate: max_chars must be non-negative" {
+		t.Fatalf("ExtractTextWithOptions error = %v, want negative max_chars validation", err)
+	}
+	if text != "" {
+		t.Fatalf("ExtractTextWithOptions text = %q, want empty result on validation error", text)
+	}
+}
+
 func TestExtractLinksArgumentsIncludeOptions(t *testing.T) {
 	javascript := false
 	maxLinks := 3
