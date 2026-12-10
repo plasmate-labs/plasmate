@@ -424,6 +424,9 @@ func fetchPageArguments(url string, opts FetchPageOptions) map[string]interface{
 
 // FetchPageWithOptions fetches a page with additional options.
 func (c *Client) FetchPageWithOptions(url string, opts FetchPageOptions) (*Som, error) {
+	if opts.Budget != nil && *opts.Budget < 0 {
+		return nil, errors.New("plasmate: budget must be non-negative")
+	}
 	args := fetchPageArguments(url, opts)
 	raw, err := c.callTool("fetch_page", args)
 	if err != nil {
@@ -783,6 +786,9 @@ func (c *Client) ExtractText(url string) (string, error) {
 // ExtractTextWithOptions fetches a page and returns clean, readable text with
 // optional character and SOM selector limits.
 func (c *Client) ExtractTextWithOptions(url string, opts ExtractTextOptions) (string, error) {
+	if opts.MaxChars != nil && *opts.MaxChars < 0 {
+		return "", errors.New("plasmate: max_chars must be non-negative")
+	}
 	raw, err := c.callTool("extract_text", extractTextArguments(url, opts))
 	if err != nil {
 		return "", err
@@ -826,6 +832,9 @@ func (c *Client) ExtractLinks(url string) ([]string, error) {
 // ExtractLinksWithOptions fetches links with optional JavaScript and SOM
 // selector and result-count limits.
 func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) ([]string, error) {
+	if opts.MaxLinks != nil && *opts.MaxLinks < 0 {
+		return nil, errors.New("plasmate: max_links must be non-negative")
+	}
 	raw, err := c.callTool("extract_links", extractLinksArguments(url, opts))
 	if err != nil {
 		return nil, err
@@ -835,10 +844,7 @@ func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) (
 	}
 	var links []string
 	if err := json.Unmarshal(raw, &links); err == nil {
-		if links == nil {
-			return []string{}, nil
-		}
-		return links, nil
+		return normalizeExtractedLinks(links), nil
 	}
 
 	// The MCP tool's canonical response is plain text containing one URL per
@@ -854,9 +860,29 @@ func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) (
 	lines := strings.Split(deliveredText, "\n")
 	links = make([]string, 0, len(lines))
 	for _, line := range lines {
-		if link := strings.TrimSpace(line); link != "" {
-			links = append(links, link)
-		}
+		links = append(links, line)
 	}
-	return links, nil
+	return normalizeExtractedLinks(links), nil
+}
+
+// normalizeExtractedLinks keeps the SDK's deduplicated-link contract stable
+// across structured and newline-delimited MCP responses.
+func normalizeExtractedLinks(links []string) []string {
+	if len(links) == 0 {
+		return []string{}
+	}
+	seen := make(map[string]struct{}, len(links))
+	result := make([]string, 0, len(links))
+	for _, link := range links {
+		link = strings.TrimSpace(link)
+		if link == "" {
+			continue
+		}
+		if _, ok := seen[link]; ok {
+			continue
+		}
+		seen[link] = struct{}{}
+		result = append(result, link)
+	}
+	return result
 }

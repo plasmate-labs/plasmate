@@ -219,6 +219,20 @@ func TestFetchPageArgumentsOmitNilSelector(t *testing.T) {
 	}
 }
 
+func TestFetchPageRejectsNegativeBudget(t *testing.T) {
+	budget := -1
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	som, err := client.FetchPageWithOptions("fixture", FetchPageOptions{Budget: &budget})
+	if err == nil || err.Error() != "plasmate: budget must be non-negative" {
+		t.Fatalf("FetchPageWithOptions error = %v, want negative budget validation", err)
+	}
+	if som != nil {
+		t.Fatalf("FetchPageWithOptions SOM = %#v, want nil on validation error", som)
+	}
+}
+
 func TestOpenPageArgumentsIncludeOptions(t *testing.T) {
 	selector := "main"
 	trace := true
@@ -438,6 +452,20 @@ func TestExtractTextArgumentsOmitNilOptions(t *testing.T) {
 	}
 }
 
+func TestExtractTextRejectsNegativeMaxChars(t *testing.T) {
+	maxChars := -1
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	text, err := client.ExtractTextWithOptions("fixture", ExtractTextOptions{MaxChars: &maxChars})
+	if err == nil || err.Error() != "plasmate: max_chars must be non-negative" {
+		t.Fatalf("ExtractTextWithOptions error = %v, want negative max_chars validation", err)
+	}
+	if text != "" {
+		t.Fatalf("ExtractTextWithOptions text = %q, want empty result on validation error", text)
+	}
+}
+
 func TestExtractLinksArgumentsIncludeOptions(t *testing.T) {
 	javascript := false
 	maxLinks := 3
@@ -467,6 +495,20 @@ func TestExtractLinksArgumentsOmitNilOptions(t *testing.T) {
 	}
 }
 
+func TestExtractLinksRejectsNegativeMaxLinks(t *testing.T) {
+	maxLinks := -1
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	links, err := client.ExtractLinksWithOptions("fixture", ExtractLinksOptions{MaxLinks: &maxLinks})
+	if err == nil || err.Error() != "plasmate: max_links must be non-negative" {
+		t.Fatalf("ExtractLinksWithOptions error = %v, want negative max_links validation", err)
+	}
+	if links != nil {
+		t.Fatalf("ExtractLinksWithOptions links = %#v, want nil on validation error", links)
+	}
+}
+
 func TestExtractLinksDecodesNewlineDelimitedToolText(t *testing.T) {
 	dir := t.TempDir()
 	fixture := filepath.Join(dir, "mcp-extract-links.sh")
@@ -490,6 +532,36 @@ done
 	links, err := client.ExtractLinks("fixture")
 	if err != nil {
 		t.Fatalf("ExtractLinks error = %v, want newline-delimited tool text decoded", err)
+	}
+	want := []string{"https://example.test/a", "https://example.test/b"}
+	if !reflect.DeepEqual(links, want) {
+		t.Fatalf("ExtractLinks = %#v, want %#v", links, want)
+	}
+}
+
+func TestExtractLinksNormalizesStructuredDuplicates(t *testing.T) {
+	dir := t.TempDir()
+	fixture := filepath.Join(dir, "mcp-extract-links-duplicates.sh")
+	if err := os.WriteFile(fixture, []byte(`#!/bin/sh
+while IFS= read -r request; do
+  case "$request" in
+    *'"method":"initialize"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}'
+      ;;
+    *'"method":"tools/call"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":3,"result":{"content":[],"structuredContent":{"result":[" https://example.test/a ","https://example.test/b","https://example.test/a"," "]}}}'
+      ;;
+  esac
+done
+`), 0o700); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	client := NewClient(WithBinary(fixture))
+	defer client.Close()
+	links, err := client.ExtractLinks("fixture")
+	if err != nil {
+		t.Fatalf("ExtractLinks error = %v, want normalized structured links", err)
 	}
 	want := []string{"https://example.test/a", "https://example.test/b"}
 	if !reflect.DeepEqual(links, want) {
