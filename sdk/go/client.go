@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"unicode/utf8"
 )
 
 // SDKVersion is the independently published Go module version. Go releases
@@ -412,7 +413,13 @@ type FetchPageOptions struct {
 const MaxSelectorBytes = 256
 
 func validateSelector(selector *string) error {
-	if selector != nil && len(*selector) > MaxSelectorBytes {
+	if selector == nil {
+		return nil
+	}
+	if !utf8.ValidString(*selector) {
+		return errors.New("plasmate: selector must be valid UTF-8")
+	}
+	if len(*selector) > MaxSelectorBytes {
 		return fmt.Errorf("plasmate: selector exceeds %d bytes (got %d)", MaxSelectorBytes, len(*selector))
 	}
 	return nil

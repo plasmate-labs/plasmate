@@ -245,6 +245,20 @@ func TestValidateSelectorUsesUTF8ByteLimit(t *testing.T) {
 	}
 }
 
+func TestValidateSelectorRejectsInvalidUTF8BeforeStartingClient(t *testing.T) {
+	selector := string([]byte{'m', 'a', 'i', 'n', 0xff})
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	som, err := client.FetchPageWithOptions("fixture", FetchPageOptions{Selector: &selector})
+	if err == nil || err.Error() != "plasmate: selector must be valid UTF-8" {
+		t.Fatalf("FetchPageWithOptions error = %v, want invalid UTF-8 validation", err)
+	}
+	if som != nil {
+		t.Fatalf("FetchPageWithOptions SOM = %#v, want nil on validation error", som)
+	}
+}
+
 func TestFetchPageRejectsOversizedSelectorBeforeStartingClient(t *testing.T) {
 	selector := strings.Repeat("x", MaxSelectorBytes+1)
 	client := NewClient(WithBinary("missing-plasmate-binary"))
