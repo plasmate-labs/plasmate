@@ -1222,6 +1222,17 @@ func TestFindByTestIDSearchesNestedAndShadowElements(t *testing.T) {
 	}
 }
 
+func TestFindByTestIDNormalizesWhitespace(t *testing.T) {
+	testID := "  Save\tAction  "
+	som := &Som{Regions: []Region{{Elements: []Element{{
+		ID: "save", Attrs: &ElementAttrs{TestID: &testID},
+	}}}}}
+
+	if got := FindByTestID(som, "save action"); len(got) != 1 || got[0].ID != "save" {
+		t.Fatalf("FindByTestID(save action) = %#v, want save", got)
+	}
+}
+
 func TestFindByLabelMatchesAriaDescription(t *testing.T) {
 	description := "Password requirements"
 	som := &Som{Regions: []Region{{Elements: []Element{

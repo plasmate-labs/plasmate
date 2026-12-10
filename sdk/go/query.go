@@ -215,14 +215,20 @@ func findByHTMLIDInSlice(elements []Element, htmlID string) *Element {
 }
 
 // FindByTestID returns all elements with the compiled test-id attribute.
-// This searches nested elements and shadow roots and returns nil for a nil SOM.
+// Matching is case-insensitive and whitespace-normalized, like the native
+// test-id selector. This searches nested elements and shadow roots and returns
+// nil for a nil SOM.
 func FindByTestID(som *Som, testID string) []Element {
-	if som == nil || testID == "" {
+	if som == nil {
+		return nil
+	}
+	needle := normalizeQueryText(testID)
+	if needle == "" {
 		return nil
 	}
 	var result []Element
 	for _, region := range som.Regions {
-		collectByTestID(region.Elements, testID, &result)
+		collectByTestID(region.Elements, needle, &result)
 	}
 	return result
 }
@@ -301,7 +307,7 @@ func collectByHref(elements []Element, needle string, exact bool, result *[]Elem
 
 func collectByTestID(elements []Element, testID string, result *[]Element) {
 	for _, element := range elements {
-		if element.Attrs != nil && element.Attrs.TestID != nil && strings.EqualFold(*element.Attrs.TestID, testID) {
+		if element.Attrs != nil && element.Attrs.TestID != nil && normalizeQueryText(*element.Attrs.TestID) == testID {
 			*result = append(*result, element)
 		}
 		collectByTestID(element.Children, testID, result)
