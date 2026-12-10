@@ -229,7 +229,6 @@ func (c *Client) start() error {
 	// Send initialized notification.
 	if err := c.send(jsonRPCRequest{
 		JSONRPC: "2.0",
-		ID:      c.nextID,
 		Method:  "notifications/initialized",
 	}); err != nil {
 		c.stopProcess()

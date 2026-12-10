@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPageSessionDecodesCacheRestored(t *testing.T) {
@@ -29,6 +30,59 @@ func TestInitializedNotificationOmitsRequestID(t *testing.T) {
 		t.Fatalf("marshal initialized notification: %v", err)
 	}
 
+	var decoded map[string]json.RawMessage
+	if err := json.Unmarshal(request, &decoded); err != nil {
+		t.Fatalf("decode initialized notification: %v", err)
+	}
+	if _, ok := decoded["id"]; ok {
+		t.Fatalf("initialized notification unexpectedly included id: %s", request)
+	}
+}
+
+func TestStartSendsInitializedNotificationWithoutRequestID(t *testing.T) {
+	dir := t.TempDir()
+	marker := filepath.Join(dir, "initialized.json")
+	shellMarker := "'" + strings.ReplaceAll(marker, "'", "'\\''") + "'"
+	script := fmt.Sprintf(`#!/bin/sh
+while IFS= read -r request; do
+	printf '%%s\n' "$request" >> %s
+  case "$request" in
+    *'"method":"initialize"'*)
+      printf '%%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}'
+      ;;
+  esac
+done
+`, shellMarker)
+	fixture := filepath.Join(dir, "mcp-init-notification.sh")
+	if err := os.WriteFile(fixture, []byte(script), 0o700); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	client := NewClient(WithBinary(fixture))
+	defer client.Close()
+	if err := client.ensureStarted(); err != nil {
+		t.Fatalf("ensureStarted: %v", err)
+	}
+	var requestLog []byte
+	var err error
+	for attempt := 0; attempt < 100; attempt++ {
+		requestLog, err = os.ReadFile(marker)
+		if err == nil && strings.Contains(string(requestLog), "notifications/initialized") {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	client.Close()
+
+	requestLog, err = os.ReadFile(marker)
+	if err != nil {
+		t.Fatalf("read initialized notification: %v", err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(requestLog)), "\n")
+	if len(lines) < 2 {
+		t.Fatalf("request log = %q, want initialize and initialized notification", requestLog)
+	}
+	request := []byte(lines[len(lines)-1])
 	var decoded map[string]json.RawMessage
 	if err := json.Unmarshal(request, &decoded); err != nil {
 		t.Fatalf("decode initialized notification: %v", err)
