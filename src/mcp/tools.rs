@@ -5513,7 +5513,7 @@ fn validate_scroll_pixels(pixels: i32) -> Result<(), &'static str> {
 pub fn navigate_to_definition() -> ToolDefinition {
     ToolDefinition {
         name: "navigate_to".to_string(),
-        description: "Navigate to a new URL within an existing browser session. Returns the updated page SOM and whether validated local page-state cache restored the SOM/effective HTML. Use selector='main' or another targeted selector to reduce the response; the full SOM remains available for session interactions. Set trace=true to enable bounded, privacy-safe action tracing for subsequent session actions. Relative paths, query strings, and fragments resolve against the session's already-loaded page URL; pass an absolute http(s) URL when no page is loaded.".to_string(),
+        description: "Navigate to a new URL within an existing browser session. Returns the updated page SOM and whether validated local page-state cache restored the SOM/effective HTML. Use selector='main' or another targeted selector to reduce the response; the full SOM remains available for session interactions. Set trace=true to enable bounded, privacy-safe action tracing for subsequent session actions. Relative paths, query strings, fragments, and scheme-relative references resolve against the session's already-loaded page URL; pass an absolute http(s) URL when no page is loaded.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -7203,6 +7203,12 @@ mod tests {
                 .as_str()
                 .is_some_and(|description| description.contains("without embedded credentials")),
             "navigate_to must warn against embedded credentials in absolute URLs"
+        );
+        assert!(
+            navigate_to_definition()
+                .description
+                .contains("scheme-relative references"),
+            "navigate_to must document scheme-relative session navigation"
         );
     }
 
