@@ -437,7 +437,7 @@ func normalizedURL(raw string) (string, error) {
 		return "", fmt.Errorf("plasmate: url exceeds %d bytes (got %d)", MaxURLBytes, len(normalized))
 	}
 	parsed, err := url.Parse(normalized)
-	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+	if err != nil || parsed.Host == "" || !isHTTPScheme(parsed.Scheme) {
 		return "", errors.New("plasmate: url must be an absolute HTTP(S) URL")
 	}
 	if parsed.User != nil {
@@ -466,7 +466,7 @@ func normalizedNavigationURL(raw string) (string, error) {
 		return "", errors.New("plasmate: url must be a valid URL reference")
 	}
 	if parsed.IsAbs() {
-		if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		if !isHTTPScheme(parsed.Scheme) {
 			return "", errors.New("plasmate: url must be an absolute HTTP(S) URL or a relative reference")
 		}
 		if parsed.Host == "" {
@@ -490,6 +490,10 @@ func normalizedNavigationURL(raw string) (string, error) {
 		return "", errors.New("plasmate: url must not include embedded credentials")
 	}
 	return normalized, nil
+}
+
+func isHTTPScheme(scheme string) bool {
+	return strings.EqualFold(scheme, "http") || strings.EqualFold(scheme, "https")
 }
 
 func validateSelector(selector *string) error {

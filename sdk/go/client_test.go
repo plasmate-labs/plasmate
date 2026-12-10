@@ -277,8 +277,22 @@ func TestNormalizedURLTrimsWhitespaceBeforeMCPCall(t *testing.T) {
 	}
 }
 
+func TestNormalizedURLAcceptsCaseInsensitiveHTTPSchemes(t *testing.T) {
+	for _, raw := range []string{"HTTP://example.com/docs", "HTTPS://example.com/docs"} {
+		t.Run(raw, func(t *testing.T) {
+			normalized, err := normalizedURL(raw)
+			if err != nil {
+				t.Fatalf("normalizedURL(%q) returned error: %v", raw, err)
+			}
+			if normalized != raw {
+				t.Fatalf("normalizedURL(%q) = %q, want original spelling", raw, normalized)
+			}
+		})
+	}
+}
+
 func TestNormalizedNavigationURLAllowsRelativeReferences(t *testing.T) {
-	for _, raw := range []string{"/docs", "?tab=api", "#examples", "//example.com/docs", "https://example.com/docs"} {
+	for _, raw := range []string{"/docs", "?tab=api", "#examples", "//example.com/docs", "https://example.com/docs", "HTTPS://example.com/docs"} {
 		t.Run(raw, func(t *testing.T) {
 			normalized, err := normalizedNavigationURL(" \t" + raw + "\n ")
 			if err != nil {
