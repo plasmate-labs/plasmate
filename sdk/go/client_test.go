@@ -497,6 +497,36 @@ done
 	}
 }
 
+func TestExtractLinksNormalizesStructuredDuplicates(t *testing.T) {
+	dir := t.TempDir()
+	fixture := filepath.Join(dir, "mcp-extract-links-duplicates.sh")
+	if err := os.WriteFile(fixture, []byte(`#!/bin/sh
+while IFS= read -r request; do
+  case "$request" in
+    *'"method":"initialize"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}'
+      ;;
+    *'"method":"tools/call"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","id":3,"result":{"content":[],"structuredContent":{"result":[" https://example.test/a ","https://example.test/b","https://example.test/a"," "]}}}'
+      ;;
+  esac
+done
+`), 0o700); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	client := NewClient(WithBinary(fixture))
+	defer client.Close()
+	links, err := client.ExtractLinks("fixture")
+	if err != nil {
+		t.Fatalf("ExtractLinks error = %v, want normalized structured links", err)
+	}
+	want := []string{"https://example.test/a", "https://example.test/b"}
+	if !reflect.DeepEqual(links, want) {
+		t.Fatalf("ExtractLinks = %#v, want %#v", links, want)
+	}
+}
+
 func TestExtractLinksDecodesNullAsEmptySlice(t *testing.T) {
 	dir := t.TempDir()
 	fixture := filepath.Join(dir, "mcp-extract-links-null.sh")

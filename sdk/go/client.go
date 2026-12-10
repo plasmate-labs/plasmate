@@ -835,10 +835,7 @@ func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) (
 	}
 	var links []string
 	if err := json.Unmarshal(raw, &links); err == nil {
-		if links == nil {
-			return []string{}, nil
-		}
-		return links, nil
+		return normalizeExtractedLinks(links), nil
 	}
 
 	// The MCP tool's canonical response is plain text containing one URL per
@@ -854,9 +851,29 @@ func (c *Client) ExtractLinksWithOptions(url string, opts ExtractLinksOptions) (
 	lines := strings.Split(deliveredText, "\n")
 	links = make([]string, 0, len(lines))
 	for _, line := range lines {
-		if link := strings.TrimSpace(line); link != "" {
-			links = append(links, link)
-		}
+		links = append(links, line)
 	}
-	return links, nil
+	return normalizeExtractedLinks(links), nil
+}
+
+// normalizeExtractedLinks keeps the SDK's deduplicated-link contract stable
+// across structured and newline-delimited MCP responses.
+func normalizeExtractedLinks(links []string) []string {
+	if len(links) == 0 {
+		return []string{}
+	}
+	seen := make(map[string]struct{}, len(links))
+	result := make([]string, 0, len(links))
+	for _, link := range links {
+		link = strings.TrimSpace(link)
+		if link == "" {
+			continue
+		}
+		if _, ok := seen[link]; ok {
+			continue
+		}
+		seen[link] = struct{}{}
+		result = append(result, link)
+	}
+	return result
 }
