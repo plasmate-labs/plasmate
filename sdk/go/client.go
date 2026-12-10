@@ -89,7 +89,7 @@ type SessionSummary struct {
 // jsonRPCRequest is a JSON-RPC 2.0 request.
 type jsonRPCRequest struct {
 	JSONRPC string      `json:"jsonrpc"`
-	ID      int         `json:"id"`
+	ID      int         `json:"id,omitempty"`
 	Method  string      `json:"method"`
 	Params  interface{} `json:"params,omitempty"`
 }
@@ -192,6 +192,9 @@ func (c *Client) ensureStarted() error {
 }
 
 func (c *Client) start() error {
+	// A failed initialization tears down the subprocess. Restart request IDs
+	// with the new MCP session so retries can match the server's responses.
+	c.nextID = 1
 	c.cmd = exec.Command(c.binary, "mcp")
 	var err error
 	c.stdin, err = c.cmd.StdinPipe()
@@ -226,7 +229,6 @@ func (c *Client) start() error {
 	// Send initialized notification.
 	if err := c.send(jsonRPCRequest{
 		JSONRPC: "2.0",
-		ID:      c.nextID,
 		Method:  "notifications/initialized",
 	}); err != nil {
 		c.stopProcess()
