@@ -233,6 +233,46 @@ func TestFetchPageRejectsNegativeBudget(t *testing.T) {
 	}
 }
 
+func TestValidateSelectorUsesUTF8ByteLimit(t *testing.T) {
+	valid := strings.Repeat("é", MaxSelectorBytes/2)
+	if err := validateSelector(&valid); err != nil {
+		t.Fatalf("validateSelector(%d bytes) = %v, want nil", len(valid), err)
+	}
+
+	tooLong := valid + "é"
+	if err := validateSelector(&tooLong); err == nil || err.Error() != "plasmate: selector exceeds 256 bytes (got 258)" {
+		t.Fatalf("validateSelector(%d bytes) = %v, want byte-limit error", len(tooLong), err)
+	}
+}
+
+func TestValidateSelectorRejectsInvalidUTF8BeforeStartingClient(t *testing.T) {
+	selector := string([]byte{'m', 'a', 'i', 'n', 0xff})
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	som, err := client.FetchPageWithOptions("fixture", FetchPageOptions{Selector: &selector})
+	if err == nil || err.Error() != "plasmate: selector must be valid UTF-8" {
+		t.Fatalf("FetchPageWithOptions error = %v, want invalid UTF-8 validation", err)
+	}
+	if som != nil {
+		t.Fatalf("FetchPageWithOptions SOM = %#v, want nil on validation error", som)
+	}
+}
+
+func TestFetchPageRejectsOversizedSelectorBeforeStartingClient(t *testing.T) {
+	selector := strings.Repeat("x", MaxSelectorBytes+1)
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	som, err := client.FetchPageWithOptions("fixture", FetchPageOptions{Selector: &selector})
+	if err == nil || err.Error() != "plasmate: selector exceeds 256 bytes (got 257)" {
+		t.Fatalf("FetchPageWithOptions error = %v, want selector validation", err)
+	}
+	if som != nil {
+		t.Fatalf("FetchPageWithOptions SOM = %#v, want nil on validation error", som)
+	}
+}
+
 func TestOpenPageArgumentsIncludeOptions(t *testing.T) {
 	selector := "main"
 	trace := true
