@@ -5513,7 +5513,7 @@ fn validate_scroll_pixels(pixels: i32) -> Result<(), &'static str> {
 pub fn navigate_to_definition() -> ToolDefinition {
     ToolDefinition {
         name: "navigate_to".to_string(),
-        description: "Navigate to a new URL within an existing browser session. Returns the updated page SOM and whether validated local page-state cache restored the SOM/effective HTML. Use selector='main' or another targeted selector to reduce the response; the full SOM remains available for session interactions. Set trace=true to enable bounded, privacy-safe action tracing for subsequent session actions. Relative paths, query strings, and fragments resolve against the session's already-loaded page URL; pass an absolute http(s) URL when no page is loaded.".to_string(),
+        description: "Navigate to a new URL within an existing browser session. Returns the updated page SOM and whether validated local page-state cache restored the SOM/effective HTML. Use selector='main' or another targeted selector to reduce the response; the full SOM remains available for session interactions. Set trace=true to enable bounded, privacy-safe action tracing for subsequent session actions. Relative paths, query strings, fragments, and scheme-relative references resolve against the session's already-loaded page URL; pass an absolute http(s) URL when no page is loaded.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -5691,9 +5691,19 @@ fn resolve_session_navigation_url(
     if requested.is_empty() {
         return Err("URL is required".to_string());
     }
-    if url::Url::parse(requested).is_ok() {
-        validate_mcp_url(requested)?;
-        return Ok(requested.to_string());
+    match url::Url::parse(requested) {
+        Ok(_) => {
+            validate_mcp_url(requested)?;
+            return Ok(requested.to_string());
+        }
+        Err(_) if requested
+            .split(['/', '?', '#'])
+            .next()
+            .is_some_and(|segment| segment.contains(':')) =>
+        {
+            return Err("Invalid arguments: url must be an absolute HTTP(S) URL".to_string());
+        }
+        Err(_) => {}
     }
     let Some(base) = current_url.map(str::trim).filter(|url| !url.is_empty()) else {
         return Err("Relative URL requires a loaded page in this session.".to_string());
@@ -7204,6 +7214,12 @@ mod tests {
                 .is_some_and(|description| description.contains("without embedded credentials")),
             "navigate_to must warn against embedded credentials in absolute URLs"
         );
+        assert!(
+            navigate_to_definition()
+                .description
+                .contains("scheme-relative references"),
+            "navigate_to must document scheme-relative session navigation"
+        );
     }
 
     #[test]
@@ -8399,6 +8415,13 @@ mod tests {
             resolve_session_navigation_url(
                 Some("https://example.test/search"),
                 "javascript:void(0)"
+            ),
+            Err("Invalid arguments: url must be an absolute HTTP(S) URL".to_string())
+        );
+        assert_eq!(
+            resolve_session_navigation_url(
+                Some("https://example.test/search"),
+                "https://exa mple.test/results"
             ),
             Err("Invalid arguments: url must be an absolute HTTP(S) URL".to_string())
         );

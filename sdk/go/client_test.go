@@ -277,6 +277,30 @@ func TestNormalizedURLTrimsWhitespaceBeforeMCPCall(t *testing.T) {
 	}
 }
 
+func TestNormalizedNavigationURLAllowsRelativeReferences(t *testing.T) {
+	for _, raw := range []string{"/docs", "?tab=api", "#examples", "//example.com/docs", "https://example.com/docs"} {
+		t.Run(raw, func(t *testing.T) {
+			normalized, err := normalizedNavigationURL(" \t" + raw + "\n ")
+			if err != nil {
+				t.Fatalf("normalizedNavigationURL(%q) returned error: %v", raw, err)
+			}
+			if normalized != raw {
+				t.Fatalf("normalizedNavigationURL(%q) = %q, want %q", raw, normalized, raw)
+			}
+		})
+	}
+}
+
+func TestNormalizedNavigationURLRejectsUnsupportedAbsoluteReferences(t *testing.T) {
+	for _, raw := range []string{"javascript:alert(1)", "https://user:pass@example.com"} {
+		t.Run(raw, func(t *testing.T) {
+			if _, err := normalizedNavigationURL(raw); err == nil {
+				t.Fatalf("normalizedNavigationURL(%q) = nil error, want rejection", raw)
+			}
+		})
+	}
+}
+
 func TestFetchPageRejectsInvalidURLBeforeStartingClient(t *testing.T) {
 	client := NewClient(WithBinary("missing-plasmate-binary"))
 	defer client.Close()

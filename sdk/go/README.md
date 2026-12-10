@@ -168,7 +168,8 @@ if err != nil {
 	log.Fatal(err)
 }
 
-// Reuse the session for another page.
+// Reuse the session for another page. Relative paths, queries, and fragments
+// resolve against the session's current page.
 next, err := client.NavigateToWithOptions(session.SessionID, "https://example.com/next", plasmate.NavigateToOptions{
 	Selector: &selector,
 	Trace:    &trace,
@@ -233,8 +234,8 @@ all := plasmate.FlatElements(som)
 | `ExtractLinksWithOptions(url, opts)` | Fetch links with JavaScript, maximum-count, and SOM selector options |
 | `OpenPage(url)` | Open interactive session |
 | `OpenPageWithOptions(url, opts)` | Open interactive session with an optional SOM selector or bounded action tracing |
-| `NavigateTo(sessionID, url)` | Navigate an existing session and return its updated SOM |
-| `NavigateToWithOptions(sessionID, url, opts)` | Navigate with an optional SOM selector or trace opt-in |
+| `NavigateTo(sessionID, url)` | Navigate an existing session with an absolute or relative URL reference and return its updated SOM |
+| `NavigateToWithOptions(sessionID, url, opts)` | Navigate with an absolute or relative URL reference, optional SOM selector, or trace opt-in |
 | `SessionStatus()` | Inspect session capacity and per-session page-state details |
 | `Evaluate(sessionID, expr)` | Run JS in page context |
 | `Click(sessionID, elementID)` | Click element, get updated SOM |
