@@ -475,6 +475,10 @@ func normalizedNavigationURL(raw string) (string, error) {
 		if parsed.User != nil {
 			return "", errors.New("plasmate: url must not include embedded credentials")
 		}
+	} else if strings.HasPrefix(normalized, "//") && parsed.Host == "" {
+		// Scheme-relative references are valid navigation targets only when
+		// they provide an authority for the server to resolve.
+		return "", errors.New("plasmate: url must be an absolute HTTP(S) URL or a relative reference")
 	} else if parsed.Host != "" && parsed.User != nil {
 		return "", errors.New("plasmate: url must not include embedded credentials")
 	}

@@ -292,7 +292,7 @@ func TestNormalizedNavigationURLAllowsRelativeReferences(t *testing.T) {
 }
 
 func TestNormalizedNavigationURLRejectsUnsupportedAbsoluteReferences(t *testing.T) {
-	for _, raw := range []string{"javascript:alert(1)", "https://user:pass@example.com"} {
+	for _, raw := range []string{"javascript:alert(1)", "https://user:pass@example.com", "//", "///docs"} {
 		t.Run(raw, func(t *testing.T) {
 			if _, err := normalizedNavigationURL(raw); err == nil {
 				t.Fatalf("normalizedNavigationURL(%q) = nil error, want rejection", raw)
