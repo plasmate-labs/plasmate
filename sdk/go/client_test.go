@@ -234,7 +234,7 @@ func TestFetchPageRejectsNegativeBudget(t *testing.T) {
 }
 
 func TestValidateSelectorUsesUTF8ByteLimit(t *testing.T) {
-	valid := strings.Repeat("é", maxSelectorBytes/2)
+	valid := strings.Repeat("é", MaxSelectorBytes/2)
 	if err := validateSelector(&valid); err != nil {
 		t.Fatalf("validateSelector(%d bytes) = %v, want nil", len(valid), err)
 	}
@@ -246,7 +246,7 @@ func TestValidateSelectorUsesUTF8ByteLimit(t *testing.T) {
 }
 
 func TestFetchPageRejectsOversizedSelectorBeforeStartingClient(t *testing.T) {
-	selector := strings.Repeat("x", maxSelectorBytes+1)
+	selector := strings.Repeat("x", MaxSelectorBytes+1)
 	client := NewClient(WithBinary("missing-plasmate-binary"))
 	defer client.Close()
 

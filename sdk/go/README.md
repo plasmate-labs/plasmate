@@ -251,6 +251,9 @@ all := plasmate.FlatElements(som)
 | `ClosePage(sessionID)` | Close session |
 | `Close()` | Shut down subprocess |
 
+Selectors are limited to `plasmate.MaxSelectorBytes` UTF-8 bytes. The
+selector-bearing methods reject longer values before starting the MCP client.
+
 ### Query Helpers
 
 | Function | Description |

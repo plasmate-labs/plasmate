@@ -408,11 +408,12 @@ type FetchPageOptions struct {
 	Selector   *string // Optional SOM region, role, action, or element-id filter
 }
 
-const maxSelectorBytes = 256
+// MaxSelectorBytes is the maximum UTF-8 encoded selector size accepted by MCP.
+const MaxSelectorBytes = 256
 
 func validateSelector(selector *string) error {
-	if selector != nil && len(*selector) > maxSelectorBytes {
-		return fmt.Errorf("plasmate: selector exceeds %d bytes", maxSelectorBytes)
+	if selector != nil && len(*selector) > MaxSelectorBytes {
+		return fmt.Errorf("plasmate: selector exceeds %d bytes", MaxSelectorBytes)
 	}
 	return nil
 }
