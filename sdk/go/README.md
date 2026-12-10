@@ -168,7 +168,8 @@ if err != nil {
 	log.Fatal(err)
 }
 
-// Reuse the session for another page.
+// Reuse the session for another page. Relative paths, queries, and fragments
+// resolve against the session's current page.
 next, err := client.NavigateToWithOptions(session.SessionID, "https://example.com/next", plasmate.NavigateToOptions{
 	Selector: &selector,
 	Trace:    &trace,

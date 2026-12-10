@@ -446,6 +446,41 @@ func normalizedURL(raw string) (string, error) {
 	return normalized, nil
 }
 
+// normalizedNavigationURL accepts the URL references supported by
+// navigate_to. Absolute references still require an HTTP(S) origin, while
+// relative paths, queries, and fragments are resolved by the MCP server
+// against the session's current page.
+func normalizedNavigationURL(raw string) (string, error) {
+	normalized := strings.TrimSpace(raw)
+	if normalized == "" {
+		return "", errors.New("plasmate: url must not be empty")
+	}
+	if !utf8.ValidString(normalized) {
+		return "", errors.New("plasmate: url must be valid UTF-8")
+	}
+	if len(normalized) > MaxURLBytes {
+		return "", fmt.Errorf("plasmate: url exceeds %d bytes (got %d)", MaxURLBytes, len(normalized))
+	}
+	parsed, err := url.Parse(normalized)
+	if err != nil {
+		return "", errors.New("plasmate: url must be a valid URL reference")
+	}
+	if parsed.IsAbs() {
+		if parsed.Scheme != "http" && parsed.Scheme != "https" {
+			return "", errors.New("plasmate: url must be an absolute HTTP(S) URL or a relative reference")
+		}
+		if parsed.Host == "" {
+			return "", errors.New("plasmate: url must be an absolute HTTP(S) URL or a relative reference")
+		}
+		if parsed.User != nil {
+			return "", errors.New("plasmate: url must not include embedded credentials")
+		}
+	} else if parsed.Host != "" && parsed.User != nil {
+		return "", errors.New("plasmate: url must not include embedded credentials")
+	}
+	return normalized, nil
+}
+
 func validateSelector(selector *string) error {
 	if selector == nil {
 		return nil
@@ -567,7 +602,7 @@ func navigateToArguments(sessionID string, url string, opts NavigateToOptions) m
 // NavigateToWithOptions navigates an existing browser session with optional
 // response filtering and returns the updated page SOM.
 func (c *Client) NavigateToWithOptions(sessionID string, url string, opts NavigateToOptions) (*PageSession, error) {
-	normalized, err := normalizedURL(url)
+	normalized, err := normalizedNavigationURL(url)
 	if err != nil {
 		return nil, err
 	}
