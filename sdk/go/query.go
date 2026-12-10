@@ -215,14 +215,20 @@ func findByHTMLIDInSlice(elements []Element, htmlID string) *Element {
 }
 
 // FindByTestID returns all elements with the compiled test-id attribute.
-// This searches nested elements and shadow roots and returns nil for a nil SOM.
+// Matching is case-insensitive and whitespace-normalized, like the native
+// test-id selector. This searches nested elements and shadow roots and returns
+// nil for a nil SOM.
 func FindByTestID(som *Som, testID string) []Element {
-	if som == nil || testID == "" {
+	if som == nil {
+		return nil
+	}
+	needle := normalizeQueryText(testID)
+	if needle == "" {
 		return nil
 	}
 	var result []Element
 	for _, region := range som.Regions {
-		collectByTestID(region.Elements, testID, &result)
+		collectByTestID(region.Elements, needle, &result)
 	}
 	return result
 }
@@ -301,7 +307,7 @@ func collectByHref(elements []Element, needle string, exact bool, result *[]Elem
 
 func collectByTestID(elements []Element, testID string, result *[]Element) {
 	for _, element := range elements {
-		if element.Attrs != nil && element.Attrs.TestID != nil && strings.EqualFold(*element.Attrs.TestID, testID) {
+		if element.Attrs != nil && element.Attrs.TestID != nil && normalizeQueryText(*element.Attrs.TestID) == testID {
 			*result = append(*result, element)
 		}
 		collectByTestID(element.Children, testID, result)
@@ -1528,8 +1534,10 @@ func GetActionPlanIndex(som *Som, enabledOnly ...bool) ActionPlanIndex {
 			}
 		}
 		if item.TestID != nil {
-			if _, ok := index.ByTestID[*item.TestID]; !ok {
-				index.ByTestID[*item.TestID] = item
+			if testID := normalizeQueryText(*item.TestID); testID != "" {
+				if _, ok := index.ByTestID[testID]; !ok {
+					index.ByTestID[testID] = item
+				}
 			}
 		}
 		if item.AccessKey != nil {
@@ -1617,7 +1625,7 @@ func FindActionTarget(som *Som, value string, by ...string) *ActionPlanItem {
 		}
 	}
 	if lookup == "test_id" || lookup == "auto" {
-		if item, ok := index.ByTestID[value]; ok {
+		if item, ok := findIndexedTestID(index.ByTestID, value); ok {
 			return &item
 		}
 	}
@@ -1662,7 +1670,7 @@ func FindActionTargetInIndex(index ActionPlanIndex, value string, by ...string) 
 		}
 	}
 	if lookup == "test_id" || lookup == "auto" {
-		if item, ok := index.ByTestID[value]; ok {
+		if item, ok := findIndexedTestID(index.ByTestID, value); ok {
 			return &item
 		}
 	}
@@ -1682,6 +1690,24 @@ func FindActionTargetInIndex(index ActionPlanIndex, value string, by ...string) 
 		}
 	}
 	return nil
+}
+
+// findIndexedTestID accepts normalized keys and legacy raw keys from indexes
+// serialized before test-id normalization was introduced.
+func findIndexedTestID(index map[string]ActionPlanItem, value string) (ActionPlanItem, bool) {
+	needle := normalizeQueryText(value)
+	if item, ok := index[needle]; ok {
+		return item, true
+	}
+	if item, ok := index[value]; ok {
+		return item, true
+	}
+	for key, item := range index {
+		if normalizeQueryText(key) == needle {
+			return item, true
+		}
+	}
+	return ActionPlanItem{}, false
 }
 
 // FindActionTargetByCacheKey returns the compact action target matching a deterministic cache key.
@@ -1731,7 +1757,11 @@ func FindActionTargetByTestID(som *Som, testID string, enabledOnly ...bool) *Act
 // FindActionTargetsByTestID returns compact action targets sharing a test locator attribute.
 // Pass true as the optional second argument to exclude disabled targets.
 func FindActionTargetsByTestID(som *Som, testID string, enabledOnly ...bool) []ActionPlanItem {
-	if som == nil || testID == "" {
+	if som == nil {
+		return nil
+	}
+	testID = normalizeQueryText(testID)
+	if testID == "" {
 		return nil
 	}
 	plan := GetActionPlan(som)
@@ -1740,7 +1770,7 @@ func FindActionTargetsByTestID(som *Som, testID string, enabledOnly ...bool) []A
 	}
 	result := make([]ActionPlanItem, 0, len(plan))
 	for _, item := range plan {
-		if item.TestID != nil && *item.TestID == testID {
+		if item.TestID != nil && normalizeQueryText(*item.TestID) == testID {
 			result = append(result, item)
 		}
 	}

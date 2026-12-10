@@ -1222,6 +1222,17 @@ func TestFindByTestIDSearchesNestedAndShadowElements(t *testing.T) {
 	}
 }
 
+func TestFindByTestIDNormalizesWhitespace(t *testing.T) {
+	testID := "  Save\tAction  "
+	som := &Som{Regions: []Region{{Elements: []Element{{
+		ID: "save", Attrs: &ElementAttrs{TestID: &testID},
+	}}}}}
+
+	if got := FindByTestID(som, "save action"); len(got) != 1 || got[0].ID != "save" {
+		t.Fatalf("FindByTestID(save action) = %#v, want save", got)
+	}
+}
+
 func TestFindByLabelMatchesAriaDescription(t *testing.T) {
 	description := "Password requirements"
 	som := &Som{Regions: []Region{{Elements: []Element{
@@ -2038,6 +2049,35 @@ func TestFindActionTargetsByTestIDEnabledOnly(t *testing.T) {
 	}
 	if got := FindActionTargetsByTestID(som, "save", true); len(got) != 1 || got[0].ID != "enabled" {
 		t.Fatalf("FindActionTargetsByTestID(enabledOnly) = %#v, want enabled match", got)
+	}
+}
+
+func TestFindActionTargetsByTestIDNormalizesWhitespaceAndCase(t *testing.T) {
+	testID := "  Settings\tSave  "
+	text := "Save"
+	som := &Som{Regions: []Region{{Elements: []Element{{
+		ID: "save", Role: "button", Text: &text, Actions: []string{"click"},
+		Attrs: &ElementAttrs{TestID: &testID},
+	}}}}}
+
+	if got := FindActionTargetsByTestID(som, "settings save"); len(got) != 1 || got[0].ID != "save" {
+		t.Fatalf("FindActionTargetsByTestID(settings save) = %#v, want save", got)
+	}
+	if got := FindActionTarget(som, " SETTINGS\nSAVE "); got == nil || got.ID != "save" {
+		t.Fatalf("FindActionTarget(normalized test_id) = %#v, want save", got)
+	}
+	if got := FindActionTargetInIndex(GetActionPlanIndex(som), "settings save", "test_id"); got == nil || got.ID != "save" {
+		t.Fatalf("FindActionTargetInIndex(normalized test_id) = %#v, want save", got)
+	}
+}
+
+func TestFindActionTargetInIndexSupportsLegacyRawTestIDKeys(t *testing.T) {
+	testID := "  Settings\tSave  "
+	item := ActionPlanItem{ID: "save", TestID: &testID}
+	index := ActionPlanIndex{ByTestID: map[string]ActionPlanItem{testID: item}}
+
+	if got := FindActionTargetInIndex(index, "settings save", "test_id"); got == nil || got.ID != "save" {
+		t.Fatalf("FindActionTargetInIndex(legacy test_id) = %#v, want save", got)
 	}
 }
 
