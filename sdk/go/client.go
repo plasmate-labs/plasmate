@@ -424,6 +424,9 @@ func fetchPageArguments(url string, opts FetchPageOptions) map[string]interface{
 
 // FetchPageWithOptions fetches a page with additional options.
 func (c *Client) FetchPageWithOptions(url string, opts FetchPageOptions) (*Som, error) {
+	if opts.Budget != nil && *opts.Budget < 0 {
+		return nil, errors.New("plasmate: budget must be non-negative")
+	}
 	args := fetchPageArguments(url, opts)
 	raw, err := c.callTool("fetch_page", args)
 	if err != nil {

@@ -219,6 +219,20 @@ func TestFetchPageArgumentsOmitNilSelector(t *testing.T) {
 	}
 }
 
+func TestFetchPageRejectsNegativeBudget(t *testing.T) {
+	budget := -1
+	client := NewClient(WithBinary("missing-plasmate-binary"))
+	defer client.Close()
+
+	som, err := client.FetchPageWithOptions("fixture", FetchPageOptions{Budget: &budget})
+	if err == nil || err.Error() != "plasmate: budget must be non-negative" {
+		t.Fatalf("FetchPageWithOptions error = %v, want negative budget validation", err)
+	}
+	if som != nil {
+		t.Fatalf("FetchPageWithOptions SOM = %#v, want nil on validation error", som)
+	}
+}
+
 func TestOpenPageArgumentsIncludeOptions(t *testing.T) {
 	selector := "main"
 	trace := true
