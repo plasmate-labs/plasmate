@@ -21,6 +21,8 @@ function normalizeRegionRole(role: string): string | undefined {
     primary: 'main',
     primary_content: 'main',
     primary_contents: 'main',
+    primarycontent: 'main',
+    primarycontents: 'main',
     main_region: 'main',
     main_regions: 'main',
     primary_region: 'main',
