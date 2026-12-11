@@ -1160,6 +1160,8 @@ func TestFindByTextUserFacingMetadata(t *testing.T) {
 	ariaLabel := "Open settings"
 	ariaPlaceholder := "Filter results"
 	ariaDescription := "Password requirements"
+	ariaLabelledBy := "Search products"
+	ariaDescribedBy := "Search suggestions"
 	som := &Som{Regions: []Region{{Elements: []Element{
 		{ID: "e_alt", Attrs: &ElementAttrs{Alt: &alt}},
 		{ID: "e_placeholder", Attrs: &ElementAttrs{Placeholder: &placeholder}},
@@ -1170,6 +1172,8 @@ func TestFindByTextUserFacingMetadata(t *testing.T) {
 		{ID: "e_aria_label", Attrs: &ElementAttrs{Aria: &AriaState{Label: &ariaLabel}}},
 		{ID: "e_aria_placeholder", Attrs: &ElementAttrs{Aria: &AriaState{Placeholder: &ariaPlaceholder}}},
 		{ID: "e_aria_description", Attrs: &ElementAttrs{Aria: &AriaState{Description: &ariaDescription}}},
+		{ID: "e_aria_labelledby", Attrs: &ElementAttrs{Aria: &AriaState{LabelledBy: &ariaLabelledBy}}},
+		{ID: "e_aria_describedby", Attrs: &ElementAttrs{Aria: &AriaState{DescribedBy: &ariaDescribedBy}}},
 	}}}}
 
 	if results := FindByText(som, "wordmark"); len(results) != 1 || results[0].ID != "e_alt" {
@@ -1192,6 +1196,12 @@ func TestFindByTextUserFacingMetadata(t *testing.T) {
 	}
 	if results := FindByText(som, "password requirements"); len(results) != 1 || results[0].ID != "e_aria_description" {
 		t.Fatalf("FindByText(password requirements) = %#v, want e_aria_description", results)
+	}
+	if results := FindByText(som, "search products"); len(results) != 1 || results[0].ID != "e_aria_labelledby" {
+		t.Fatalf("FindByText(search products) = %#v, want e_aria_labelledby", results)
+	}
+	if results := FindByText(som, "search suggestions"); len(results) != 1 || results[0].ID != "e_aria_describedby" {
+		t.Fatalf("FindByText(search suggestions) = %#v, want e_aria_describedby", results)
 	}
 }
 
