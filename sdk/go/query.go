@@ -1370,7 +1370,7 @@ func GetActionPlan(som *Som) []ActionPlanItem {
 	for _, el := range FindInteractive(som) {
 		item := ActionPlanItem{
 			ID:      el.ID,
-			Role:    el.Role,
+			Role:    strings.TrimSpace(el.Role),
 			Actions: append([]string(nil), el.Actions...),
 			Enabled: true,
 		}
@@ -1582,7 +1582,8 @@ func GetActionPlanIndex(som *Som, enabledOnly ...bool) ActionPlanIndex {
 			}
 		}
 		if item.Role != "" {
-			index.ByRole[item.Role] = append(index.ByRole[item.Role], item)
+			role := normalizeRoleQuery(item.Role)
+			index.ByRole[role] = append(index.ByRole[role], item)
 		}
 		indexedActions := map[string]struct{}{}
 		for _, action := range item.Actions {

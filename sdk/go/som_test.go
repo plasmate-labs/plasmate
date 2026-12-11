@@ -388,6 +388,17 @@ func TestCurrentSelectorsMatchElementsAndActionTargets(t *testing.T) {
 	}
 }
 
+func TestFindActionTargetsByRoleNormalizesStoredRoles(t *testing.T) {
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "spaced", Role: "  BUTTON  ", Actions: []string{"click"}},
+	}}}}
+
+	got := FindActionTargetsByRole(som, "button")
+	if len(got) != 1 || got[0].ID != "spaced" || got[0].Role != "BUTTON" {
+		t.Fatalf("FindActionTargetsByRole(button) = %#v, want trimmed case-preserving role", got)
+	}
+}
+
 func TestFindByCurrentConvenienceHelper(t *testing.T) {
 	som := &Som{Regions: []Region{{Elements: []Element{
 		{ID: "page", Role: "link", Attrs: &ElementAttrs{Aria: &AriaState{Current: "page"}}},
