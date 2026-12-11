@@ -996,7 +996,9 @@ func elementMatchesLabel(el Element, lowerLabel string, exact bool) bool {
 		return true
 	}
 	return el.Attrs.Aria != nil && (matches(el.Attrs.Aria.Label) ||
+		matches(el.Attrs.Aria.LabelledBy) ||
 		matches(el.Attrs.Aria.Description) ||
+		matches(el.Attrs.Aria.DescribedBy) ||
 		matches(el.Attrs.Aria.ValueText) ||
 		matches(el.Attrs.Aria.RoleDescription))
 }
@@ -1903,8 +1905,10 @@ func actionItemLabelValues(item ActionPlanItem) []*string {
 		item.Placeholder,
 		item.Alt,
 		item.AriaLabel,
+		item.LabelledBy,
 		item.Description,
 		item.AriaDescription,
+		item.DescribedBy,
 		item.ValueText,
 		item.RoleDescription,
 	}

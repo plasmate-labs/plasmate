@@ -277,8 +277,22 @@ func TestNormalizedURLTrimsWhitespaceBeforeMCPCall(t *testing.T) {
 	}
 }
 
+func TestNormalizedURLAcceptsCaseInsensitiveHTTPSchemes(t *testing.T) {
+	for _, raw := range []string{"HTTP://example.com/docs", "HTTPS://example.com/docs"} {
+		t.Run(raw, func(t *testing.T) {
+			normalized, err := normalizedURL(raw)
+			if err != nil {
+				t.Fatalf("normalizedURL(%q) returned error: %v", raw, err)
+			}
+			if normalized != raw {
+				t.Fatalf("normalizedURL(%q) = %q, want original spelling", raw, normalized)
+			}
+		})
+	}
+}
+
 func TestNormalizedNavigationURLAllowsRelativeReferences(t *testing.T) {
-	for _, raw := range []string{"/docs", "?tab=api", "#examples", "//example.com/docs", "https://example.com/docs"} {
+	for _, raw := range []string{"/docs", "?tab=api", "#examples", "//example.com/docs", "https://example.com/docs", "HTTPS://example.com/docs"} {
 		t.Run(raw, func(t *testing.T) {
 			normalized, err := normalizedNavigationURL(" \t" + raw + "\n ")
 			if err != nil {
@@ -292,12 +306,18 @@ func TestNormalizedNavigationURLAllowsRelativeReferences(t *testing.T) {
 }
 
 func TestNormalizedNavigationURLRejectsUnsupportedAbsoluteReferences(t *testing.T) {
-	for _, raw := range []string{"javascript:alert(1)", "https://user:pass@example.com"} {
+	for _, raw := range []string{"javascript:alert(1)", "https://user:pass@example.com", "//", "///docs"} {
 		t.Run(raw, func(t *testing.T) {
 			if _, err := normalizedNavigationURL(raw); err == nil {
 				t.Fatalf("normalizedNavigationURL(%q) = nil error, want rejection", raw)
 			}
 		})
+	}
+}
+
+func TestNormalizedNavigationURLRejectsSchemeRelativeCredentials(t *testing.T) {
+	if _, err := normalizedNavigationURL("//user:pass@example.com/docs"); err == nil || err.Error() != "plasmate: url must not include embedded credentials" {
+		t.Fatalf("normalizedNavigationURL scheme-relative credentials error = %v, want credential rejection", err)
 	}
 }
 
