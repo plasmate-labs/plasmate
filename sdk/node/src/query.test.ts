@@ -466,7 +466,15 @@ describe('findByRole', () => {
     assert.deepEqual(findByRole(som, 'role = `navigation`').map((region) => region.id), ['r_nav']);
     assert.deepEqual(findByRole(som, 'navigation').map((region) => region.id), ['r_nav']);
     assert.deepEqual(findByRole(som, 'article').map((region) => region.id), ['r_content']);
-    for (const alias of ['article-region', 'article regions', 'primary', 'primary-content', 'primary regions']) {
+    for (const alias of [
+      'article-region',
+      'article regions',
+      'primary',
+      'primary-content',
+      'primary regions',
+      'primarycontent',
+      'primarycontents',
+    ]) {
       const expected = alias.startsWith('article') ? ['r_content'] : ['r_main'];
       assert.deepEqual(findByRole(som, alias).map((region) => region.id), expected, alias);
     }

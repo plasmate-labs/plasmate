@@ -281,6 +281,18 @@ class TestFindByRole:
         for alias in ("article", "article_region", "article-region", "article region"):
             assert [region.id for region in find_by_role(content_som, alias)] == ["r_content"]
 
+    def test_accepts_primary_region_aliases(self, sample_som: Som) -> None:
+        for alias in (
+            "primary",
+            "primary-content",
+            "primary contents",
+            "primarycontent",
+            "primarycontents",
+            "primary-region",
+            "primary_regions",
+        ):
+            assert [region.id for region in find_by_role(sample_som, alias)] == ["r_main"]
+
     def test_finds_meaningful_aria_current_values(self, sample_som: Som) -> None:
         current = SomElement(
             id="e_current",
