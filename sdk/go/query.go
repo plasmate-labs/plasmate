@@ -997,6 +997,7 @@ func elementMatchesLabel(el Element, lowerLabel string, exact bool) bool {
 		return true
 	}
 	return el.Attrs.Aria != nil && (matches(el.Attrs.Aria.Label) ||
+		matches(el.Attrs.Aria.BrailleLabel) ||
 		matches(el.Attrs.Aria.LabelledBy) ||
 		matches(el.Attrs.Aria.Description) ||
 		matches(el.Attrs.Aria.DescribedBy) ||
@@ -1053,6 +1054,7 @@ func elementMatchesText(el Element, lowerText string) bool {
 		if aria := el.Attrs.Aria; aria != nil {
 			for _, value := range []*string{
 				aria.Label,
+				aria.BrailleLabel,
 				aria.LabelledBy,
 				aria.Placeholder,
 				aria.ValueText,
@@ -1238,6 +1240,7 @@ type ActionPlanItem struct {
 	AriaPlaceholder   *string     `json:"aria_placeholder,omitempty"`
 	AriaAutocomplete  *string     `json:"aria_autocomplete,omitempty"`
 	AriaLabel         *string     `json:"aria_label,omitempty"`
+	AriaBrailleLabel  *string     `json:"aria_braillelabel,omitempty"`
 	AriaDescription   *string     `json:"aria_description,omitempty"`
 	LabelledBy        *string     `json:"labelledby,omitempty"`
 	DescribedBy       *string     `json:"describedby,omitempty"`
@@ -1295,16 +1298,18 @@ func actionPlanLabel(el Element) *string {
 	candidates := []*string{el.Label, el.Text}
 	if el.Attrs != nil {
 		var ariaLabel *string
+		var ariaBrailleLabel *string
 		var ariaDescription *string
 		var ariaValueText *string
 		var ariaRoleDescription *string
 		if el.Attrs.Aria != nil {
 			ariaLabel = el.Attrs.Aria.Label
+			ariaBrailleLabel = el.Attrs.Aria.BrailleLabel
 			ariaDescription = el.Attrs.Aria.Description
 			ariaValueText = el.Attrs.Aria.ValueText
 			ariaRoleDescription = el.Attrs.Aria.RoleDescription
 		}
-		candidates = append(candidates, ariaLabel, ariaDescription, ariaValueText, ariaRoleDescription, el.Attrs.Title, el.Attrs.Placeholder, el.Attrs.Alt)
+		candidates = append(candidates, ariaLabel, ariaBrailleLabel, ariaDescription, ariaValueText, ariaRoleDescription, el.Attrs.Title, el.Attrs.Placeholder, el.Attrs.Alt)
 	}
 	for _, candidate := range candidates {
 		if candidate != nil && normalizeQueryText(*candidate) != "" {
@@ -1441,6 +1446,7 @@ func GetActionPlan(som *Som) []ActionPlanItem {
 				item.AriaPlaceholder = el.Attrs.Aria.Placeholder
 				item.AriaAutocomplete = el.Attrs.Aria.Autocomplete
 				item.AriaLabel = el.Attrs.Aria.Label
+				item.AriaBrailleLabel = el.Attrs.Aria.BrailleLabel
 				item.AriaDescription = el.Attrs.Aria.Description
 				item.LabelledBy = el.Attrs.Aria.LabelledBy
 				item.DescribedBy = el.Attrs.Aria.DescribedBy
@@ -1910,6 +1916,7 @@ func actionItemLabelValues(item ActionPlanItem) []*string {
 		item.Placeholder,
 		item.Alt,
 		item.AriaLabel,
+		item.AriaBrailleLabel,
 		item.LabelledBy,
 		item.Description,
 		item.AriaDescription,

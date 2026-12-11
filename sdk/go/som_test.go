@@ -1158,6 +1158,7 @@ func TestFindByTextUserFacingMetadata(t *testing.T) {
 	valueText := "50 percent complete"
 	roleDescription := "progress indicator"
 	ariaLabel := "Open settings"
+	ariaBrailleLabel := "Save action"
 	ariaPlaceholder := "Filter results"
 	ariaDescription := "Password requirements"
 	ariaLabelledBy := "Search products"
@@ -1172,6 +1173,7 @@ func TestFindByTextUserFacingMetadata(t *testing.T) {
 			ValueText: &valueText, RoleDescription: &roleDescription,
 		}}},
 		{ID: "e_aria_label", Attrs: &ElementAttrs{Aria: &AriaState{Label: &ariaLabel}}},
+		{ID: "e_aria_braillelabel", Attrs: &ElementAttrs{Aria: &AriaState{BrailleLabel: &ariaBrailleLabel}}},
 		{ID: "e_aria_placeholder", Attrs: &ElementAttrs{Aria: &AriaState{Placeholder: &ariaPlaceholder}}},
 		{ID: "e_aria_description", Attrs: &ElementAttrs{Aria: &AriaState{Description: &ariaDescription}}},
 		{ID: "e_aria_labelledby", Attrs: &ElementAttrs{Aria: &AriaState{LabelledBy: &ariaLabelledBy}}},
@@ -1194,6 +1196,12 @@ func TestFindByTextUserFacingMetadata(t *testing.T) {
 	}
 	if results := FindByText(som, "settings"); len(results) != 1 || results[0].ID != "e_aria_label" {
 		t.Fatalf("FindByText(settings) = %#v, want e_aria_label", results)
+	}
+	if results := FindByText(som, "save action"); len(results) != 1 || results[0].ID != "e_aria_braillelabel" {
+		t.Fatalf("FindByText(save action) = %#v, want e_aria_braillelabel", results)
+	}
+	if results := FindByLabel(som, "save action", true); len(results) != 1 || results[0].ID != "e_aria_braillelabel" {
+		t.Fatalf("FindByLabel(save action) = %#v, want e_aria_braillelabel", results)
 	}
 	if results := FindByText(som, "filter results"); len(results) != 1 || results[0].ID != "e_aria_placeholder" {
 		t.Fatalf("FindByText(filter results) = %#v, want e_aria_placeholder", results)
@@ -1454,6 +1462,7 @@ func TestFindActionTargetsByLabelCompiledFallbacks(t *testing.T) {
 	placeholder := "Search documentation"
 	alt := "Hero image"
 	ariaLabel := "Open settings"
+	ariaBrailleLabel := "Save action"
 	ariaDescription := "Password requirements"
 	ariaValueText := "Monthly plan"
 	ariaRoleDescription := "Plan option"
@@ -1462,7 +1471,7 @@ func TestFindActionTargetsByLabelCompiledFallbacks(t *testing.T) {
 		{ID: "e_placeholder", Role: "text_input", Actions: []string{"type"}, Attrs: &ElementAttrs{Placeholder: &placeholder}},
 		{ID: "e_alt", Role: "image", Actions: []string{"click"}, Attrs: &ElementAttrs{Alt: &alt}},
 		{ID: "e_aria", Role: "button", Actions: []string{"click"}, Attrs: &ElementAttrs{Aria: &AriaState{
-			Label: &ariaLabel, Description: &ariaDescription, ValueText: &ariaValueText, RoleDescription: &ariaRoleDescription,
+			Label: &ariaLabel, BrailleLabel: &ariaBrailleLabel, Description: &ariaDescription, ValueText: &ariaValueText, RoleDescription: &ariaRoleDescription,
 		}}},
 	}}}}
 
@@ -1475,6 +1484,7 @@ func TestFindActionTargetsByLabelCompiledFallbacks(t *testing.T) {
 		{name: "placeholder", query: "search documentation", want: "e_placeholder"},
 		{name: "alt", query: "hero image", want: "e_alt"},
 		{name: "aria label", query: "open settings", want: "e_aria"},
+		{name: "aria braille label", query: "save action", want: "e_aria"},
 		{name: "aria description", query: "password requirements", want: "e_aria"},
 		{name: "aria value text", query: "monthly plan", want: "e_aria"},
 		{name: "aria role description", query: "plan option", want: "e_aria"},
@@ -1496,6 +1506,7 @@ func TestFindActionTargetsByLabelCompiledFallbacks(t *testing.T) {
 		{query: "search documentation", want: "e_placeholder"},
 		{query: "hero image", want: "e_alt"},
 		{query: "open settings", want: "e_aria"},
+		{query: "save action", want: "e_aria"},
 		{query: "password requirements", want: "e_aria"},
 		{query: "monthly plan", want: "e_aria"},
 		{query: "plan option", want: "e_aria"},
@@ -1514,6 +1525,9 @@ func TestFindActionTargetsByLabelCompiledFallbacks(t *testing.T) {
 	}
 	if plan[3].AriaDescription == nil || *plan[3].AriaDescription != ariaDescription {
 		t.Fatalf("GetActionPlan() ARIA description = %#v, want %q", plan[3].AriaDescription, ariaDescription)
+	}
+	if plan[3].AriaBrailleLabel == nil || *plan[3].AriaBrailleLabel != ariaBrailleLabel {
+		t.Fatalf("GetActionPlan() ARIA braille label = %#v, want %q", plan[3].AriaBrailleLabel, ariaBrailleLabel)
 	}
 }
 
