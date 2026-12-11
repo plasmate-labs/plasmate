@@ -269,6 +269,7 @@ def _normalize_element_role_alias(value: str) -> str:
         "a": "link",
         "anchor": "link",
         "anchors": "link",
+        "links": "link",
         "button": "button",
         "buttons": "button",
         "checkboxes": "checkbox",
@@ -285,8 +286,15 @@ def _normalize_element_role_alias(value: str) -> str:
         "inputs": "text_input",
         "text": "text_input",
         "text_input": "text_input",
+        "text_inputs": "text_input",
         "textarea": "textarea",
+        "textareas": "textarea",
         "text_area": "textarea",
+        "text_areas": "textarea",
+        "selects": "select",
+        "radios": "radio",
+        "radio_button": "radio",
+        "radio_buttons": "radio",
     }
     return aliases.get(value, value)
 

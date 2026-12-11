@@ -422,6 +422,8 @@ class TestFindByRole:
         assert [el.id for el in find_by_role(som, "anchor")] == ["e_1", "e_2", "e_5"]
         assert [el.id for el in find_by_role(som, "buttons")] == ["e_8"]
         assert [el.id for el in find_by_role(som, "role = text input")] == ["e_7"]
+        assert [el.id for el in find_by_role(som, "links")] == ["e_1", "e_2", "e_5"]
+        assert [el.id for el in find_by_role(som, "text inputs")] == ["e_7"]
 
 
 class TestFindById:
@@ -1294,6 +1296,14 @@ class TestGetActionPlan:
             "e_5",
         ]
         assert [item["id"] for item in find_action_targets_by_role(som, "buttons")] == ["e_8"]
+        assert [item["id"] for item in find_action_targets_by_role(som, "links")] == [
+            "e_1",
+            "e_2",
+            "e_5",
+        ]
+        assert [item["id"] for item in find_action_targets_by_role(som, "text inputs")] == [
+            "e_7"
+        ]
 
     def test_enabled_action_plan_index_filters_blocked_targets(self):
         som, _ = _load_action_availability_fixture()
