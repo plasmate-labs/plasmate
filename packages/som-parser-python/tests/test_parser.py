@@ -425,6 +425,29 @@ class TestFindByRole:
         assert [el.id for el in find_by_role(som, "links")] == ["e_1", "e_2", "e_5"]
         assert [el.id for el in find_by_role(som, "text inputs")] == ["e_7"]
 
+    def test_accepts_plural_aliases_for_non_interactive_roles(self, som: Som):
+        payload = json.loads(json.dumps(FIXTURE_SOM))
+        payload["regions"][1]["elements"].extend(
+            {"id": f"e_{role}", "role": role}
+            for role in ("paragraph", "section", "group", "list", "table", "separator", "iframe")
+        )
+        som = parse_som(payload)
+
+        for alias, role in (
+            ("paragraphs", "paragraph"),
+            ("sections", "section"),
+            ("groups", "group"),
+            ("lists", "list"),
+            ("tables", "table"),
+            ("separators", "separator"),
+            ("iframes", "iframe"),
+        ):
+            matches = find_by_role(som, alias)
+            assert f"e_{role}" in [el.id for el in matches], alias
+            assert all(el.role.value == role for el in matches), alias
+
+        assert [el.id for el in find_by_role(som, "textbox")] == ["e_7"]
+
 
 class TestFindById:
     def test_found(self, som: Som):
@@ -1304,6 +1327,9 @@ class TestGetActionPlan:
         assert [item["id"] for item in find_action_targets_by_role(som, "text inputs")] == [
             "e_7"
         ]
+
+    def test_accepts_textbox_alias_for_action_targets(self, som: Som):
+        assert [item["id"] for item in find_action_targets_by_role(som, "textboxes")] == ["e_7"]
 
     def test_enabled_action_plan_index_filters_blocked_targets(self):
         som, _ = _load_action_availability_fixture()
