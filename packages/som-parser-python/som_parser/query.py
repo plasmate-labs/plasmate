@@ -45,7 +45,17 @@ def find_by_role(som: Som, role: Union[ElementRole, str]) -> List[SomElement]:
         role: An ElementRole enum value or string (e.g. "link").
     """
     if isinstance(role, str):
-        role = ElementRole(_normalize_element_role_alias(_normalize_role_alias(role)))
+        normalized_role = _normalize_element_role_alias(_normalize_role_alias(role))
+        heading_level = _parse_heading_level_selector(normalized_role)
+        if heading_level is not None:
+            return [
+                el
+                for el in get_all_elements(som)
+                if el.role == ElementRole.HEADING
+                and el.attrs is not None
+                and el.attrs.level == heading_level
+            ]
+        role = ElementRole(normalized_role)
     return [
         el
         for el in get_all_elements(som)

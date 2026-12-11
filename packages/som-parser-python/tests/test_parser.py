@@ -463,6 +463,16 @@ class TestFindByRole:
         for alias in ("selectbox", "select boxes", "dropdowns"):
             assert [el.id for el in find_by_role(som, alias)] == ["e_select"], alias
 
+    def test_accepts_heading_level_aliases(self, som: Som):
+        payload = json.loads(json.dumps(FIXTURE_SOM))
+        payload["regions"][1]["elements"].append(
+            {"id": "e_heading_2", "role": "heading", "attrs": {"level": 2}}
+        )
+        som = parse_som(payload)
+
+        for alias in ("h2", "heading-2", "heading 2", "role:heading-2"):
+            assert [el.id for el in find_by_role(som, alias)] == ["e_heading_2"], alias
+
 
 class TestFindById:
     def test_found(self, som: Som):

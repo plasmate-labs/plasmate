@@ -119,7 +119,7 @@ print(som.model_dump_json(indent=2))
 | Function | Description |
 |----------|-------------|
 | `get_all_elements(som) -> list[SomElement]` | Flatten all elements from all regions |
-| `find_by_role(som, role) -> list[SomElement]` | Find elements by role (enum or string); common aliases such as `anchor`, `buttons`, `text input`, `textbox`, and plural role names are accepted |
+| `find_by_role(som, role) -> list[SomElement]` | Find elements by role (enum or string); common aliases such as `anchor`, `buttons`, `text input`, `textbox`, plural role names, and heading selectors such as `h2` are accepted |
 | `find_by_id(som, id) -> SomElement \| None` | Find a single element by its SOM id |
 | `find_by_html_id(som, html_id) -> SomElement \| None` | Find a single element by its original HTML `id` attribute |
 | `find_by_test_id(som, test_id) -> SomElement \| None` | Find the first element by its stable test locator, case-insensitively |
