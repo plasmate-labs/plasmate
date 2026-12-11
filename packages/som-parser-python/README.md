@@ -119,7 +119,7 @@ print(som.model_dump_json(indent=2))
 | Function | Description |
 |----------|-------------|
 | `get_all_elements(som) -> list[SomElement]` | Flatten all elements from all regions |
-| `find_by_role(som, role) -> list[SomElement]` | Find elements by role (enum or string) |
+| `find_by_role(som, role) -> list[SomElement]` | Find elements by role (enum or string); common aliases such as `anchor`, `buttons`, `text input`, `textbox`, and plural role names are accepted |
 | `find_by_id(som, id) -> SomElement \| None` | Find a single element by its SOM id |
 | `find_by_html_id(som, html_id) -> SomElement \| None` | Find a single element by its original HTML `id` attribute |
 | `find_by_test_id(som, test_id) -> SomElement \| None` | Find the first element by its stable test locator, case-insensitively |
@@ -133,7 +133,7 @@ print(som.model_dump_json(indent=2))
 | `find_action_target_by_href(som, href, enabled_only=False) -> dict \| None` | Resolve the first compact action target with an exact href match |
 | `find_action_targets_by_href(som, href, enabled_only=False) -> list[dict]` | Return all compact action targets with an exact href match |
 | `find_action_targets_by_label(som, label, exact=False, enabled_only=False) -> list[dict]` | Search compact action targets by accessible label |
-| `find_action_targets_by_role(som, role, enabled_only=False) -> list[dict]` | Find compact action targets by SOM role or heading-level alias such as `h2`/`heading-2` |
+| `find_action_targets_by_role(som, role, enabled_only=False) -> list[dict]` | Find compact action targets by SOM role, common alias, or heading-level alias such as `h2`/`heading-2` |
 | `find_action_targets_by_action(som, action, enabled_only=False) -> list[dict]` | Find compact action targets that expose an action |
 | `get_interactive_elements(som) -> list[SomElement]` | Get elements that have actions |
 | `get_links(som) -> list[dict]` | Extract all links as `{text, href, id}` dicts |
