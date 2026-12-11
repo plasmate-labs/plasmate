@@ -149,6 +149,8 @@ func normalizeRegionRoleAlias(role string) string {
 		"sidebar":            "aside",
 		"sidebars":           "aside",
 	}
+	aliases["complementary_region"] = "aside"
+	aliases["complementary_regions"] = "aside"
 	if canonical, ok := aliases[role]; ok {
 		return canonical
 	}
