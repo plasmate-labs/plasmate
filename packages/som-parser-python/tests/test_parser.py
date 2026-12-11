@@ -470,7 +470,14 @@ class TestFindByRole:
         )
         som = parse_som(payload)
 
-        for alias in ("h2", "heading-2", "heading 2", "role:heading-2"):
+        for alias in (
+            "h2",
+            "heading-2",
+            "heading 2",
+            "heading level 2",
+            "role:heading-2",
+            "role:heading level 2",
+        ):
             assert [el.id for el in find_by_role(som, alias)] == ["e_heading_2"], alias
 
 

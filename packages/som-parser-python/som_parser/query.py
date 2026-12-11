@@ -326,7 +326,9 @@ def _normalize_element_role_alias(value: str) -> str:
 
 def _parse_heading_level_selector(value: str) -> Optional[int]:
     """Return the heading level for selectors such as ``h 2`` or ``heading-2``."""
-    if value.startswith("heading"):
+    if value.startswith("heading_level"):
+        suffix = value.removeprefix("heading_level").lstrip("-_")
+    elif value.startswith("heading"):
         suffix = value.removeprefix("heading").lstrip("-_")
     elif value.startswith("h"):
         suffix = value[1:].lstrip("-_")
