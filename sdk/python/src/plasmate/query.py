@@ -71,6 +71,8 @@ def find_by_role(som: Som, role: str) -> List[SomRegion]:
         "primary": "main",
         "primary_content": "main",
         "primary_contents": "main",
+        "primarycontent": "main",
+        "primarycontents": "main",
         "primary_region": "main",
         "primary_regions": "main",
         "nav": "navigation",

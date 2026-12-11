@@ -283,7 +283,13 @@ class TestFindByRole:
 
     def test_accepts_primary_region_aliases(self, sample_som: Som) -> None:
         for alias in (
-            "primary", "primary-content", "primary contents", "primary-region", "primary_regions"
+            "primary",
+            "primary-content",
+            "primary contents",
+            "primarycontent",
+            "primarycontents",
+            "primary-region",
+            "primary_regions",
         ):
             assert [region.id for region in find_by_role(sample_som, alias)] == ["r_main"]
 
