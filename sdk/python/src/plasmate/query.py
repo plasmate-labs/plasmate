@@ -1769,7 +1769,7 @@ def _collect_by_text(
         parts.append(element.attrs.caption)
     if element.attrs and element.attrs.headers:
         parts.extend(header for header in element.attrs.headers if header)
-    if element.attrs and element.attrs.rows:
+    if element.attrs and isinstance(element.attrs.rows, list):
         for row in element.attrs.rows:
             parts.extend(cell for cell in row if cell)
     if any(

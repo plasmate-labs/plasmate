@@ -123,7 +123,8 @@ class SomElementAttrs(BaseModel):
     ordered: Optional[bool] = None
     items: Optional[List[ListItem]] = None
     headers: Optional[List[str]] = None
-    rows: Optional[List[List[str]]] = None
+    rows: Optional[Union[List[List[str]], int, str]] = None
+    cols: Optional[Union[int, str]] = None
     caption: Optional[str] = None
     section_label: Optional[str] = None
     legend: Optional[str] = None
