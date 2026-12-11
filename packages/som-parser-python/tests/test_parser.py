@@ -448,6 +448,21 @@ class TestFindByRole:
 
         assert [el.id for el in find_by_role(som, "textbox")] == ["e_7"]
 
+    def test_accepts_select_control_aliases(self, som: Som):
+        payload = json.loads(json.dumps(FIXTURE_SOM))
+        payload["regions"][2]["elements"].append(
+            {
+                "id": "e_select",
+                "role": "select",
+                "actions": ["select"],
+                "attrs": {"options": [{"text": "One", "value": "one"}]},
+            }
+        )
+        som = parse_som(payload)
+
+        for alias in ("selectbox", "select boxes", "dropdowns"):
+            assert [el.id for el in find_by_role(som, alias)] == ["e_select"], alias
+
 
 class TestFindById:
     def test_found(self, som: Som):
@@ -1327,6 +1342,23 @@ class TestGetActionPlan:
         assert [item["id"] for item in find_action_targets_by_role(som, "text inputs")] == [
             "e_7"
         ]
+
+    def test_accepts_select_control_aliases_for_action_targets(self, som: Som):
+        payload = json.loads(json.dumps(FIXTURE_SOM))
+        payload["regions"][2]["elements"].append(
+            {
+                "id": "e_select",
+                "role": "select",
+                "actions": ["select"],
+                "attrs": {"options": [{"text": "One", "value": "one"}]},
+            }
+        )
+        som = parse_som(payload)
+
+        for alias in ("selectbox", "select boxes", "dropdowns"):
+            assert [item["id"] for item in find_action_targets_by_role(som, alias)] == [
+                "e_select"
+            ], alias
 
     def test_accepts_textbox_alias_for_action_targets(self, som: Som):
         assert [item["id"] for item in find_action_targets_by_role(som, "textboxes")] == ["e_7"]
