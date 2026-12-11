@@ -315,7 +315,7 @@ func TestFindByRole(t *testing.T) {
 }
 
 func TestFindByRoleMatchesStoredRolesCaseInsensitively(t *testing.T) {
-	som := &Som{Regions: []Region{{ID: "R_MAIN", Role: "MAIN", Elements: []Element{
+	som := &Som{Regions: []Region{{ID: "R_MAIN", Role: "  MAIN  ", Elements: []Element{
 		{ID: "E_BUTTON", Role: "BUTTON"},
 	}}}}
 

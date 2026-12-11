@@ -17,7 +17,7 @@ func FindByRole(som *Som, role string) []Region {
 	var result []Region
 	role = normalizeRegionRoleAlias(role)
 	for _, r := range som.Regions {
-		if strings.EqualFold(r.Role, role) {
+		if strings.EqualFold(strings.TrimSpace(r.Role), role) {
 			result = append(result, r)
 		}
 	}
