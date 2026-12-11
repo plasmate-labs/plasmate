@@ -849,9 +849,9 @@ func collectInteractive(elements []Element, result *[]Element) {
 // normalized substring
 // (case-insensitive). User-facing metadata such as labels, alt text,
 // placeholders, titles, values, descriptions, and ARIA value text is searched
-// alongside ARIA error messages, compiled list-item copy, select options, and
-// table content because those values can be the only authored text available
-// for an element.
+// alongside ARIA error messages and keyboard shortcuts, compiled list-item
+// copy, select options, and table content because those values can be the only
+// authored text available for an element.
 func FindByText(som *Som, text string) []Element {
 	if som == nil || text == "" {
 		return nil
@@ -1059,6 +1059,7 @@ func elementMatchesText(el Element, lowerText string) bool {
 				aria.Description,
 				aria.DescribedBy,
 				aria.ErrorMessage,
+				aria.KeyShortcuts,
 				aria.RoleDescription,
 			} {
 				if matches(value) {

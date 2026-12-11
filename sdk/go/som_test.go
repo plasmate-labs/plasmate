@@ -1163,6 +1163,7 @@ func TestFindByTextUserFacingMetadata(t *testing.T) {
 	ariaLabelledBy := "Search products"
 	ariaDescribedBy := "Search suggestions"
 	ariaErrorMessage := "Password must be at least 12 characters"
+	ariaKeyShortcuts := "Control+K"
 	som := &Som{Regions: []Region{{Elements: []Element{
 		{ID: "e_alt", Attrs: &ElementAttrs{Alt: &alt}},
 		{ID: "e_placeholder", Attrs: &ElementAttrs{Placeholder: &placeholder}},
@@ -1176,6 +1177,7 @@ func TestFindByTextUserFacingMetadata(t *testing.T) {
 		{ID: "e_aria_labelledby", Attrs: &ElementAttrs{Aria: &AriaState{LabelledBy: &ariaLabelledBy}}},
 		{ID: "e_aria_describedby", Attrs: &ElementAttrs{Aria: &AriaState{DescribedBy: &ariaDescribedBy}}},
 		{ID: "e_aria_errormessage", Attrs: &ElementAttrs{Aria: &AriaState{ErrorMessage: &ariaErrorMessage}}},
+		{ID: "e_aria_keyshortcuts", Attrs: &ElementAttrs{Aria: &AriaState{KeyShortcuts: &ariaKeyShortcuts}}},
 	}}}}
 
 	if results := FindByText(som, "wordmark"); len(results) != 1 || results[0].ID != "e_alt" {
@@ -1207,6 +1209,9 @@ func TestFindByTextUserFacingMetadata(t *testing.T) {
 	}
 	if results := FindByText(som, "at least 12 characters"); len(results) != 1 || results[0].ID != "e_aria_errormessage" {
 		t.Fatalf("FindByText(at least 12 characters) = %#v, want e_aria_errormessage", results)
+	}
+	if results := FindByText(som, "control+k"); len(results) != 1 || results[0].ID != "e_aria_keyshortcuts" {
+		t.Fatalf("FindByText(control+k) = %#v, want e_aria_keyshortcuts", results)
 	}
 }
 
