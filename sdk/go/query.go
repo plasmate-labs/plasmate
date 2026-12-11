@@ -17,7 +17,7 @@ func FindByRole(som *Som, role string) []Region {
 	var result []Region
 	role = normalizeRegionRoleAlias(role)
 	for _, r := range som.Regions {
-		if strings.EqualFold(r.Role, role) {
+		if strings.EqualFold(strings.TrimSpace(r.Role), role) {
 			result = append(result, r)
 		}
 	}
@@ -149,6 +149,8 @@ func normalizeRegionRoleAlias(role string) string {
 		"sidebar":            "aside",
 		"sidebars":           "aside",
 	}
+	aliases["complementary_region"] = "aside"
+	aliases["complementary_regions"] = "aside"
 	if canonical, ok := aliases[role]; ok {
 		return canonical
 	}
@@ -811,7 +813,7 @@ func isCurrentValue(current interface{}) bool {
 
 func collectByRole(elements []Element, role string, result *[]Element) {
 	for _, el := range elements {
-		if strings.EqualFold(el.Role, role) {
+		if strings.EqualFold(strings.TrimSpace(el.Role), role) {
 			*result = append(*result, el)
 		}
 		collectByRole(el.Children, role, result)
@@ -1368,7 +1370,7 @@ func GetActionPlan(som *Som) []ActionPlanItem {
 	for _, el := range FindInteractive(som) {
 		item := ActionPlanItem{
 			ID:      el.ID,
-			Role:    el.Role,
+			Role:    strings.TrimSpace(el.Role),
 			Actions: append([]string(nil), el.Actions...),
 			Enabled: true,
 		}
@@ -1580,7 +1582,8 @@ func GetActionPlanIndex(som *Som, enabledOnly ...bool) ActionPlanIndex {
 			}
 		}
 		if item.Role != "" {
-			index.ByRole[item.Role] = append(index.ByRole[item.Role], item)
+			role := normalizeRoleQuery(item.Role)
+			index.ByRole[role] = append(index.ByRole[role], item)
 		}
 		indexedActions := map[string]struct{}{}
 		for _, action := range item.Actions {

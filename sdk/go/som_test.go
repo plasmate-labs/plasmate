@@ -315,8 +315,8 @@ func TestFindByRole(t *testing.T) {
 }
 
 func TestFindByRoleMatchesStoredRolesCaseInsensitively(t *testing.T) {
-	som := &Som{Regions: []Region{{ID: "R_MAIN", Role: "MAIN", Elements: []Element{
-		{ID: "E_BUTTON", Role: "BUTTON"},
+	som := &Som{Regions: []Region{{ID: "R_MAIN", Role: "  MAIN  ", Elements: []Element{
+		{ID: "E_BUTTON", Role: "  BUTTON  "},
 	}}}}
 
 	if got := FindByRole(som, "main"); len(got) != 1 || got[0].ID != "R_MAIN" {
@@ -385,6 +385,17 @@ func TestCurrentSelectorsMatchElementsAndActionTargets(t *testing.T) {
 	}
 	if got := FindActionTargetsByRole(som, "current:false"); len(got) != 2 || got[0].ID != "false" || got[1].ID != "empty" {
 		t.Errorf("FindActionTargetsByRole(current:false) = %#v, want false, empty", got)
+	}
+}
+
+func TestFindActionTargetsByRoleNormalizesStoredRoles(t *testing.T) {
+	som := &Som{Regions: []Region{{Elements: []Element{
+		{ID: "spaced", Role: "  BUTTON  ", Actions: []string{"click"}},
+	}}}}
+
+	got := FindActionTargetsByRole(som, "button")
+	if len(got) != 1 || got[0].ID != "spaced" || got[0].Role != "BUTTON" {
+		t.Fatalf("FindActionTargetsByRole(button) = %#v, want trimmed case-preserving role", got)
 	}
 }
 
@@ -684,6 +695,8 @@ func TestFindByRoleAcceptsCommonRegionAliases(t *testing.T) {
 		{alias: "sidebars", role: "aside", id: "r_aside"},
 		{alias: "complementary", role: "aside", id: "r_aside"},
 		{alias: "complementaries", role: "aside", id: "r_aside"},
+		{alias: "complementary_region", role: "aside", id: "r_aside"},
+		{alias: "complementary-regions", role: "aside", id: "r_aside"},
 		{alias: "banner", role: "header", id: "r_header"},
 		{alias: "contentinfo", role: "footer", id: "r_footer"},
 		{alias: "contentinfos", role: "footer", id: "r_footer"},
