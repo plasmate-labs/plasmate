@@ -1385,6 +1385,26 @@ func TestFindByLabelCompiledFallbacks(t *testing.T) {
 	}
 }
 
+func TestFindByLabelRelationshipFallbacks(t *testing.T) {
+	labelledBy := "Search products"
+	describedBy := "Search suggestions"
+	som := &Som{
+		Regions: []Region{{
+			Elements: []Element{
+				{ID: "e_labelledby", Attrs: &ElementAttrs{Aria: &AriaState{LabelledBy: &labelledBy}}},
+				{ID: "e_describedby", Attrs: &ElementAttrs{Aria: &AriaState{DescribedBy: &describedBy}}},
+			},
+		}},
+	}
+
+	if results := FindByLabel(som, "products"); len(results) != 1 || results[0].ID != "e_labelledby" {
+		t.Fatalf("FindByLabel(aria-labelledby fallback) = %#v, want e_labelledby", results)
+	}
+	if results := FindByLabel(som, "suggestions"); len(results) != 1 || results[0].ID != "e_describedby" {
+		t.Fatalf("FindByLabel(aria-describedby fallback) = %#v, want e_describedby", results)
+	}
+}
+
 func TestFindActionTargetsByLabelNormalizesQueries(t *testing.T) {
 	som := mustParse(t)
 
