@@ -813,7 +813,7 @@ func isCurrentValue(current interface{}) bool {
 
 func collectByRole(elements []Element, role string, result *[]Element) {
 	for _, el := range elements {
-		if strings.EqualFold(el.Role, role) {
+		if strings.EqualFold(strings.TrimSpace(el.Role), role) {
 			*result = append(*result, el)
 		}
 		collectByRole(el.Children, role, result)
