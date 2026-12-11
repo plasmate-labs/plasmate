@@ -45,7 +45,7 @@ def find_by_role(som: Som, role: Union[ElementRole, str]) -> List[SomElement]:
         role: An ElementRole enum value or string (e.g. "link").
     """
     if isinstance(role, str):
-        role = ElementRole(role.casefold())
+        role = ElementRole(_normalize_element_role_alias(_normalize_role_alias(role)))
     return [
         el
         for el in get_all_elements(som)
@@ -261,6 +261,34 @@ def _normalize_role_alias(value: str) -> str:
     if len(normalized) >= 2 and normalized[0] == normalized[-1] and normalized[0] in "\"'`":
         normalized = normalized[1:-1].strip()
     return "_".join(normalized.replace("-", " ").split())
+
+
+def _normalize_element_role_alias(value: str) -> str:
+    """Map common HTML/ARIA role aliases to canonical SOM element roles."""
+    aliases = {
+        "a": "link",
+        "anchor": "link",
+        "anchors": "link",
+        "button": "button",
+        "buttons": "button",
+        "checkboxes": "checkbox",
+        "check_box": "checkbox",
+        "check_boxes": "checkbox",
+        "combobox": "select",
+        "comboboxes": "select",
+        "combo_box": "select",
+        "combo_boxes": "select",
+        "headings": "heading",
+        "img": "image",
+        "images": "image",
+        "input": "text_input",
+        "inputs": "text_input",
+        "text": "text_input",
+        "text_input": "text_input",
+        "textarea": "textarea",
+        "text_area": "textarea",
+    }
+    return aliases.get(value, value)
 
 
 def _parse_heading_level_selector(value: str) -> Optional[int]:
@@ -697,7 +725,7 @@ def find_action_targets_by_role(
 ) -> List[Dict[str, object]]:
     """Return compact action targets matching a role or heading-level alias."""
     role_value = role.value if isinstance(role, ElementRole) else role
-    normalized_role = _normalize_role_alias(role_value)
+    normalized_role = _normalize_element_role_alias(_normalize_role_alias(role_value))
     heading_level = _parse_heading_level_selector(normalized_role)
     plan = get_enabled_action_plan(som) if enabled_only else get_action_plan(som)
     if heading_level is not None:

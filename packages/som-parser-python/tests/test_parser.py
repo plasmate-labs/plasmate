@@ -418,6 +418,11 @@ class TestFindByRole:
             "e_upper_button",
         ]
 
+    def test_accepts_common_role_aliases(self, som: Som):
+        assert [el.id for el in find_by_role(som, "anchor")] == ["e_1", "e_2", "e_5"]
+        assert [el.id for el in find_by_role(som, "buttons")] == ["e_8"]
+        assert [el.id for el in find_by_role(som, "role = text input")] == ["e_7"]
+
 
 class TestFindById:
     def test_found(self, som: Som):
@@ -1281,6 +1286,14 @@ class TestGetActionPlan:
             assert [target["id"] for target in targets] == ["action-heading"], alias
             assert targets[0]["level"] == "2"
         assert find_action_targets_by_role(som, "heading7") == []
+
+    def test_accepts_common_role_aliases_for_action_targets(self, som: Som):
+        assert [item["id"] for item in find_action_targets_by_role(som, "anchors")] == [
+            "e_1",
+            "e_2",
+            "e_5",
+        ]
+        assert [item["id"] for item in find_action_targets_by_role(som, "buttons")] == ["e_8"]
 
     def test_enabled_action_plan_index_filters_blocked_targets(self):
         som, _ = _load_action_availability_fixture()
