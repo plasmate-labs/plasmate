@@ -187,11 +187,12 @@ browser.close();
 |----------|---------|-------------|
 | `findByRole(som, role)` | `SomRegion[]` | Find regions by canonical role or common selector alias (for example, `main-content`, `role:main`, `navigation`, `article`, or `document`) |
 | `findById(som, id)` | `SomElement \| undefined` | Find element by stable ID |
+| `findByTestId(som, testId)` | `SomElement \| undefined` | Find the first element by its stable test locator; matching is case-insensitive and ignores surrounding or repeated whitespace |
 | `findByTag(som, tag)` | `SomElement[]` | Find elements by canonical role or case-insensitive selector alias (for example, `a`, `anchor`, `anchors`, `h1`, `heading 2`, `heading-2`, `heading_2`, `buttons`, `search box`, `text area`, `email`, `datetime-local`, `slider`, `range`, `spin button`, `radio button`, `check box`, `current`, `current-item`, `current-items`, `aria-current`, `current:page`, `aria-current=step`, `audio`, `video`, `media`, `progress-bar`, `role:text-input`, or `"role=paragraph"`). Source-role metadata is matched across case, spaces, hyphens, and underscores. |
 | `findInteractive(som)` | `SomElement[]` | All elements with actions |
 | `getActionPlan(som)` | `ActionPlanItem[]` | Compact action targets with cache keys, availability, link target/rel/download cues, form/list and form submission context, submitter override cues, popover/command relation cues, text-entry/input-affordance cues, validation/range constraints, ARIA live-region cues, ARIA owns/flowto/details relationships, ARIA widget affordances, orientation/sort/value state, and set-position cues |
 | `getActionPlanCacheKey(item)` | `string` | Deterministic key for caching or comparing action targets |
-| `findActionTarget(som, value, options?)` | `ActionPlanItem \| undefined` | Resolve a target by SOM id, cache key, HTML id, test id, access-key token, href, or explicit label |
+| `findActionTarget(som, value, options?)` | `ActionPlanItem \| undefined` | Resolve a target by SOM id, cache key, HTML id, test id, access-key token, href, or explicit label; test-id matching is case-insensitive and whitespace-normalized |
 | `findActionTargetByHref(som, href, options?)` | `ActionPlanItem \| undefined` | Resolve the first compact action target with an exact href match |
 | `findActionTargetsByHref(som, href, options?)` | `ActionPlanItem[]` | Find compact action targets by href; use `exact: true` for an exact match |
 | `findActionTargetsByLabel(som, label, options?)` | `ActionPlanItem[]` | Find compact action targets by accessible label |
