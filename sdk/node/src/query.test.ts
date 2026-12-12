@@ -433,9 +433,14 @@ describe('findByRole', () => {
   it('preserves custom region role lookup', () => {
     const som: Som = {
       ...fixture,
-      regions: [...fixture.regions, { id: 'r_extension', role: 'extension' as RegionRole, elements: [] }],
+      regions: [
+        ...fixture.regions,
+        { id: 'r_extension', role: 'extension' as RegionRole, elements: [] },
+        { id: 'r_panel', role: 'data-panel' as RegionRole, elements: [] },
+      ],
     };
     assert.deepEqual(findByRole(som, 'extension').map((region) => region.id), ['r_extension']);
+    assert.deepEqual(findByRole(som, 'data panel').map((region) => region.id), ['r_panel']);
   });
 
   it('accepts alertdialog region aliases', () => {
