@@ -1091,6 +1091,11 @@ class TestFindByTag:
     def test_accepts_plural_heading_alias(self, sample_som: Som) -> None:
         assert [el.id for el in find_by_tag(sample_som, "headings")] == ["e3"]
 
+    def test_accepts_plural_heading_alias_for_action_targets(self, sample_som: Som) -> None:
+        sample_som.regions[1].elements[0].actions = ["click"]
+        targets = find_action_targets_by_role(sample_som, "headings")
+        assert [target["id"] for target in targets] == ["e3"]
+
     def test_accepts_heading_level_aliases_for_action_targets(self, sample_som: Som) -> None:
         sample_som.regions[1].elements.append(
             SomElement(

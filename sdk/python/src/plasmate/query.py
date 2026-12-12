@@ -1239,6 +1239,7 @@ def find_action_targets_by_role(
         "content_regions": "section",
         "button": "button",
         "buttons": "button",
+        "headings": "heading",
         "menuitem": "button",
         "menuitems": "button",
         "checkboxes": "checkbox",
