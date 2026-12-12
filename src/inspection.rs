@@ -416,9 +416,7 @@ fn count_html_element(html: &str, element: &str) -> usize {
             } else {
                 "</style"
             };
-            cursor = html[cursor..]
-                .find(closing_tag)
-                .map_or(bytes.len(), |end| cursor + end);
+            cursor = find_raw_text_close(html, cursor, closing_tag).unwrap_or(bytes.len());
         }
     }
     count
@@ -523,12 +521,27 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
             } else {
                 "</style"
             };
-            cursor = html[cursor..]
-                .find(closing_tag)
-                .map_or(bytes.len(), |end| cursor + end);
+            cursor = find_raw_text_close(html, cursor, closing_tag).unwrap_or(bytes.len());
         }
     }
     count
+}
+
+fn find_raw_text_close(html: &str, start: usize, closing_tag: &str) -> Option<usize> {
+    let bytes = html.as_bytes();
+    let mut cursor = start;
+    while let Some(relative_start) = html[cursor..].find(closing_tag) {
+        let tag_start = cursor + relative_start;
+        let tag_end = tag_start + closing_tag.len();
+        if bytes
+            .get(tag_end)
+            .is_none_or(|byte| byte.is_ascii_whitespace() || matches!(byte, b'>' | b'/'))
+        {
+            return Some(tag_start);
+        }
+        cursor = tag_end;
+    }
+    None
 }
 
 fn find_tag_end(bytes: &[u8], start: usize) -> Option<usize> {
@@ -795,6 +808,17 @@ mod tests {
     fn map_prefixes_in_text_and_raw_text_do_not_trigger_image_control_evidence() {
         let html =
             "<main><p><maple>text</maple></p><script>const x = \"<map name='m'>\";</script></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        assert_eq!(
+            assess_insufficiency(html, &som).image_map_or_image_controls,
+            0
+        );
+    }
+
+    #[test]
+    fn raw_text_close_prefixes_do_not_expose_following_map_evidence() {
+        let html = "<main><script>const x = '</scripture><map name=\"m\">';</script><style>/* </stylesheet><img usemap=\"#m\"> */</style></main>";
         let som = compiler::compile(html, "https://example.com/").unwrap();
 
         assert_eq!(
