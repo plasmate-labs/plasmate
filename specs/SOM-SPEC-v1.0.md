@@ -289,6 +289,8 @@ field MUST be omitted when the object would be empty.
 | `disabled`   | boolean | Present and `true` when disabled. |
 | `inert`      | boolean | Present and `true` when the textarea or an ancestor is inert. |
 | `maxlength` | integer/string | Maximum text length constraint. Invalid source values are preserved as strings. |
+| `rows`      | integer/string | Visible row count from `rows`. Invalid source values are preserved as strings. |
+| `cols`      | integer/string | Visible column count from `cols`. Invalid source values are preserved as strings. |
 
 #### `select`
 

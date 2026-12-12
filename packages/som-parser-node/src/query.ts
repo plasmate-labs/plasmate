@@ -91,7 +91,7 @@ function searchableTextParts(el: SomElement): string[] {
       parts.push(header);
     }
   }
-  for (const row of el.attrs?.rows ?? []) {
+  for (const row of (Array.isArray(el.attrs?.rows) ? el.attrs.rows : [])) {
     for (const cell of row) {
       if (cell) {
         parts.push(cell);
@@ -877,7 +877,7 @@ function visibleTextParts(el: SomElement): string[] {
   if (headers.length) {
     parts.push(headers.join(' | '));
   }
-  for (const row of el.attrs?.rows ?? []) {
+  for (const row of (Array.isArray(el.attrs?.rows) ? el.attrs.rows : [])) {
     if (row.length) {
       parts.push(row.join(' | '));
     }
@@ -990,7 +990,7 @@ export function toMarkdown(som: Som): string {
             lines.push('| ' + headers.map(() => '---').join(' | ') + ' |');
             emitted = true;
           }
-          for (const row of el.attrs?.rows ?? []) {
+          for (const row of (Array.isArray(el.attrs?.rows) ? el.attrs.rows : [])) {
             if (row.length) {
               lines.push('| ' + row.join(' | ') + ' |');
               emitted = true;

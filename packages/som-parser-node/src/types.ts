@@ -103,7 +103,10 @@ export interface SomElementAttrs {
   ordered?: boolean;
   items?: ListItem[];
   headers?: string[];
-  rows?: string[][];
+  /** Table rows, or the numeric/string row count emitted for a textarea. */
+  rows?: string[][] | number | string;
+  /** The numeric/string column count emitted for a textarea. */
+  cols?: number | string;
   caption?: string;
   section_label?: string;
   legend?: string;

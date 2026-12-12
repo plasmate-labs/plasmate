@@ -123,7 +123,7 @@ def _searchable_text_parts(el: SomElement) -> List[str]:
             for header in el.attrs.headers:
                 if header:
                     parts.append(header)
-        if el.attrs.rows:
+        if isinstance(el.attrs.rows, list):
             for row in el.attrs.rows:
                 for cell in row:
                     if cell:
@@ -897,7 +897,7 @@ def _visible_text_parts(el: SomElement) -> List[str]:
             parts.append(el.attrs.caption)
         if el.attrs.headers:
             parts.append(" | ".join(el.attrs.headers))
-        if el.attrs.rows:
+        if isinstance(el.attrs.rows, list):
             for row in el.attrs.rows:
                 if row:
                     parts.append(" | ".join(row))
@@ -1016,7 +1016,7 @@ def _element_to_markdown(el: SomElement, lines: List[str]) -> None:
                 lines.append("| " + " | ".join(headers) + " |")
                 lines.append("| " + " | ".join("---" for _ in headers) + " |")
                 emitted = True
-            for row in el.attrs.rows or []:
+            for row in el.attrs.rows if isinstance(el.attrs.rows, list) else []:
                 if row:
                     lines.append("| " + " | ".join(row) + " |")
                     emitted = True

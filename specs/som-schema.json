@@ -207,11 +207,23 @@
               "items": { "type": "string" }
             },
             "rows": {
-              "type": "array",
-              "items": {
-                "type": "array",
-                "items": { "type": "string" }
-              }
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                },
+                { "type": "integer" },
+                { "type": "string" }
+              ]
+            },
+            "cols": {
+              "oneOf": [
+                { "type": "integer" },
+                { "type": "string" }
+              ]
             },
             "section_label": { "type": "string" },
             "legend": { "type": "string" },

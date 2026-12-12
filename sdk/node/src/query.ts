@@ -1280,7 +1280,7 @@ function searchableTextParts(el: SomElement): string[] {
       parts.push(header);
     }
   }
-  for (const row of el.attrs?.rows ?? []) {
+  for (const row of (Array.isArray(el.attrs?.rows) ? el.attrs.rows : [])) {
     for (const cell of row) {
       if (cell) {
         parts.push(cell);

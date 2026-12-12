@@ -1867,3 +1867,41 @@ class TestFilterElements:
     def test_filter_by_text(self, som: Som):
         with_text = filter_elements(som, lambda el: el.text is not None)
         assert len(with_text) == 6  # all except image and text_input
+
+
+def test_accepts_textarea_dimensions_without_treating_rows_as_table() -> None:
+    som = parse_som(
+        {
+            "som_version": "0.1",
+            "url": "https://example.com/",
+            "title": "",
+            "lang": "en",
+            "regions": [
+                {
+                    "id": "r_content",
+                    "role": "content",
+                    "elements": [
+                        {
+                            "id": "e_notes",
+                            "role": "textarea",
+                            "text": "Draft",
+                            "attrs": {"rows": 8, "cols": 40},
+                        }
+                    ],
+                }
+            ],
+            "meta": {
+                "html_bytes": 0,
+                "som_bytes": 0,
+                "element_count": 1,
+                "interactive_count": 1,
+            },
+        }
+    )
+
+    attrs = som.regions[0].elements[0].attrs
+    assert attrs is not None
+    assert attrs.rows == 8
+    assert attrs.cols == 40
+    assert get_text(som) == "Draft"
+    assert [element.id for element in find_by_text(som, "Draft")] == ["e_notes"]
