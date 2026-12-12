@@ -966,6 +966,10 @@ export function getActionPlanIndex(
     if (item.test_id && !hasOwnActionPlanKey(index.byTestId, item.test_id)) {
       index.byTestId[item.test_id] = item;
     }
+    const normalizedTestId = normalizeTestId(item.test_id ?? '');
+    if (normalizedTestId && !hasOwnActionPlanKey(index.byTestId, normalizedTestId)) {
+      index.byTestId[normalizedTestId] = item;
+    }
     if (item.accesskey) {
       for (const token of item.accesskey.split(/\s+/)) {
         const accessKey = token.trim().toLowerCase();

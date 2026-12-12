@@ -1852,6 +1852,21 @@ describe('getActionPlan', () => {
     assert.deepEqual(findActionTargetsByLabel(som, '\t  '), []);
     assert.equal(findActionTarget(som, '  ', { by: 'label' }), undefined);
     assert.equal(findActionTarget(som, '\n\t'), undefined);
+
+    const paddedTestIdSom: Som = {
+      ...fixture,
+      regions: fixture.regions.map((region) => ({
+        ...region,
+        elements: region.elements.map((element) =>
+          element.id === 'e4'
+            ? { ...element, attrs: { ...element.attrs, test_id: '  SUBMIT-BUTTON  ' } }
+            : element,
+        ),
+      })),
+    };
+    const normalizedTestIdIndex = getActionPlanIndex(paddedTestIdSom);
+    assert.equal(normalizedTestIdIndex.byTestId['submit-button']?.id, 'e4');
+    assert.equal(findActionTarget(paddedTestIdSom, 'submit-button')?.id, 'e4');
     assert.deepEqual(findActionTargetsByRole(som, 'button'), [
       action_targets[2],
       action_targets[3],
