@@ -404,8 +404,9 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
         while scan < tag_end && !bytes[scan].is_ascii_whitespace() && bytes[scan] != b'/' {
             scan += 1;
         }
-        let is_script_element = &bytes[element_name_start..scan] == b"script";
-        let raw_text_element = is_script_element || &bytes[element_name_start..scan] == b"style";
+        let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
+        let raw_text_element =
+            is_script_element || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style");
         while scan < tag_end {
             while scan < tag_end && bytes[scan].is_ascii_whitespace() {
                 scan += 1;
@@ -421,7 +422,7 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
                 scan += 1;
                 continue;
             }
-            let name_matches = &bytes[name_start..scan] == attribute;
+            let name_matches = bytes[name_start..scan].eq_ignore_ascii_case(attribute);
             while scan < tag_end && bytes[scan].is_ascii_whitespace() {
                 scan += 1;
             }
@@ -440,7 +441,10 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
                 while scan < tag_end && bytes[scan] != quote {
                     scan += 1;
                 }
-                if name_matches && expected.is_none_or(|value| &bytes[value_start..scan] == value) {
+                if name_matches
+                    && expected
+                        .is_none_or(|value| bytes[value_start..scan].eq_ignore_ascii_case(value))
+                {
                     count += 1;
                 }
                 if scan < tag_end {
@@ -450,7 +454,10 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
                 while scan < tag_end && !bytes[scan].is_ascii_whitespace() {
                     scan += 1;
                 }
-                if name_matches && expected.is_none_or(|value| &bytes[value_start..scan] == value) {
+                if name_matches
+                    && expected
+                        .is_none_or(|value| bytes[value_start..scan].eq_ignore_ascii_case(value))
+                {
                     count += 1;
                 }
             }
@@ -726,6 +733,18 @@ mod tests {
 
         assert_eq!(report.image_map_or_image_controls, 0);
         assert!(!report
+            .reasons
+            .contains(&"image_map_or_image_control_evidence"));
+    }
+
+    #[test]
+    fn uppercase_image_attributes_trigger_image_control_evidence() {
+        let html = "<main><INPUT TYPE = 'IMAGE'><IMG USEMAP = '#m'><SCRIPT>const x = \"<img usemap='#m'>\";</SCRIPT></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.image_map_or_image_controls, 2);
+        assert!(report
             .reasons
             .contains(&"image_map_or_image_control_evidence"));
     }
