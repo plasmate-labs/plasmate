@@ -58,8 +58,9 @@ _INTERACTIVE_ALIASES = {
 }
 
 
-def find_by_role(som: Som, role: str) -> List[SomRegion]:
+def find_by_role(som: Som, role: Union[RegionRole, str]) -> List[SomRegion]:
     """Return all regions matching a canonical role or selector alias."""
+    role_value = role.value if isinstance(role, RegionRole) else role
     normalized_role = {
         "main": "main",
         "main_content": "main",
@@ -132,7 +133,7 @@ def find_by_role(som: Som, role: str) -> List[SomRegion]:
         "content_regions": "content",
     }
     normalized_role = normalized_role.get(
-        _normalize_role_alias(role), _normalize_role_alias(role)
+        _normalize_role_alias(role_value), _normalize_role_alias(role_value)
     )
     return [
         r

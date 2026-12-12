@@ -204,6 +204,11 @@ class TestFindByRole:
         assert len(nav) == 1
         assert nav[0].id == "r_navigation"
 
+    def test_accepts_region_role_enum(self, sample_som: Som) -> None:
+        assert [region.id for region in find_by_role(sample_som, RegionRole.main)] == [
+            "r_main"
+        ]
+
     def test_returns_empty_for_no_match(self, sample_som: Som) -> None:
         result = find_by_role(sample_som, "dialog")
         assert result == []
