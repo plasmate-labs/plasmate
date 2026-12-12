@@ -1904,3 +1904,4 @@ def test_accepts_textarea_dimensions_without_treating_rows_as_table() -> None:
     assert attrs.rows == 8
     assert attrs.cols == 40
     assert get_text(som) == "Draft"
+    assert [element.id for element in find_by_text(som, "Draft")] == ["e_notes"]
