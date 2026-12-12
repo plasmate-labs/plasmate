@@ -204,6 +204,11 @@ class TestFindByRole:
         assert len(nav) == 1
         assert nav[0].id == "r_navigation"
 
+    def test_accepts_region_role_enum(self, sample_som: Som) -> None:
+        assert [region.id for region in find_by_role(sample_som, RegionRole.main)] == [
+            "r_main"
+        ]
+
     def test_returns_empty_for_no_match(self, sample_som: Som) -> None:
         result = find_by_role(sample_som, "dialog")
         assert result == []
@@ -254,6 +259,13 @@ class TestFindByRole:
         assert [region.id for region in find_by_role(sample_som, " MAIN-CONTENT ")] == [
             "r_main"
         ]
+        for alias in (
+            "main-content-region",
+            "main-content-regions",
+            "main content region",
+            "main content regions",
+        ):
+            assert [region.id for region in find_by_role(sample_som, alias)] == ["r_main"]
         assert [region.id for region in find_by_role(sample_som, '"role=navigation"')] == [
             "r_navigation"
         ]
@@ -269,6 +281,18 @@ class TestFindByRole:
         for alias in ("content-info", "content-infos", "content_infos"):
             assert [region.id for region in find_by_role(sample_som, alias)] == [
                 "r_footer"
+            ]
+        header_som = sample_som.model_copy(
+            update={
+                "regions": [
+                    *sample_som.regions,
+                    SomRegion(id="r_header", role=RegionRole.header, elements=[]),
+                ]
+            }
+        )
+        for alias in ("banner", "banners", "header_region", "header_regions"):
+            assert [region.id for region in find_by_role(header_som, alias)] == [
+                "r_header"
             ]
         content_som = sample_som.model_copy(
             update={
@@ -290,6 +314,10 @@ class TestFindByRole:
             "primarycontents",
             "primary-region",
             "primary_regions",
+            "primary-content-region",
+            "primary-content-regions",
+            "primary content region",
+            "primary content regions",
         ):
             assert [region.id for region in find_by_role(sample_som, alias)] == ["r_main"]
 
