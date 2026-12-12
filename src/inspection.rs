@@ -209,9 +209,8 @@ pub fn assess_insufficiency(html: &str, som: &Som) -> InsufficiencyReport {
     let canvas = count_occurrences(&lower, "<canvas");
     let svg = count_occurrences(&lower, "<svg");
     let image_map = count_occurrences(&lower, "<map")
-        + count_occurrences(&lower, "usemap=")
-        + count_occurrences(&lower, "type=\"image\"")
-        + count_occurrences(&lower, "type='image'");
+        + count_html_attribute_value(&lower, "usemap", None)
+        + count_html_attribute_value(&lower, "type", Some("image"));
     let mut reasons = Vec::new();
     if meaningful == 0 {
         reasons.push("meaningful_structure_empty");
@@ -369,6 +368,62 @@ fn meaningful_elements(som: &Som) -> usize {
 
 fn count_occurrences(haystack: &str, needle: &str) -> usize {
     haystack.match_indices(needle).count()
+}
+
+fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str>) -> usize {
+    fn is_attribute_name_char(byte: u8) -> bool {
+        byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')
+    }
+
+    let bytes = html.as_bytes();
+    let mut cursor = 0;
+    let mut count = 0;
+    while cursor < html.len() {
+        let Some(relative) = html[cursor..].find(attribute) else {
+            break;
+        };
+        let start = cursor + relative;
+        let end = start + attribute.len();
+        let name_boundary = (start == 0 || !is_attribute_name_char(bytes[start - 1]))
+            && (end == bytes.len() || !is_attribute_name_char(bytes[end]));
+        cursor = end;
+        if !name_boundary {
+            continue;
+        }
+
+        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+            cursor += 1;
+        }
+        if cursor >= bytes.len() || bytes[cursor] != b'=' {
+            continue;
+        }
+        cursor += 1;
+        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+            cursor += 1;
+        }
+        if cursor >= bytes.len() {
+            break;
+        }
+
+        let quoted = matches!(bytes[cursor], b'"' | b'\'');
+        if quoted {
+            cursor += 1;
+        }
+        let value_start = cursor;
+        while cursor < bytes.len()
+            && if quoted {
+                bytes[cursor] != bytes[value_start - 1]
+            } else {
+                !bytes[cursor].is_ascii_whitespace() && bytes[cursor] != b'>'
+            }
+        {
+            cursor += 1;
+        }
+        if expected.is_none_or(|value| &html[value_start..cursor] == value) {
+            count += 1;
+        }
+    }
+    count
 }
 
 fn compact_name(element: &Element) -> Option<String> {
@@ -578,6 +633,27 @@ mod tests {
             .visual
             .trigger_reasons
             .contains(&"canvas_heavy_structure"));
+        assert!(report
+            .visual
+            .trigger_reasons
+            .contains(&"image_map_or_image_control_evidence"));
+    }
+
+    #[test]
+    fn spaced_image_attributes_trigger_image_control_evidence() {
+        let html = format!(
+            "<html><body><input type = 'image'><img usemap = '#m'>{}</body></html>",
+            " ".repeat(1200)
+        );
+        let som = compiler::compile(&html, "https://example.com/").unwrap();
+        let report = build_report(
+            "https://example.com/",
+            "https://example.com/",
+            &html,
+            &som,
+            VisualMode::Auto,
+        );
+        assert_eq!(report.insufficiency.image_map_or_image_controls, 2);
         assert!(report
             .visual
             .trigger_reasons
