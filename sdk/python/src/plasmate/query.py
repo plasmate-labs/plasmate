@@ -100,6 +100,8 @@ def find_by_role(som: Som, role: str) -> List[SomRegion]:
         "headers": "header",
         "banner": "header",
         "banners": "header",
+        "header_region": "header",
+        "header_regions": "header",
         "footer": "footer",
         "footers": "footer",
         "contentinfo": "footer",

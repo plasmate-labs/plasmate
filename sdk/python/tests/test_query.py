@@ -278,7 +278,7 @@ class TestFindByRole:
                 ]
             }
         )
-        for alias in ("banner", "banners"):
+        for alias in ("banner", "banners", "header_region", "header_regions"):
             assert [region.id for region in find_by_role(header_som, alias)] == [
                 "r_header"
             ]
