@@ -208,7 +208,7 @@ pub fn assess_insufficiency(html: &str, som: &Som) -> InsufficiencyReport {
     let lower = html.to_ascii_lowercase();
     let canvas = count_occurrences(&lower, "<canvas");
     let svg = count_occurrences(&lower, "<svg");
-    let image_map = count_occurrences(&lower, "<map")
+    let image_map = count_html_element(&lower, "map")
         + count_html_attribute_value(&lower, "usemap", None)
         + count_html_attribute_value(&lower, "type", Some("image"));
     let mut reasons = Vec::new();
@@ -368,6 +368,60 @@ fn meaningful_elements(som: &Som) -> usize {
 
 fn count_occurrences(haystack: &str, needle: &str) -> usize {
     haystack.match_indices(needle).count()
+}
+
+fn count_html_element(html: &str, element: &str) -> usize {
+    fn is_element_name_char(byte: u8) -> bool {
+        byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')
+    }
+
+    let bytes = html.as_bytes();
+    let element = element.as_bytes();
+    let mut cursor = 0;
+    let mut count = 0;
+    while let Some(relative_start) = html[cursor..].find('<') {
+        let tag_start = cursor + relative_start;
+        if bytes[tag_start..].starts_with(b"<!--") {
+            cursor = html[tag_start + 4..]
+                .find("-->")
+                .map_or(bytes.len(), |end| tag_start + 4 + end + 3);
+            continue;
+        }
+        let Some(relative_end) = find_tag_end(bytes, tag_start + 1) else {
+            break;
+        };
+        let tag_end = tag_start + 1 + relative_end;
+        let mut scan = tag_start + 1;
+        while scan < tag_end && bytes[scan].is_ascii_whitespace() {
+            scan += 1;
+        }
+        if scan >= tag_end || matches!(bytes[scan], b'!' | b'/' | b'?') {
+            cursor = tag_end + 1;
+            continue;
+        }
+        let element_name_start = scan;
+        while scan < tag_end && is_element_name_char(bytes[scan]) {
+            scan += 1;
+        }
+        if bytes[element_name_start..scan].eq_ignore_ascii_case(element) {
+            count += 1;
+        }
+        let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
+        let raw_text_element =
+            is_script_element || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style");
+        cursor = tag_end + 1;
+        if raw_text_element {
+            let closing_tag = if is_script_element {
+                "</script"
+            } else {
+                "</style"
+            };
+            cursor = html[cursor..]
+                .find(closing_tag)
+                .map_or(bytes.len(), |end| cursor + end);
+        }
+    }
+    count
 }
 
 fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str>) -> usize {
@@ -735,6 +789,18 @@ mod tests {
         assert!(!report
             .reasons
             .contains(&"image_map_or_image_control_evidence"));
+    }
+
+    #[test]
+    fn map_prefixes_in_text_and_raw_text_do_not_trigger_image_control_evidence() {
+        let html =
+            "<main><p><maple>text</maple></p><script>const x = \"<map name='m'>\";</script></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        assert_eq!(
+            assess_insufficiency(html, &som).image_map_or_image_controls,
+            0
+        );
     }
 
     #[test]
