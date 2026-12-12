@@ -996,7 +996,14 @@ class TestFindByTag:
             "switches",
         ):
             assert [element.id for element in find_by_tag(som, alias)] == ["checkbox"]
-        for alias in ("radio button", "radio-button", "menu item radios", "menuitem_radio", "menuitem_radios"):
+        for alias in (
+            "radio",
+            "radio button",
+            "radio-button",
+            "menu item radios",
+            "menuitem_radio",
+            "menuitem_radios",
+        ):
             assert [element.id for element in find_by_tag(som, alias)] == ["radio"]
         for alias in ("check box", "menu item checkboxes", "menuitem_checkboxes", "switches"):
             assert [item["id"] for item in find_action_targets_by_role(som, alias)] == ["checkbox"]
@@ -1087,6 +1094,14 @@ class TestFindByTag:
         for alias in ("heading-1", "h_1", "heading_1", "h 1", "heading 1"):
             assert [el.id for el in find_by_tag(sample_som, alias)] == ["e3"]
         assert find_by_tag(sample_som, "h2") == []
+
+    def test_accepts_plural_heading_alias(self, sample_som: Som) -> None:
+        assert [el.id for el in find_by_tag(sample_som, "headings")] == ["e3"]
+
+    def test_accepts_plural_heading_alias_for_action_targets(self, sample_som: Som) -> None:
+        sample_som.regions[1].elements[0].actions = ["click"]
+        targets = find_action_targets_by_role(sample_som, "headings")
+        assert [target["id"] for target in targets] == ["e3"]
 
     def test_accepts_heading_level_aliases_for_action_targets(self, sample_som: Som) -> None:
         sample_som.regions[1].elements.append(
