@@ -102,6 +102,8 @@ pub struct CompactElement {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub src: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub alt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub level: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disabled: Option<bool>,
@@ -310,6 +312,7 @@ fn flatten_elements(
             name: compact_name(element),
             href: compact_href(element),
             src: compact_src(element),
+            alt: compact_alt(element),
             level: compact_level(element),
             disabled: compact_disabled(element),
             checked: compact_checked(element),
@@ -591,6 +594,20 @@ fn compact_src(element: &Element) -> Option<String> {
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(|value| bound_string(value, 4096))
+    })
+}
+
+fn compact_alt(element: &Element) -> Option<String> {
+    if element.role != ElementRole::Image {
+        return None;
+    }
+    element.attrs.as_ref().and_then(|attrs| {
+        attrs
+            .get("alt")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| bound_string(value, 512))
     })
 }
 
@@ -1055,6 +1072,28 @@ mod tests {
             }),
             "plain text must stay a paragraph: {elements:?}"
         );
+    }
+
+    #[test]
+    fn compact_som_preserves_image_alt() {
+        let html = r#"<main>
+  <img src="/logo.png" alt="  Plasmate logo  ">
+  <img src="/decorative.png" alt="   ">
+  <a href="/docs">Docs</a>
+</main>"#;
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+        let compact = compact_structure(&som);
+        let images: Vec<_> = compact
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .filter(|element| element.role == "image")
+            .collect();
+
+        assert_eq!(images.len(), 2);
+        assert_eq!(images[0].alt.as_deref(), Some("Plasmate logo"));
+        assert!(images[1].alt.is_none());
+        assert!(images.iter().all(|element| element.href.is_none()));
     }
 
     #[test]
