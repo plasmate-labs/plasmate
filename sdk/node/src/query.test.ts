@@ -433,9 +433,14 @@ describe('findByRole', () => {
   it('preserves custom region role lookup', () => {
     const som: Som = {
       ...fixture,
-      regions: [...fixture.regions, { id: 'r_extension', role: 'extension' as RegionRole, elements: [] }],
+      regions: [
+        ...fixture.regions,
+        { id: 'r_extension', role: 'extension' as RegionRole, elements: [] },
+        { id: 'r_panel', role: 'data-panel' as RegionRole, elements: [] },
+      ],
     };
     assert.deepEqual(findByRole(som, 'extension').map((region) => region.id), ['r_extension']);
+    assert.deepEqual(findByRole(som, 'data panel').map((region) => region.id), ['r_panel']);
   });
 
   it('accepts alertdialog region aliases', () => {
@@ -469,17 +474,31 @@ describe('findByRole', () => {
     for (const alias of [
       'article-region',
       'article regions',
+      'document',
+      'documents',
+      'document-region',
+      'document regions',
       'primary',
       'primary-content',
       'primary regions',
       'primarycontent',
       'primarycontents',
+      'main-content-region',
+      'main content regions',
+      'primary-content-region',
+      'primary content regions',
     ]) {
-      const expected = alias.startsWith('article') ? ['r_content'] : ['r_main'];
+      const expected = alias.startsWith('article') || alias.startsWith('document')
+        ? ['r_content']
+        : ['r_main'];
       assert.deepEqual(findByRole(som, alias).map((region) => region.id), expected, alias);
     }
     for (const alias of ['content-info', 'content_info', 'content-infos', 'content_infos']) {
       assert.deepEqual(findByRole(som, alias).map((region) => region.id), ['r_footer'], alias);
+    }
+
+    for (const alias of ['banner', 'banners', 'header-region', 'header regions']) {
+      assert.deepEqual(findByRole(som, alias).map((region) => region.id), ['r_header'], alias);
     }
 
     const asideSom: Som = {

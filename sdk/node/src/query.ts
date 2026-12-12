@@ -8,7 +8,7 @@ import type { Som, SomRegion, SomElement, RegionRole, ElementRole, ElementAction
 export function findByRole(som: Som, role: RegionRole | string): SomRegion[] {
   const normalizedRole = normalizeRegionRole(role);
   return normalizedRole
-    ? som.regions.filter((r) => r.role.trim().toLowerCase() === normalizedRole)
+    ? som.regions.filter((r) => normalizeRegionRole(r.role) === normalizedRole)
     : [];
 }
 
@@ -18,6 +18,8 @@ function normalizeRegionRole(role: string): string | undefined {
     main: 'main',
     main_content: 'main',
     main_contents: 'main',
+    main_content_region: 'main',
+    main_content_regions: 'main',
     primary: 'main',
     primary_content: 'main',
     primary_contents: 'main',
@@ -27,6 +29,8 @@ function normalizeRegionRole(role: string): string | undefined {
     main_regions: 'main',
     primary_region: 'main',
     primary_regions: 'main',
+    primary_content_region: 'main',
+    primary_content_regions: 'main',
     maincontent: 'main',
     maincontents: 'main',
     nav: 'navigation',
@@ -53,6 +57,9 @@ function normalizeRegionRole(role: string): string | undefined {
     header: 'header',
     headers: 'header',
     banner: 'header',
+    banners: 'header',
+    header_region: 'header',
+    header_regions: 'header',
     footer: 'footer',
     footers: 'footer',
     contentinfo: 'footer',
@@ -73,6 +80,10 @@ function normalizeRegionRole(role: string): string | undefined {
     articles: 'content',
     article_region: 'content',
     article_regions: 'content',
+    document: 'content',
+    documents: 'content',
+    document_region: 'content',
+    document_regions: 'content',
     region: 'content',
     regions: 'content',
     content_region: 'content',
