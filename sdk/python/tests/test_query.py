@@ -254,6 +254,13 @@ class TestFindByRole:
         assert [region.id for region in find_by_role(sample_som, " MAIN-CONTENT ")] == [
             "r_main"
         ]
+        for alias in (
+            "main-content-region",
+            "main-content-regions",
+            "main content region",
+            "main content regions",
+        ):
+            assert [region.id for region in find_by_role(sample_som, alias)] == ["r_main"]
         assert [region.id for region in find_by_role(sample_som, '"role=navigation"')] == [
             "r_navigation"
         ]
@@ -302,6 +309,10 @@ class TestFindByRole:
             "primarycontents",
             "primary-region",
             "primary_regions",
+            "primary-content-region",
+            "primary-content-regions",
+            "primary content region",
+            "primary content regions",
         ):
             assert [region.id for region in find_by_role(sample_som, alias)] == ["r_main"]
 
