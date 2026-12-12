@@ -996,7 +996,14 @@ class TestFindByTag:
             "switches",
         ):
             assert [element.id for element in find_by_tag(som, alias)] == ["checkbox"]
-        for alias in ("radio button", "radio-button", "menu item radios", "menuitem_radio", "menuitem_radios"):
+        for alias in (
+            "radio",
+            "radio button",
+            "radio-button",
+            "menu item radios",
+            "menuitem_radio",
+            "menuitem_radios",
+        ):
             assert [element.id for element in find_by_tag(som, alias)] == ["radio"]
         for alias in ("check box", "menu item checkboxes", "menuitem_checkboxes", "switches"):
             assert [item["id"] for item in find_action_targets_by_role(som, alias)] == ["checkbox"]

@@ -422,6 +422,7 @@ def find_by_tag(som: Som, tag: str) -> List[SomElement]:
         "listbox": "select",
         "listboxes": "select",
         "list_box": "select",
+        "radio": "radio",
         "radios": "radio",
         "radio_button": "radio",
         "radio_buttons": "radio",
