@@ -108,9 +108,10 @@ export function findByHtmlId(som: Som, htmlId: string): SomElement | undefined {
 
 /** Find the first element carrying the compiler's stable test locator. */
 export function findByTestId(som: Som, testId: string): SomElement | undefined {
-  const normalizedTestId = testId.toLocaleLowerCase();
+  const normalizedTestId = normalizeTestId(testId);
+  if (!normalizedTestId) return undefined;
   return flatElements(som).find(
-    (el) => el.attrs?.test_id?.toLocaleLowerCase() === normalizedTestId,
+    (el) => el.attrs?.test_id !== undefined && normalizeTestId(el.attrs.test_id) === normalizedTestId,
   );
 }
 
@@ -695,6 +696,10 @@ function normalizeLabelText(value: string): string {
   return value.replace(/[\s\u200B\u2060\uFEFF]+/g, ' ').trim();
 }
 
+function normalizeTestId(value: string): string {
+  return normalizeLabelText(value).toLowerCase();
+}
+
 function normalizeSelectorText(value: string): string {
   const normalized = normalizeLabelText(value);
   if (normalized.length >= 2) {
@@ -991,7 +996,12 @@ export function findActionTarget(
   if (by === 'id') return index.byId[value];
   if (by === 'cache_key') return index.byCacheKey[value];
   if (by === 'html_id') return index.byHtmlId[value];
-  if (by === 'test_id') return index.byTestId[value];
+  if (by === 'test_id') {
+    const normalizedTestId = normalizeTestId(value);
+    return plan.find(
+      (item) => item.test_id !== undefined && normalizeTestId(item.test_id) === normalizedTestId,
+    );
+  }
   if (by === 'accesskey') return index.byAccessKey[value.trim().toLowerCase()];
   if (by === 'href') return index.byHref[value.trim()];
   if (by === 'label') {

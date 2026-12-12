@@ -563,6 +563,10 @@ describe('findByTestId', () => {
     assert.equal(findByTestId(fixture, 'SUBMIT-BUTTON')?.id, 'e4');
   });
 
+  it('ignores surrounding whitespace in test locators', () => {
+    assert.equal(findByTestId(fixture, '  SUBMIT-BUTTON  ')?.id, 'e4');
+  });
+
   it('returns undefined for a missing test locator', () => {
     assert.equal(findByTestId(fixture, 'missing-test-id'), undefined);
   });
@@ -1835,6 +1839,7 @@ describe('getActionPlan', () => {
     assert.deepEqual(findActionTargetByCacheKey(som, save.cache_key), save);
     assert.deepEqual(findActionTargetByHtmlId(som, 'save-button'), save);
     assert.deepEqual(findActionTargetByTestId(som, 'settings-save'), save);
+    assert.deepEqual(findActionTargetByTestId(som, '  SETTINGS-SAVE  '), save);
     assert.deepEqual(findActionTargetByHref(som, ' /billing '), billing);
     assert.deepEqual(findActionTargetsByHref(som, '/bill'), [billing]);
     assert.deepEqual(findActionTargetsByHref(som, '/billing', { exact: true }), [billing]);
