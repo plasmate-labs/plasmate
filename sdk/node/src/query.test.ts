@@ -1830,6 +1830,7 @@ describe('getActionPlan', () => {
     assert.deepEqual(findActionTarget(som, save.cache_key), save);
     assert.deepEqual(findActionTarget(som, 'save-button'), save);
     assert.deepEqual(findActionTarget(som, 'settings-save'), save);
+    assert.deepEqual(findActionTarget(som, '  SETTINGS-SAVE  '), save);
     assert.deepEqual(findActionTarget(som, ' /billing '), billing);
     assert.deepEqual(findActionTarget(som, 'Save'), save);
     assert.deepEqual(findActionTarget(som, 'save'), save);

@@ -700,6 +700,13 @@ function normalizeTestId(value: string): string {
   return normalizeLabelText(value).toLowerCase();
 }
 
+function findActionPlanItemByTestId(plan: ActionPlanItem[], value: string): ActionPlanItem | undefined {
+  const normalizedTestId = normalizeTestId(value);
+  return plan.find(
+    (item) => item.test_id !== undefined && normalizeTestId(item.test_id) === normalizedTestId,
+  );
+}
+
 function normalizeSelectorText(value: string): string {
   const normalized = normalizeLabelText(value);
   if (normalized.length >= 2) {
@@ -997,10 +1004,7 @@ export function findActionTarget(
   if (by === 'cache_key') return index.byCacheKey[value];
   if (by === 'html_id') return index.byHtmlId[value];
   if (by === 'test_id') {
-    const normalizedTestId = normalizeTestId(value);
-    return plan.find(
-      (item) => item.test_id !== undefined && normalizeTestId(item.test_id) === normalizedTestId,
-    );
+    return findActionPlanItemByTestId(plan, value);
   }
   if (by === 'accesskey') return index.byAccessKey[value.trim().toLowerCase()];
   if (by === 'href') return index.byHref[value.trim()];
@@ -1019,6 +1023,7 @@ export function findActionTarget(
     index.byCacheKey[value] ??
     index.byHtmlId[value] ??
     index.byTestId[value] ??
+    findActionPlanItemByTestId(plan, value) ??
     index.byAccessKey[value.trim().toLowerCase()] ??
     index.byHref[value.trim()] ??
     index.byLabel[value] ??
