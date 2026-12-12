@@ -376,54 +376,112 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
     }
 
     let bytes = html.as_bytes();
+    let attribute = attribute.as_bytes();
+    let expected = expected.map(str::as_bytes);
     let mut cursor = 0;
     let mut count = 0;
-    while cursor < html.len() {
-        let Some(relative) = html[cursor..].find(attribute) else {
+    while let Some(relative_start) = html[cursor..].find('<') {
+        let tag_start = cursor + relative_start;
+        if bytes[tag_start..].starts_with(b"<!--") {
+            cursor = html[tag_start + 4..]
+                .find("-->")
+                .map_or(bytes.len(), |end| tag_start + 4 + end + 3);
+            continue;
+        }
+        let Some(relative_end) = find_tag_end(bytes, tag_start + 1) else {
             break;
         };
-        let start = cursor + relative;
-        let end = start + attribute.len();
-        let name_boundary = (start == 0 || !is_attribute_name_char(bytes[start - 1]))
-            && (end == bytes.len() || !is_attribute_name_char(bytes[end]));
-        cursor = end;
-        if !name_boundary {
+        let tag_end = tag_start + 1 + relative_end;
+        let mut scan = tag_start + 1;
+        while scan < tag_end && bytes[scan].is_ascii_whitespace() {
+            scan += 1;
+        }
+        if scan >= tag_end || matches!(bytes[scan], b'!' | b'/' | b'?') {
+            cursor = tag_end + 1;
             continue;
         }
-
-        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
-            cursor += 1;
+        let element_name_start = scan;
+        while scan < tag_end && !bytes[scan].is_ascii_whitespace() && bytes[scan] != b'/' {
+            scan += 1;
         }
-        if cursor >= bytes.len() || bytes[cursor] != b'=' {
-            continue;
-        }
-        cursor += 1;
-        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
-            cursor += 1;
-        }
-        if cursor >= bytes.len() {
-            break;
-        }
-
-        let quoted = matches!(bytes[cursor], b'"' | b'\'');
-        if quoted {
-            cursor += 1;
-        }
-        let value_start = cursor;
-        while cursor < bytes.len()
-            && if quoted {
-                bytes[cursor] != bytes[value_start - 1]
-            } else {
-                !bytes[cursor].is_ascii_whitespace() && bytes[cursor] != b'>'
+        let is_script_element = &bytes[element_name_start..scan] == b"script";
+        let raw_text_element = is_script_element || &bytes[element_name_start..scan] == b"style";
+        while scan < tag_end {
+            while scan < tag_end && bytes[scan].is_ascii_whitespace() {
+                scan += 1;
             }
-        {
-            cursor += 1;
+            if scan >= tag_end || bytes[scan] == b'/' {
+                break;
+            }
+            let name_start = scan;
+            while scan < tag_end && is_attribute_name_char(bytes[scan]) {
+                scan += 1;
+            }
+            if name_start == scan {
+                scan += 1;
+                continue;
+            }
+            let name_matches = &bytes[name_start..scan] == attribute;
+            while scan < tag_end && bytes[scan].is_ascii_whitespace() {
+                scan += 1;
+            }
+            if scan >= tag_end || bytes[scan] != b'=' {
+                continue;
+            }
+            scan += 1;
+            while scan < tag_end && bytes[scan].is_ascii_whitespace() {
+                scan += 1;
+            }
+            let value_start = scan;
+            if scan < tag_end && matches!(bytes[scan], b'"' | b'\'') {
+                let quote = bytes[scan];
+                scan += 1;
+                let value_start = scan;
+                while scan < tag_end && bytes[scan] != quote {
+                    scan += 1;
+                }
+                if name_matches && expected.is_none_or(|value| &bytes[value_start..scan] == value) {
+                    count += 1;
+                }
+                if scan < tag_end {
+                    scan += 1;
+                }
+            } else {
+                while scan < tag_end && !bytes[scan].is_ascii_whitespace() {
+                    scan += 1;
+                }
+                if name_matches && expected.is_none_or(|value| &bytes[value_start..scan] == value) {
+                    count += 1;
+                }
+            }
         }
-        if expected.is_none_or(|value| &html[value_start..cursor] == value) {
-            count += 1;
+        cursor = tag_end + 1;
+        if raw_text_element {
+            let closing_tag = if is_script_element {
+                "</script"
+            } else {
+                "</style"
+            };
+            cursor = html[cursor..]
+                .find(closing_tag)
+                .map_or(bytes.len(), |end| cursor + end);
         }
     }
     count
+}
+
+fn find_tag_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut quote = None;
+    for (offset, byte) in bytes[start..].iter().copied().enumerate() {
+        match quote {
+            Some(delimiter) if byte == delimiter => quote = None,
+            Some(_) => {}
+            None if matches!(byte, b'"' | b'\'') => quote = Some(byte),
+            None if byte == b'>' => return Some(offset),
+            None => {}
+        }
+    }
+    None
 }
 
 fn compact_name(element: &Element) -> Option<String> {
@@ -657,6 +715,18 @@ mod tests {
         assert!(report
             .visual
             .trigger_reasons
+            .contains(&"image_map_or_image_control_evidence"));
+    }
+
+    #[test]
+    fn attribute_like_text_does_not_trigger_image_control_evidence() {
+        let html = "<main><p>usemap = '#m' type = 'image'</p><!-- usemap='#m' --><script>const x = \"<img usemap='#m'>\";</script></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.image_map_or_image_controls, 0);
+        assert!(!report
+            .reasons
             .contains(&"image_map_or_image_control_evidence"));
     }
 
