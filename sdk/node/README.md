@@ -185,7 +185,7 @@ browser.close();
 
 | Function | Returns | Description |
 |----------|---------|-------------|
-| `findByRole(som, role)` | `SomRegion[]` | Find regions by canonical role or common selector alias (for example, `main-content`, `role:main`, `navigation`, or `article`) |
+| `findByRole(som, role)` | `SomRegion[]` | Find regions by canonical role or common selector alias (for example, `main-content`, `role:main`, `navigation`, `article`, or `document`) |
 | `findById(som, id)` | `SomElement \| undefined` | Find element by stable ID |
 | `findByTag(som, tag)` | `SomElement[]` | Find elements by canonical role or case-insensitive selector alias (for example, `a`, `anchor`, `anchors`, `h1`, `heading 2`, `heading-2`, `heading_2`, `buttons`, `search box`, `text area`, `email`, `datetime-local`, `slider`, `range`, `spin button`, `radio button`, `check box`, `current`, `current-item`, `current-items`, `aria-current`, `current:page`, `aria-current=step`, `audio`, `video`, `media`, `progress-bar`, `role:text-input`, or `"role=paragraph"`). Source-role metadata is matched across case, spaces, hyphens, and underscores. |
 | `findInteractive(som)` | `SomElement[]` | All elements with actions |

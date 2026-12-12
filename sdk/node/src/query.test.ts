@@ -474,6 +474,10 @@ describe('findByRole', () => {
     for (const alias of [
       'article-region',
       'article regions',
+      'document',
+      'documents',
+      'document-region',
+      'document regions',
       'primary',
       'primary-content',
       'primary regions',
@@ -484,7 +488,9 @@ describe('findByRole', () => {
       'primary-content-region',
       'primary content regions',
     ]) {
-      const expected = alias.startsWith('article') ? ['r_content'] : ['r_main'];
+      const expected = alias.startsWith('article') || alias.startsWith('document')
+        ? ['r_content']
+        : ['r_main'];
       assert.deepEqual(findByRole(som, alias).map((region) => region.id), expected, alias);
     }
     for (const alias of ['content-info', 'content_info', 'content-infos', 'content_infos']) {
