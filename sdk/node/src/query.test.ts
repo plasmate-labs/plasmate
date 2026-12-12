@@ -1841,6 +1841,7 @@ describe('getActionPlan', () => {
     assert.deepEqual(findActionTargetByHtmlId(som, 'save-button'), save);
     assert.deepEqual(findActionTargetByTestId(som, 'settings-save'), save);
     assert.deepEqual(findActionTargetByTestId(som, '  SETTINGS-SAVE  '), save);
+    assert.equal(findActionTargetByTestId(som, '  '), undefined);
     assert.deepEqual(findActionTargetByHref(som, ' /billing '), billing);
     assert.deepEqual(findActionTargetsByHref(som, '/bill'), [billing]);
     assert.deepEqual(findActionTargetsByHref(som, '/billing', { exact: true }), [billing]);

@@ -702,6 +702,7 @@ function normalizeTestId(value: string): string {
 
 function findActionPlanItemByTestId(plan: ActionPlanItem[], value: string): ActionPlanItem | undefined {
   const normalizedTestId = normalizeTestId(value);
+  if (!normalizedTestId) return undefined;
   return plan.find(
     (item) => item.test_id !== undefined && normalizeTestId(item.test_id) === normalizedTestId,
   );
