@@ -270,6 +270,18 @@ class TestFindByRole:
             assert [region.id for region in find_by_role(sample_som, alias)] == [
                 "r_footer"
             ]
+        header_som = sample_som.model_copy(
+            update={
+                "regions": [
+                    *sample_som.regions,
+                    SomRegion(id="r_header", role=RegionRole.header, elements=[]),
+                ]
+            }
+        )
+        for alias in ("banner", "banners"):
+            assert [region.id for region in find_by_role(header_som, alias)] == [
+                "r_header"
+            ]
         content_som = sample_som.model_copy(
             update={
                 "regions": [
