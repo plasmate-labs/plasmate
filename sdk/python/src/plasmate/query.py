@@ -240,6 +240,7 @@ def find_by_tag(som: Som, tag: str) -> List[SomElement]:
         "anchor": "link",
         "anchors": "link",
         "buttons": "button",
+        "headings": "heading",
         "article": "section",
         "articles": "section",
         "sections": "section",
