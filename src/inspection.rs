@@ -102,6 +102,8 @@ pub struct CompactElement {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub src: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub srcset: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub alt: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub level: Option<u8>,
@@ -312,6 +314,7 @@ fn flatten_elements(
             name: compact_name(element),
             href: compact_href(element),
             src: compact_src(element),
+            srcset: compact_srcset(element),
             alt: compact_alt(element),
             level: compact_level(element),
             disabled: compact_disabled(element),
@@ -590,6 +593,20 @@ fn compact_src(element: &Element) -> Option<String> {
     element.attrs.as_ref().and_then(|attrs| {
         attrs
             .get("src")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| bound_string(value, 4096))
+    })
+}
+
+fn compact_srcset(element: &Element) -> Option<String> {
+    if element.role != ElementRole::Image {
+        return None;
+    }
+    element.attrs.as_ref().and_then(|attrs| {
+        attrs
+            .get("srcset")
             .and_then(|value| value.as_str())
             .map(str::trim)
             .filter(|value| !value.is_empty())
@@ -1052,6 +1069,7 @@ mod tests {
             vec!["/logo.png", "https://cdn.example.test/hero.jpg"],
             "only compiled image src should be compact: {images:?}"
         );
+        assert_eq!(images[3].srcset.as_deref(), Some("/logo-2x.png 2x"));
 
         let docs = elements
             .iter()
@@ -1065,6 +1083,13 @@ mod tests {
                 .filter(|element| element.role != "image")
                 .all(|element| element.src.is_none()),
             "non-images must not copy src: {elements:?}"
+        );
+        assert!(
+            elements
+                .iter()
+                .filter(|element| element.role != "image")
+                .all(|element| element.srcset.is_none()),
+            "non-images must not copy srcset: {elements:?}"
         );
         assert!(
             elements.iter().any(|element| {
