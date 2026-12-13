@@ -4066,6 +4066,20 @@ pub async fn handle_screenshot_page(arguments: &Value, client: &reqwest::Client)
         }
     };
 
+    if !(320..=1920).contains(&params.width) || !(200..=1080).contains(&params.height) {
+        return error_response(
+            "Invalid arguments: width must be between 320 and 1920 and height must be between 200 and 1080",
+        );
+    }
+    if !matches!(
+        params.format.to_ascii_lowercase().as_str(),
+        "png" | "jpeg" | "jpg" | "webp"
+    ) {
+        return error_response(
+            "Invalid arguments: format must be one of png, jpeg, jpg, or webp",
+        );
+    }
+
     let url = match normalized_mcp_url(&params.url) {
         Ok(url) => url,
         Err(error) => return error_response(&error),
@@ -7635,6 +7649,33 @@ mod tests {
         assert_eq!(
             result["content"][0]["text"],
             "Invalid arguments: url must not include embedded credentials; use an absolute HTTP(S) URL without user info"
+        );
+    }
+
+    #[tokio::test]
+    async fn screenshot_page_rejects_out_of_range_dimensions_and_formats_before_network_access() {
+        let client = reqwest::Client::new();
+
+        let dimensions = handle_screenshot_page(
+            &json!({"url": "https://example.com", "width": 319}),
+            &client,
+        )
+        .await;
+        assert_eq!(dimensions["isError"], true);
+        assert_eq!(
+            dimensions["content"][0]["text"],
+            "Invalid arguments: width must be between 320 and 1920 and height must be between 200 and 1080"
+        );
+
+        let format = handle_screenshot_page(
+            &json!({"url": "https://example.com", "format": "bmp"}),
+            &client,
+        )
+        .await;
+        assert_eq!(format["isError"], true);
+        assert_eq!(
+            format["content"][0]["text"],
+            "Invalid arguments: format must be one of png, jpeg, jpg, or webp"
         );
     }
 
