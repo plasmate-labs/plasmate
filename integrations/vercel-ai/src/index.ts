@@ -36,6 +36,7 @@ export interface PlasmateActionTarget {
   actions?: string[]
   enabled?: boolean
   disabled?: boolean
+  aria_disabled?: boolean
   inert?: boolean
   blocked_reason?: string
   required?: boolean
@@ -274,6 +275,7 @@ export function isPlasmateActionTargetAvailable(
   return (
     target.enabled !== false &&
     target.disabled !== true &&
+    target.aria_disabled !== true &&
     target.inert !== true &&
     target.readonly !== true &&
     !target.blocked_reason
@@ -464,6 +466,14 @@ export function extractPlasmateActionTargets(
       }
       const aria = attrs.aria
       if (aria && typeof aria === 'object') {
+        const ariaDisabled = (aria as Record<string, unknown>).disabled
+        if (typeof ariaDisabled === 'boolean') {
+          target.disabled = ariaDisabled
+          if (ariaDisabled) {
+            target.enabled = false
+            target.blocked_reason = 'disabled'
+          }
+        }
         for (const stateKey of ['expanded', 'pressed', 'selected', 'multiline', 'multiselectable'] as const) {
           const stateValue = (aria as Record<string, unknown>)[stateKey]
           if (typeof stateValue === 'boolean') {
@@ -596,6 +606,13 @@ export function extractPlasmateActionTargets(
         if (attrs.disabled) {
           target.enabled = false
           target.blocked_reason = 'disabled'
+        }
+      }
+      if (typeof attrs.aria_disabled === 'boolean') {
+        target.aria_disabled = attrs.aria_disabled
+        if (attrs.aria_disabled) {
+          target.enabled = false
+          target.blocked_reason = 'aria-disabled'
         }
       }
       if (typeof attrs.inert === 'boolean') {
