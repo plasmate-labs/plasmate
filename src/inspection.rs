@@ -102,6 +102,10 @@ pub struct CompactElement {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub src: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub srcset: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub level: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disabled: Option<bool>,
@@ -208,7 +212,7 @@ pub fn assess_insufficiency(html: &str, som: &Som) -> InsufficiencyReport {
     let lower = html.to_ascii_lowercase();
     let canvas = count_occurrences(&lower, "<canvas");
     let svg = count_occurrences(&lower, "<svg");
-    let image_map = count_occurrences(&lower, "<map")
+    let image_map = count_html_element(&lower, "map")
         + count_html_attribute_value(&lower, "usemap", None)
         + count_html_attribute_value(&lower, "type", Some("image"));
     let mut reasons = Vec::new();
@@ -310,6 +314,8 @@ fn flatten_elements(
             name: compact_name(element),
             href: compact_href(element),
             src: compact_src(element),
+            srcset: compact_srcset(element),
+            alt: compact_alt(element),
             level: compact_level(element),
             disabled: compact_disabled(element),
             checked: compact_checked(element),
@@ -368,6 +374,58 @@ fn meaningful_elements(som: &Som) -> usize {
 
 fn count_occurrences(haystack: &str, needle: &str) -> usize {
     haystack.match_indices(needle).count()
+}
+
+fn count_html_element(html: &str, element: &str) -> usize {
+    fn is_element_name_char(byte: u8) -> bool {
+        byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')
+    }
+
+    let bytes = html.as_bytes();
+    let element = element.as_bytes();
+    let mut cursor = 0;
+    let mut count = 0;
+    while let Some(relative_start) = html[cursor..].find('<') {
+        let tag_start = cursor + relative_start;
+        if bytes[tag_start..].starts_with(b"<!--") {
+            cursor = html[tag_start + 4..]
+                .find("-->")
+                .map_or(bytes.len(), |end| tag_start + 4 + end + 3);
+            continue;
+        }
+        let Some(relative_end) = find_tag_end(bytes, tag_start + 1) else {
+            break;
+        };
+        let tag_end = tag_start + 1 + relative_end;
+        let mut scan = tag_start + 1;
+        while scan < tag_end && bytes[scan].is_ascii_whitespace() {
+            scan += 1;
+        }
+        if scan >= tag_end || matches!(bytes[scan], b'!' | b'/' | b'?') {
+            cursor = tag_end + 1;
+            continue;
+        }
+        let element_name_start = scan;
+        while scan < tag_end && is_element_name_char(bytes[scan]) {
+            scan += 1;
+        }
+        if bytes[element_name_start..scan].eq_ignore_ascii_case(element) {
+            count += 1;
+        }
+        let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
+        let raw_text_element =
+            is_script_element || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style");
+        cursor = tag_end + 1;
+        if raw_text_element {
+            let closing_tag = if is_script_element {
+                "</script"
+            } else {
+                "</style"
+            };
+            cursor = find_raw_text_close(html, cursor, closing_tag).unwrap_or(bytes.len());
+        }
+    }
+    count
 }
 
 fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str>) -> usize {
@@ -469,12 +527,27 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
             } else {
                 "</style"
             };
-            cursor = html[cursor..]
-                .find(closing_tag)
-                .map_or(bytes.len(), |end| cursor + end);
+            cursor = find_raw_text_close(html, cursor, closing_tag).unwrap_or(bytes.len());
         }
     }
     count
+}
+
+fn find_raw_text_close(html: &str, start: usize, closing_tag: &str) -> Option<usize> {
+    let bytes = html.as_bytes();
+    let mut cursor = start;
+    while let Some(relative_start) = html[cursor..].find(closing_tag) {
+        let tag_start = cursor + relative_start;
+        let tag_end = tag_start + closing_tag.len();
+        if bytes
+            .get(tag_end)
+            .is_none_or(|byte| byte.is_ascii_whitespace() || matches!(byte, b'>' | b'/'))
+        {
+            return Some(tag_start);
+        }
+        cursor = tag_end;
+    }
+    None
 }
 
 fn find_tag_end(bytes: &[u8], start: usize) -> Option<usize> {
@@ -524,6 +597,34 @@ fn compact_src(element: &Element) -> Option<String> {
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(|value| bound_string(value, 4096))
+    })
+}
+
+fn compact_srcset(element: &Element) -> Option<String> {
+    if element.role != ElementRole::Image {
+        return None;
+    }
+    element.attrs.as_ref().and_then(|attrs| {
+        attrs
+            .get("srcset")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| bound_string(value, 4096))
+    })
+}
+
+fn compact_alt(element: &Element) -> Option<String> {
+    if element.role != ElementRole::Image {
+        return None;
+    }
+    element.attrs.as_ref().and_then(|attrs| {
+        attrs
+            .get("alt")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| bound_string(value, 512))
     })
 }
 
@@ -738,6 +839,29 @@ mod tests {
     }
 
     #[test]
+    fn map_prefixes_in_text_and_raw_text_do_not_trigger_image_control_evidence() {
+        let html =
+            "<main><p><maple>text</maple></p><script>const x = \"<map name='m'>\";</script></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        assert_eq!(
+            assess_insufficiency(html, &som).image_map_or_image_controls,
+            0
+        );
+    }
+
+    #[test]
+    fn raw_text_close_prefixes_do_not_expose_following_map_evidence() {
+        let html = "<main><script>const x = '</scripture><map name=\"m\">';</script><style>/* </stylesheet><img usemap=\"#m\"> */</style></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        assert_eq!(
+            assess_insufficiency(html, &som).image_map_or_image_controls,
+            0
+        );
+    }
+
+    #[test]
     fn uppercase_image_attributes_trigger_image_control_evidence() {
         let html = "<main><INPUT TYPE = 'IMAGE'><IMG USEMAP = '#m'><SCRIPT>const x = \"<img usemap='#m'>\";</SCRIPT></main>";
         let som = compiler::compile(html, "https://example.com/").unwrap();
@@ -945,6 +1069,7 @@ mod tests {
             vec!["/logo.png", "https://cdn.example.test/hero.jpg"],
             "only compiled image src should be compact: {images:?}"
         );
+        assert_eq!(images[3].srcset.as_deref(), Some("/logo-2x.png 2x"));
 
         let docs = elements
             .iter()
@@ -960,11 +1085,40 @@ mod tests {
             "non-images must not copy src: {elements:?}"
         );
         assert!(
+            elements
+                .iter()
+                .filter(|element| element.role != "image")
+                .all(|element| element.srcset.is_none()),
+            "non-images must not copy srcset: {elements:?}"
+        );
+        assert!(
             elements.iter().any(|element| {
                 element.role == "paragraph" && element.text.as_deref() == Some("Just text")
             }),
             "plain text must stay a paragraph: {elements:?}"
         );
+    }
+
+    #[test]
+    fn compact_som_preserves_image_alt() {
+        let html = r#"<main>
+  <img src="/logo.png" alt="  Plasmate logo  ">
+  <img src="/decorative.png" alt="   ">
+  <a href="/docs">Docs</a>
+</main>"#;
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+        let compact = compact_structure(&som);
+        let images: Vec<_> = compact
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .filter(|element| element.role == "image")
+            .collect();
+
+        assert_eq!(images.len(), 2);
+        assert_eq!(images[0].alt.as_deref(), Some("Plasmate logo"));
+        assert!(images[1].alt.is_none());
+        assert!(images.iter().all(|element| element.href.is_none()));
     }
 
     #[test]

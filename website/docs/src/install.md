@@ -30,12 +30,13 @@ If you see SOM output, you're good to go.
 
 ## MCP Server (Claude Code / Cursor / Windsurf)
 
-Plasmate ships an MCP server that exposes `fetch_page`, `navigate_to`, `click`, and `type_text` as tools for any MCP-compatible AI client.
+Plasmate ships a native MCP server for any MCP-compatible AI client. Install the
+native `plasmate` executable first, then start `plasmate mcp`.
 
 ### Claude Code (one-liner)
 
 ```bash
-claude mcp add plasmate -- npx plasmate-mcp
+claude mcp add plasmate -- plasmate mcp
 ```
 
 ### Claude Desktop / Cursor / Windsurf
@@ -46,14 +47,18 @@ Add to your MCP config (e.g. `~/.claude/settings.json` or the app's MCP settings
 {
   "mcpServers": {
     "plasmate": {
-      "command": "npx",
-      "args": ["-y", "plasmate-mcp"]
+      "command": "plasmate",
+      "args": ["mcp"]
     }
   }
 }
 ```
 
-Works with Claude Code, Claude Desktop, Cursor, Windsurf, and any MCP client. See the [MCP setup guide](integration-mcp) for full details.
+Works with Claude Code, Claude Desktop, Cursor, Windsurf, and any MCP client.
+Discover the current stateless fetch/extraction, inspection, cache/session
+status, screenshot, stateful interaction, and validation tools through MCP
+`tools/list` instead of relying on a fixed tool count. See the [MCP setup
+guide](integration-mcp) for full details.
 
 ## All Distribution Channels
 
