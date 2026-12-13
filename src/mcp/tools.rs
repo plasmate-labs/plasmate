@@ -1249,7 +1249,7 @@ pub fn crawl_policy_definition() -> ToolDefinition {
                     "format": "uri",
                     "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "minLength": 1,
-                    "maxLength": 4096,
+                    "maxLength": MAX_MCP_URL_BYTES,
                     "description": format!(
                         "Public HTTP(S) target whose origin-level /robots.txt policy should be evaluated. {MCP_ABSOLUTE_PAGE_URL_DESCRIPTION}"
                     )
@@ -20155,6 +20155,10 @@ mod tests {
         let crawl = crawl_policy_definition();
         assert!(crawl.description.contains("query and fragment are ignored"));
         assert_eq!(crawl.input_schema["additionalProperties"], false);
+        assert_eq!(
+            crawl.input_schema["properties"]["url"]["maxLength"],
+            MAX_MCP_URL_BYTES
+        );
         assert_eq!(
             crawl.input_schema["properties"]["product_token"]["default"],
             "Plasmate"
