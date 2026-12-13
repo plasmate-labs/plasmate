@@ -36,8 +36,10 @@ const MAX_TRACE_HANDLE_BYTES: usize = 64;
 const MAX_MCP_URL_BYTES: usize = 4096;
 const MAX_MCP_SELECTOR_BYTES: usize = crate::som::filter::MAX_SELECTOR_BYTES;
 const MCP_ABSOLUTE_PAGE_URL_DESCRIPTION: &str =
-    "Absolute HTTP(S) URL without embedded credentials.";
-const MCP_ABSOLUTE_HTTP_URL_PATTERN: &str = r"^https?://";
+    "Absolute HTTP(S) URL (the scheme is case-insensitive) without embedded credentials.";
+// URL schemes are case-insensitive, so the schema must accept the same HTTP(S)
+// spellings as `url::Url` and `validate_mcp_url` do at runtime.
+const MCP_ABSOLUTE_HTTP_URL_PATTERN: &str = r"^[hH][tT][tT][pP][sS]?://";
 
 /// MCP tool definition structure.
 #[derive(Debug, Serialize)]
@@ -7197,7 +7199,10 @@ mod tests {
             assert!(
                 definition.input_schema["properties"]["url"]["description"]
                     .as_str()
-                    .is_some_and(|description| description.contains("without embedded credentials")),
+                    .is_some_and(|description| {
+                        description.contains("without embedded credentials")
+                            && description.contains("scheme is case-insensitive")
+                    }),
                 "{} must warn against embedded URL credentials",
                 definition.name
             );
@@ -7269,6 +7274,8 @@ mod tests {
             Err("Invalid arguments: url must not include embedded credentials; use an absolute HTTP(S) URL without user info".to_string())
         );
         assert!(validate_mcp_url(" https://example.com/page ").is_ok());
+        assert!(validate_mcp_url("HTTPS://example.com/page").is_ok());
+        assert!(validate_mcp_url("hTtPs://example.com/page").is_ok());
         assert_eq!(
             normalized_mcp_url(" \thttps://example.com/page\n ").unwrap(),
             "https://example.com/page"
