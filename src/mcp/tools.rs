@@ -6796,6 +6796,15 @@ struct ClearCookiesParams {
     url: Option<String>,
 }
 
+fn validate_cookie_url(url: Option<&str>) -> Result<(), String> {
+    if url.is_some_and(|url| url.len() > MAX_MCP_URL_BYTES) {
+        return Err(format!(
+            "Invalid arguments: url exceeds {MAX_MCP_URL_BYTES} bytes"
+        ));
+    }
+    Ok(())
+}
+
 /// Get the tool definition for get_cookies.
 pub fn get_cookies_definition() -> ToolDefinition {
     ToolDefinition {
@@ -6810,6 +6819,7 @@ pub fn get_cookies_definition() -> ToolDefinition {
                 },
                 "url": {
                     "type": "string",
+                    "maxLength": MAX_MCP_URL_BYTES,
                     "description": "Optional URL to filter cookies by domain/path matching"
                 }
             },
@@ -6878,6 +6888,7 @@ pub fn clear_cookies_definition() -> ToolDefinition {
                 },
                 "url": {
                     "type": "string",
+                    "maxLength": MAX_MCP_URL_BYTES,
                     "description": "Only clear cookies matching this URL"
                 }
             },
@@ -6895,6 +6906,10 @@ pub async fn handle_get_cookies(arguments: &Value, sessions: &Arc<SessionManager
             return error_response(&format!("Invalid arguments: {}", e));
         }
     };
+
+    if let Err(error) = validate_cookie_url(params.url.as_deref()) {
+        return error_response(&error);
+    }
 
     info!(session_id = %params.session_id, url_filter = params.url.is_some(), "get_cookies");
 
@@ -6991,6 +7006,10 @@ pub async fn handle_clear_cookies(arguments: &Value, sessions: &Arc<SessionManag
             return error_response(&format!("Invalid arguments: {}", e));
         }
     };
+
+    if let Err(error) = validate_cookie_url(params.url.as_deref()) {
+        return error_response(&error);
+    }
 
     info!(
         session_id = %params.session_id,
@@ -8106,6 +8125,20 @@ mod tests {
         }))
         .expect_err("get_cookies should reject misspelled fields");
         assert!(cookies_error.to_string().contains("unknown field"));
+    }
+
+    #[test]
+    fn cookie_url_filters_share_the_mcp_url_limit() {
+        assert_eq!(
+            get_cookies_definition().input_schema["properties"]["url"]["maxLength"],
+            MAX_MCP_URL_BYTES
+        );
+        assert_eq!(
+            clear_cookies_definition().input_schema["properties"]["url"]["maxLength"],
+            MAX_MCP_URL_BYTES
+        );
+        assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES))).is_ok());
+        assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES + 1))).is_err());
     }
 
     fn stateful_worker_fixture() -> PathBuf {
