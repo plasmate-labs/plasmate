@@ -4028,16 +4028,23 @@ pub fn screenshot_page_definition() -> ToolDefinition {
                 },
                 "width": {
                     "type": "integer",
-                    "description": "Viewport width in pixels. Default: 1280. (Reserved for future use.)"
+                    "minimum": 320,
+                    "maximum": 1920,
+                    "default": 1280,
+                    "description": "Viewport width in pixels; values must be between 320 and 1920. Default: 1280."
                 },
                 "height": {
                     "type": "integer",
-                    "description": "Viewport height in pixels. Default: 720. (Reserved for future use.)"
+                    "minimum": 200,
+                    "maximum": 1080,
+                    "default": 720,
+                    "description": "Viewport height in pixels; values must be between 200 and 1080. Default: 720."
                 },
                 "format": {
                     "type": "string",
                     "enum": ["png", "jpeg", "jpg", "webp"],
-                    "description": "Image format: png, jpeg/jpg, or webp. Default: png. (Reserved for future use.)"
+                    "default": "png",
+                    "description": "Image format: png, jpeg/jpg, or webp. Default: png."
                 }
             },
             "required": ["url"],
@@ -4059,6 +4066,20 @@ pub async fn handle_screenshot_page(arguments: &Value, client: &reqwest::Client)
             return error_response(&format!("Invalid arguments: {}", e));
         }
     };
+
+    if !(320..=1920).contains(&params.width) || !(200..=1080).contains(&params.height) {
+        return error_response(
+            "Invalid arguments: width must be between 320 and 1920 and height must be between 200 and 1080",
+        );
+    }
+    if !matches!(
+        params.format.to_ascii_lowercase().as_str(),
+        "png" | "jpeg" | "jpg" | "webp"
+    ) {
+        return error_response(
+            "Invalid arguments: format must be one of png, jpeg, jpg, or webp",
+        );
+    }
 
     let url = match normalized_mcp_url(&params.url) {
         Ok(url) => url,
@@ -7632,6 +7653,33 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn screenshot_page_rejects_out_of_range_dimensions_and_formats_before_network_access() {
+        let client = reqwest::Client::new();
+
+        let dimensions = handle_screenshot_page(
+            &json!({"url": "https://example.com", "width": 319}),
+            &client,
+        )
+        .await;
+        assert_eq!(dimensions["isError"], true);
+        assert_eq!(
+            dimensions["content"][0]["text"],
+            "Invalid arguments: width must be between 320 and 1920 and height must be between 200 and 1080"
+        );
+
+        let format = handle_screenshot_page(
+            &json!({"url": "https://example.com", "format": "bmp"}),
+            &client,
+        )
+        .await;
+        assert_eq!(format["isError"], true);
+        assert_eq!(
+            format["content"][0]["text"],
+            "Invalid arguments: format must be one of png, jpeg, jpg, or webp"
+        );
+    }
+
     #[test]
     fn screenshot_page_times_out_to_som_fallback() {
         let som = test_som();
@@ -7683,10 +7731,22 @@ mod tests {
 
     #[test]
     fn screenshot_page_schema_lists_supported_formats() {
+        let format = &screenshot_page_definition().input_schema["properties"]["format"];
+        assert_eq!(format["enum"], json!(["png", "jpeg", "jpg", "webp"]));
+        assert_eq!(format["default"], "png");
         assert_eq!(
-            screenshot_page_definition().input_schema["properties"]["format"]["enum"],
-            json!(["png", "jpeg", "jpg", "webp"])
+            format["description"],
+            "Image format: png, jpeg/jpg, or webp. Default: png."
         );
+    }
+
+    #[test]
+    fn screenshot_page_schema_matches_dimension_limits() {
+        let properties = &screenshot_page_definition().input_schema["properties"];
+        assert_eq!(properties["width"]["minimum"], 320);
+        assert_eq!(properties["width"]["maximum"], 1920);
+        assert_eq!(properties["height"]["minimum"], 200);
+        assert_eq!(properties["height"]["maximum"], 1080);
     }
 
     #[test]
