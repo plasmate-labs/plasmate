@@ -4028,11 +4028,17 @@ pub fn screenshot_page_definition() -> ToolDefinition {
                 },
                 "width": {
                     "type": "integer",
-                    "description": "Viewport width in pixels. Default: 1280. (Reserved for future use.)"
+                    "minimum": 320,
+                    "maximum": 1920,
+                    "default": 1280,
+                    "description": "Viewport width in pixels; values must be between 320 and 1920. Default: 1280."
                 },
                 "height": {
                     "type": "integer",
-                    "description": "Viewport height in pixels. Default: 720. (Reserved for future use.)"
+                    "minimum": 200,
+                    "maximum": 1080,
+                    "default": 720,
+                    "description": "Viewport height in pixels; values must be between 200 and 1080. Default: 720."
                 },
                 "format": {
                     "type": "string",
@@ -7687,6 +7693,15 @@ mod tests {
             screenshot_page_definition().input_schema["properties"]["format"]["enum"],
             json!(["png", "jpeg", "jpg", "webp"])
         );
+    }
+
+    #[test]
+    fn screenshot_page_schema_matches_dimension_limits() {
+        let properties = &screenshot_page_definition().input_schema["properties"];
+        assert_eq!(properties["width"]["minimum"], 320);
+        assert_eq!(properties["width"]["maximum"], 1920);
+        assert_eq!(properties["height"]["minimum"], 200);
+        assert_eq!(properties["height"]["maximum"], 1080);
     }
 
     #[test]
