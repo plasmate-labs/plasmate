@@ -1488,6 +1488,12 @@ func GetActionPlan(som *Som) []ActionPlanItem {
 				reason := "disabled"
 				item.BlockedReason = &reason
 			}
+			if item.Enabled && el.Attrs.Aria != nil && el.Attrs.Aria.Disabled != nil && *el.Attrs.Aria.Disabled {
+				item.Disabled = el.Attrs.Aria.Disabled
+				item.Enabled = false
+				reason := "disabled"
+				item.BlockedReason = &reason
+			}
 			item.AriaDisabled = el.Attrs.AriaDisabled
 			if item.Enabled && el.Attrs.AriaDisabled != nil && *el.Attrs.AriaDisabled {
 				item.Enabled = false

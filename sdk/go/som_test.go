@@ -1935,6 +1935,31 @@ func TestGetActionPlanAriaDisabledTarget(t *testing.T) {
 	}
 }
 
+func TestGetActionPlanNestedAriaDisabledTarget(t *testing.T) {
+	ariaDisabled := true
+	text := "Archive"
+	som := &Som{
+		Regions: []Region{{Elements: []Element{{
+			ID:      "aria-state-locked",
+			Role:    "button",
+			Text:    &text,
+			Actions: []string{"click"},
+			Attrs:   &ElementAttrs{Aria: &AriaState{Disabled: &ariaDisabled}},
+		}}}},
+	}
+
+	item := GetActionPlan(som)[0]
+	if item.Disabled == nil || !*item.Disabled {
+		t.Errorf("Disabled = %v, want true", item.Disabled)
+	}
+	if item.Enabled {
+		t.Error("Enabled = true, want false")
+	}
+	if item.BlockedReason == nil || *item.BlockedReason != "disabled" {
+		t.Errorf("BlockedReason = %v, want disabled", item.BlockedReason)
+	}
+}
+
 func TestGetActionPlanMatchesSharedAvailabilityManifest(t *testing.T) {
 	somBytes, err := os.ReadFile("../../integrations/fixtures/action-availability.som.json")
 	if err != nil {
