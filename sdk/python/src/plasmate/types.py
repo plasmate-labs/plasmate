@@ -122,6 +122,7 @@ class ElementAttrs(BaseModel):
     alt: Optional[str] = None
     src: Optional[str] = None
     srcset: Optional[str] = None
+    sizes: Optional[str] = None
     ordered: Optional[bool] = None
     items: Optional[List[ListItem]] = None
     headers: Optional[List[str]] = None

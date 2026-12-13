@@ -217,6 +217,7 @@ class TestParseSom:
                         "attrs": {
                             "src": "/hero.png",
                             "srcset": "/hero.png 1x, /hero@2x.png 2x",
+                            "sizes": "(max-width: 600px) 100vw, 50vw",
                         },
                     }
                 ],
@@ -227,6 +228,7 @@ class TestParseSom:
         attrs = result.regions[0].elements[0].attrs
         assert attrs is not None
         assert attrs.srcset == "/hero.png 1x, /hero@2x.png 2x"
+        assert attrs.sizes == "(max-width: 600px) 100vw, 50vw"
 
     def test_parse_invalid_json_string(self):
         with pytest.raises(ValueError, match="Invalid JSON"):

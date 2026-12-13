@@ -101,6 +101,7 @@ export interface SomElementAttrs {
   alt?: string;
   src?: string;
   srcset?: string;
+  sizes?: string;
   ordered?: boolean;
   items?: ListItem[];
   headers?: string[];

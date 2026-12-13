@@ -66,7 +66,7 @@ var testSOM = `{
         {
           "id": "e7",
           "role": "image",
-          "attrs": {"src": "/hero.png", "srcset": "/hero.png 1x, /hero@2x.png 2x", "alt": "Hero image"}
+          "attrs": {"src": "/hero.png", "srcset": "/hero.png 1x, /hero@2x.png 2x", "sizes": "(max-width: 600px) 100vw, 50vw", "alt": "Hero image"}
         },
         {
           "id": "e9",
@@ -243,6 +243,9 @@ func TestParseElementAttrs(t *testing.T) {
 	image := som.Regions[1].Elements[4]
 	if image.Attrs == nil || image.Attrs.Srcset == nil || *image.Attrs.Srcset != "/hero.png 1x, /hero@2x.png 2x" {
 		t.Errorf("image srcset = %v, want %q", image.Attrs, "/hero.png 1x, /hero@2x.png 2x")
+	}
+	if image.Attrs == nil || image.Attrs.Sizes == nil || *image.Attrs.Sizes != "(max-width: 600px) 100vw, 50vw" {
+		t.Errorf("image sizes = %v, want %q", image.Attrs, "(max-width: 600px) 100vw, 50vw")
 	}
 
 	// Check input attrs

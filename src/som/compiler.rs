@@ -2303,6 +2303,11 @@ fn build_element_attrs(
                         map.insert("srcset".into(), json!(srcset));
                     }
                 }
+                if let Some((_, sizes)) = attrs.iter().find(|(n, _)| n == "sizes") {
+                    if !sizes.trim().is_empty() {
+                        map.insert("sizes".into(), json!(sizes));
+                    }
+                }
             }
         }
         "ul" | "menu" => {
@@ -4719,7 +4724,7 @@ mod tests {
 <html><head><title>Responsive</title></head>
 <body>
 <main>
-  <img id="hero" src="/hero.jpg" alt="Harbor" srcset="/hero.jpg 1x, /hero@2x.jpg 2x">
+  <img id="hero" src="/hero.jpg" alt="Harbor" srcset="/hero.jpg 1x, /hero@2x.jpg 2x" sizes="(max-width: 600px) 100vw, 50vw">
   <img id="lazy" alt="Lazy harbor" srcset="/lazy.jpg 1x, /lazy@2x.jpg 2x">
   <img id="plain" src="/plain.jpg" alt="Plain">
   <img id="blank" src="/blank.jpg" alt="Blank" srcset="   ">
@@ -4747,6 +4752,7 @@ mod tests {
         let hero_attrs = hero.attrs.as_ref().expect("hero attrs should compile");
         assert_eq!(hero_attrs["src"], "/hero.jpg");
         assert_eq!(hero_attrs["srcset"], "/hero.jpg 1x, /hero@2x.jpg 2x");
+        assert_eq!(hero_attrs["sizes"], "(max-width: 600px) 100vw, 50vw");
         assert_eq!(hero_attrs["alt"], "Harbor");
 
         let lazy = elements
