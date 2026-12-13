@@ -2465,6 +2465,41 @@ class TestPydanticModels:
         assert dumped["lang"] == "fr"
         assert dumped["autofocus"] is True
 
+    def test_element_attrs_expose_image_srcset(self) -> None:
+        som = Som.model_validate(
+            {
+                "som_version": "1.0",
+                "url": "https://example.com",
+                "title": "Example",
+                "lang": "en",
+                "regions": [
+                    {
+                        "id": "main",
+                        "role": "main",
+                        "elements": [
+                            {
+                                "id": "hero",
+                                "role": "image",
+                                "attrs": {
+                                    "src": "/hero.png",
+                                    "srcset": "/hero.png 1x, /hero@2x.png 2x",
+                                },
+                            }
+                        ],
+                    }
+                ],
+                "meta": {
+                    "html_bytes": 1,
+                    "som_bytes": 1,
+                    "element_count": 1,
+                    "interactive_count": 0,
+                },
+            }
+        )
+        attrs = som.regions[0].elements[0].attrs
+        assert attrs is not None
+        assert attrs.srcset == "/hero.png 1x, /hero@2x.png 2x"
+
     def test_validates_level_range(self) -> None:
         attrs = ElementAttrs(level=3)
         assert attrs.level == 3

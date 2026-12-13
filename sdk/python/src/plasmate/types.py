@@ -121,6 +121,7 @@ class ElementAttrs(BaseModel):
     level: Optional[int] = Field(default=None, ge=1, le=6)
     alt: Optional[str] = None
     src: Optional[str] = None
+    srcset: Optional[str] = None
     ordered: Optional[bool] = None
     items: Optional[List[ListItem]] = None
     headers: Optional[List[str]] = None

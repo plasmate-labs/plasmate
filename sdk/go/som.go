@@ -71,6 +71,7 @@ type ElementAttrs struct {
 	Level           *int           `json:"level,omitempty"`
 	Alt             *string        `json:"alt,omitempty"`
 	Src             *string        `json:"src,omitempty"`
+	Srcset          *string        `json:"srcset,omitempty"`
 	Ordered         *bool          `json:"ordered,omitempty"`
 	Items           []ListItem     `json:"items,omitempty"`
 	Headers         []string       `json:"headers,omitempty"`
