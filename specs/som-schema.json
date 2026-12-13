@@ -197,6 +197,8 @@
             },
             "alt": { "type": "string" },
             "src": { "type": "string" },
+            "srcset": { "type": "string" },
+            "sizes": { "type": "string" },
             "ordered": { "type": "boolean" },
             "items": {
               "type": "array",
