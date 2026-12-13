@@ -4036,7 +4036,8 @@ pub fn screenshot_page_definition() -> ToolDefinition {
                 },
                 "format": {
                     "type": "string",
-                    "description": "Image format: png, jpeg, webp. Default: png. (Reserved for future use.)"
+                    "enum": ["png", "jpeg", "jpg", "webp"],
+                    "description": "Image format: png, jpeg/jpg, or webp. Default: png. (Reserved for future use.)"
                 }
             },
             "required": ["url"],
@@ -7677,6 +7678,14 @@ mod tests {
             )
             .is_none(),
             "render errors must not copy the timeout SOM fallback"
+        );
+    }
+
+    #[test]
+    fn screenshot_page_schema_lists_supported_formats() {
+        assert_eq!(
+            screenshot_page_definition().input_schema["properties"]["format"]["enum"],
+            json!(["png", "jpeg", "jpg", "webp"])
         );
     }
 
