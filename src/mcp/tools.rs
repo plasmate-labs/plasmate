@@ -1249,7 +1249,7 @@ pub fn crawl_policy_definition() -> ToolDefinition {
                     "format": "uri",
                     "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "minLength": 1,
-                    "maxLength": 4096,
+                    "maxLength": MAX_MCP_URL_BYTES,
                     "description": format!(
                         "Public HTTP(S) target whose origin-level /robots.txt policy should be evaluated. {MCP_ABSOLUTE_PAGE_URL_DESCRIPTION}"
                     )
@@ -4036,7 +4036,8 @@ pub fn screenshot_page_definition() -> ToolDefinition {
                 },
                 "format": {
                     "type": "string",
-                    "description": "Image format: png, jpeg, webp. Default: png. (Reserved for future use.)"
+                    "enum": ["png", "jpeg", "jpg", "webp"],
+                    "description": "Image format: png, jpeg/jpg, or webp. Default: png. (Reserved for future use.)"
                 }
             },
             "required": ["url"],
@@ -6796,6 +6797,15 @@ struct ClearCookiesParams {
     url: Option<String>,
 }
 
+fn validate_cookie_url(url: Option<&str>) -> Result<(), String> {
+    if url.is_some_and(|url| url.len() > MAX_MCP_URL_BYTES) {
+        return Err(format!(
+            "Invalid arguments: url exceeds {MAX_MCP_URL_BYTES} bytes"
+        ));
+    }
+    Ok(())
+}
+
 /// Get the tool definition for get_cookies.
 pub fn get_cookies_definition() -> ToolDefinition {
     ToolDefinition {
@@ -6810,6 +6820,8 @@ pub fn get_cookies_definition() -> ToolDefinition {
                 },
                 "url": {
                     "type": "string",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
+                    "maxLength": MAX_MCP_URL_BYTES,
                     "description": "Optional URL to filter cookies by domain/path matching"
                 }
             },
@@ -6878,6 +6890,8 @@ pub fn clear_cookies_definition() -> ToolDefinition {
                 },
                 "url": {
                     "type": "string",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
+                    "maxLength": MAX_MCP_URL_BYTES,
                     "description": "Only clear cookies matching this URL"
                 }
             },
@@ -6895,6 +6909,10 @@ pub async fn handle_get_cookies(arguments: &Value, sessions: &Arc<SessionManager
             return error_response(&format!("Invalid arguments: {}", e));
         }
     };
+
+    if let Err(error) = validate_cookie_url(params.url.as_deref()) {
+        return error_response(&error);
+    }
 
     info!(session_id = %params.session_id, url_filter = params.url.is_some(), "get_cookies");
 
@@ -6991,6 +7009,10 @@ pub async fn handle_clear_cookies(arguments: &Value, sessions: &Arc<SessionManag
             return error_response(&format!("Invalid arguments: {}", e));
         }
     };
+
+    if let Err(error) = validate_cookie_url(params.url.as_deref()) {
+        return error_response(&error);
+    }
 
     info!(
         session_id = %params.session_id,
@@ -7660,6 +7682,14 @@ mod tests {
     }
 
     #[test]
+    fn screenshot_page_schema_lists_supported_formats() {
+        assert_eq!(
+            screenshot_page_definition().input_schema["properties"]["format"]["enum"],
+            json!(["png", "jpeg", "jpg", "webp"])
+        );
+    }
+
+    #[test]
     fn selector_tool_schemas_document_region_aliases() {
         for definition in [
             fetch_page_definition(),
@@ -8106,6 +8136,28 @@ mod tests {
         }))
         .expect_err("get_cookies should reject misspelled fields");
         assert!(cookies_error.to_string().contains("unknown field"));
+    }
+
+    #[test]
+    fn cookie_url_filters_share_the_mcp_url_limit() {
+        assert_eq!(
+            get_cookies_definition().input_schema["properties"]["url"]["maxLength"],
+            MAX_MCP_URL_BYTES
+        );
+        assert_eq!(
+            clear_cookies_definition().input_schema["properties"]["url"]["maxLength"],
+            MAX_MCP_URL_BYTES
+        );
+        assert_eq!(
+            get_cookies_definition().input_schema["properties"]["url"]["pattern"],
+            MCP_ABSOLUTE_HTTP_URL_PATTERN
+        );
+        assert_eq!(
+            clear_cookies_definition().input_schema["properties"]["url"]["pattern"],
+            MCP_ABSOLUTE_HTTP_URL_PATTERN
+        );
+        assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES))).is_ok());
+        assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES + 1))).is_err());
     }
 
     fn stateful_worker_fixture() -> PathBuf {
@@ -20155,6 +20207,10 @@ mod tests {
         let crawl = crawl_policy_definition();
         assert!(crawl.description.contains("query and fragment are ignored"));
         assert_eq!(crawl.input_schema["additionalProperties"], false);
+        assert_eq!(
+            crawl.input_schema["properties"]["url"]["maxLength"],
+            MAX_MCP_URL_BYTES
+        );
         assert_eq!(
             crawl.input_schema["properties"]["product_token"]["default"],
             "Plasmate"
