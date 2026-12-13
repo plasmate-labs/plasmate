@@ -6856,7 +6856,7 @@ pub fn get_cookies_definition() -> ToolDefinition {
 pub fn set_cookies_definition() -> ToolDefinition {
     ToolDefinition {
         name: "set_cookies".to_string(),
-        description: "Set cookies in a browser session. Use this to inject authentication cookies, set session tokens, or configure cookie-based state before navigating. The response reports how many entries were set and skipped so malformed cookies are actionable.".to_string(),
+        description: "Set cookies in a browser session. Use this to inject authentication cookies, set session tokens, or configure cookie-based state before navigating. The response reports how many entries were set and skipped, plus the skipped input positions, so malformed cookies are actionable.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -6991,31 +6991,32 @@ pub async fn handle_set_cookies(arguments: &Value, sessions: &Arc<SessionManager
     let result = sessions
         .with_session(&params.session_id, |session| {
             let mut set_count = 0;
-            let mut skipped_count = 0;
+            let mut skipped_indices = Vec::new();
             for (index, cookie_params) in params.cookies.iter().enumerate() {
                 if let Some(cookie) = cookie_from_cdp_params(cookie_params) {
                     session.target.cookie_jar.set_cookie(cookie);
                     set_count += 1;
                 } else {
-                    skipped_count += 1;
+                    skipped_indices.push(index);
                     warn!(
                         index,
                         "Skipping invalid cookie without logging cookie fields"
                     );
                 }
             }
-            (set_count, skipped_count)
+            (set_count, skipped_indices)
         })
         .await;
 
     match result {
-        Some((set_count, skipped_count)) => {
+        Some((set_count, skipped_indices)) => {
             json!({
                 "content": [{
                     "type": "text",
                     "text": json!({
                         "set": set_count,
-                        "skipped": skipped_count,
+                        "skipped": skipped_indices.len(),
+                        "skipped_indices": skipped_indices,
                         "session_id": params.session_id
                     }).to_string()
                 }]
@@ -20223,6 +20224,7 @@ mod tests {
         let response: serde_json::Value = serde_json::from_str(text).unwrap();
         assert_eq!(response["set"], 1);
         assert_eq!(response["skipped"], 1);
+        assert_eq!(response["skipped_indices"], serde_json::json!([1]));
         assert!(
             sessions
                 .close_session(response["session_id"].as_str().unwrap())
