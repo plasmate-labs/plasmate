@@ -6819,6 +6819,7 @@ pub fn get_cookies_definition() -> ToolDefinition {
                 },
                 "url": {
                     "type": "string",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "maxLength": MAX_MCP_URL_BYTES,
                     "description": "Optional URL to filter cookies by domain/path matching"
                 }
@@ -6888,6 +6889,7 @@ pub fn clear_cookies_definition() -> ToolDefinition {
                 },
                 "url": {
                     "type": "string",
+                    "pattern": MCP_ABSOLUTE_HTTP_URL_PATTERN,
                     "maxLength": MAX_MCP_URL_BYTES,
                     "description": "Only clear cookies matching this URL"
                 }
@@ -8136,6 +8138,14 @@ mod tests {
         assert_eq!(
             clear_cookies_definition().input_schema["properties"]["url"]["maxLength"],
             MAX_MCP_URL_BYTES
+        );
+        assert_eq!(
+            get_cookies_definition().input_schema["properties"]["url"]["pattern"],
+            MCP_ABSOLUTE_HTTP_URL_PATTERN
+        );
+        assert_eq!(
+            clear_cookies_definition().input_schema["properties"]["url"]["pattern"],
+            MCP_ABSOLUTE_HTTP_URL_PATTERN
         );
         assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES))).is_ok());
         assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES + 1))).is_err());
