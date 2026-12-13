@@ -79,6 +79,33 @@ const numericStepTarget = extractPlasmateActionTargets({
 assert.equal(numericStepTarget[0].step, 2.5)
 assert.match(formatPlasmateActionPlan(numericStepTarget), /\[e_numeric_step\].*\[step=2\.5\]/)
 
+const ariaDisabledTargets = extractPlasmateActionTargets({
+  regions: [
+    {
+      elements: [
+        {
+          id: 'e_nested_aria_disabled',
+          role: 'button',
+          actions: ['click'],
+          attrs: { aria: { disabled: true } },
+        },
+        {
+          id: 'e_compiled_aria_disabled',
+          role: 'button',
+          actions: ['click'],
+          attrs: { aria_disabled: true },
+        },
+      ],
+    },
+  ],
+})
+assert.equal(ariaDisabledTargets[0].enabled, false)
+assert.equal(ariaDisabledTargets[0].disabled, true)
+assert.equal(ariaDisabledTargets[0].blocked_reason, 'disabled')
+assert.equal(ariaDisabledTargets[1].enabled, false)
+assert.equal(ariaDisabledTargets[1].aria_disabled, true)
+assert.equal(ariaDisabledTargets[1].blocked_reason, 'aria-disabled')
+
 const attributeHtmlIdTarget = extractPlasmateActionTargets({
   regions: [
     {

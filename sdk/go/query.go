@@ -1271,6 +1271,7 @@ type ActionPlanItem struct {
 	Required          *bool       `json:"required,omitempty"`
 	Readonly          *bool       `json:"readonly,omitempty"`
 	Disabled          *bool       `json:"disabled,omitempty"`
+	AriaDisabled      *bool       `json:"aria_disabled,omitempty"`
 	Inert             *bool       `json:"inert,omitempty"`
 	BlockedReason     *string     `json:"blocked_reason,omitempty"`
 	Group             *string     `json:"group,omitempty"`
@@ -1485,6 +1486,18 @@ func GetActionPlan(som *Som) []ActionPlanItem {
 			if el.Attrs.Disabled != nil && *el.Attrs.Disabled {
 				item.Enabled = false
 				reason := "disabled"
+				item.BlockedReason = &reason
+			}
+			if item.Enabled && el.Attrs.Aria != nil && el.Attrs.Aria.Disabled != nil && *el.Attrs.Aria.Disabled {
+				item.Disabled = el.Attrs.Aria.Disabled
+				item.Enabled = false
+				reason := "disabled"
+				item.BlockedReason = &reason
+			}
+			item.AriaDisabled = el.Attrs.AriaDisabled
+			if item.Enabled && el.Attrs.AriaDisabled != nil && *el.Attrs.AriaDisabled {
+				item.Enabled = false
+				reason := "aria-disabled"
 				item.BlockedReason = &reason
 			}
 			item.Inert = el.Attrs.Inert

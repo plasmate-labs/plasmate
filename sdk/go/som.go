@@ -61,6 +61,7 @@ type ElementAttrs struct {
 	Required        *bool          `json:"required,omitempty"`
 	Readonly        *bool          `json:"readonly,omitempty"`
 	Disabled        *bool          `json:"disabled,omitempty"`
+	AriaDisabled    *bool          `json:"aria_disabled,omitempty"`
 	Inert           *bool          `json:"inert,omitempty"`
 	Checked         *bool          `json:"checked,omitempty"`
 	Group           *string        `json:"group,omitempty"`

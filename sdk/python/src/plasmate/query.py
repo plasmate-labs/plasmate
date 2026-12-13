@@ -902,6 +902,10 @@ def get_action_plan(som: Som) -> List[Dict[str, object]]:
                 if attrs.aria_disabled and item.get("enabled") is not False:
                     item["enabled"] = False
                     item["blocked_reason"] = "aria-disabled"
+            if attrs.aria and attrs.aria.get("disabled") is True and item.get("enabled") is not False:
+                item["disabled"] = True
+                item["enabled"] = False
+                item["blocked_reason"] = "disabled"
             if attrs.inert is not None:
                 item["inert"] = attrs.inert
                 if attrs.inert:

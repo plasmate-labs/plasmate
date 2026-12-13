@@ -55,7 +55,7 @@ var testSOM = `{
           "role": "text_input",
           "label": "Search",
           "actions": ["click", "type", "clear"],
-          "attrs": {"input_type": "text", "placeholder": "Search..."}
+          "attrs": {"input_type": "text", "placeholder": "Search...", "aria_disabled": true}
         },
         {
           "id": "e6",
@@ -258,6 +258,9 @@ func TestParseElementAttrs(t *testing.T) {
 	}
 	if input.Attrs.Placeholder == nil || *input.Attrs.Placeholder != "Search..." {
 		t.Errorf("placeholder = %v, want Search...", input.Attrs.Placeholder)
+	}
+	if input.Attrs.AriaDisabled == nil || !*input.Attrs.AriaDisabled {
+		t.Errorf("aria_disabled = %v, want true", input.Attrs.AriaDisabled)
 	}
 
 	// Check recently added actionability attrs.
@@ -1904,6 +1907,56 @@ func TestGetActionPlanDisabledTarget(t *testing.T) {
 	}
 	if item.CacheKey != "plasmate-action:v1:2de92b9a" {
 		t.Errorf("CacheKey = %q, want plasmate-action:v1:2de92b9a", item.CacheKey)
+	}
+}
+
+func TestGetActionPlanAriaDisabledTarget(t *testing.T) {
+	ariaDisabled := true
+	text := "Archive"
+	som := &Som{
+		Regions: []Region{{Elements: []Element{{
+			ID:      "aria-locked",
+			Role:    "button",
+			Text:    &text,
+			Actions: []string{"click"},
+			Attrs:   &ElementAttrs{AriaDisabled: &ariaDisabled},
+		}}}},
+	}
+
+	item := GetActionPlan(som)[0]
+	if item.AriaDisabled == nil || !*item.AriaDisabled {
+		t.Errorf("AriaDisabled = %v, want true", item.AriaDisabled)
+	}
+	if item.Enabled {
+		t.Error("Enabled = true, want false")
+	}
+	if item.BlockedReason == nil || *item.BlockedReason != "aria-disabled" {
+		t.Errorf("BlockedReason = %v, want aria-disabled", item.BlockedReason)
+	}
+}
+
+func TestGetActionPlanNestedAriaDisabledTarget(t *testing.T) {
+	ariaDisabled := true
+	text := "Archive"
+	som := &Som{
+		Regions: []Region{{Elements: []Element{{
+			ID:      "aria-state-locked",
+			Role:    "button",
+			Text:    &text,
+			Actions: []string{"click"},
+			Attrs:   &ElementAttrs{Aria: &AriaState{Disabled: &ariaDisabled}},
+		}}}},
+	}
+
+	item := GetActionPlan(som)[0]
+	if item.Disabled == nil || !*item.Disabled {
+		t.Errorf("Disabled = %v, want true", item.Disabled)
+	}
+	if item.Enabled {
+		t.Error("Enabled = true, want false")
+	}
+	if item.BlockedReason == nil || *item.BlockedReason != "disabled" {
+		t.Errorf("BlockedReason = %v, want disabled", item.BlockedReason)
 	}
 }
 
