@@ -4044,7 +4044,7 @@ pub fn screenshot_page_definition() -> ToolDefinition {
                     "type": "string",
                     "enum": ["png", "jpeg", "jpg", "webp"],
                     "default": "png",
-                    "description": "Image format: png, jpeg/jpg, or webp. Default: png. (Reserved for future use.)"
+                    "description": "Image format: png, jpeg/jpg, or webp. Default: png."
                 }
             },
             "required": ["url"],
@@ -7734,6 +7734,10 @@ mod tests {
         let format = &screenshot_page_definition().input_schema["properties"]["format"];
         assert_eq!(format["enum"], json!(["png", "jpeg", "jpg", "webp"]));
         assert_eq!(format["default"], "png");
+        assert_eq!(
+            format["description"],
+            "Image format: png, jpeg/jpg, or webp. Default: png."
+        );
     }
 
     #[test]
