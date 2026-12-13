@@ -1071,7 +1071,7 @@ mod tests {
             .collect();
         assert_eq!(
             images.len(),
-            4,
+            5,
             "all images should stay compact: {images:?}"
         );
         assert!(
