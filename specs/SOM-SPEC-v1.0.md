@@ -327,6 +327,7 @@ Each **Option** object:
 |-----------|--------|-------------|
 | `alt`     | string | Alternative text. |
 | `src`     | string | Image source URL. |
+| `srcset`  | string | Responsive image source candidates, preserving the source attribute value. |
 
 #### `list`
 

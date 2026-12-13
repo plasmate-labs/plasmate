@@ -204,6 +204,30 @@ class TestParseSom:
         assert attrs.max == 100.5
         assert attrs.step == 2.5
 
+    def test_parse_image_srcset(self):
+        payload = {**FIXTURE_SOM}
+        payload["regions"] = [
+            {
+                "id": "r_content",
+                "role": "content",
+                "elements": [
+                    {
+                        "id": "e_image",
+                        "role": "image",
+                        "attrs": {
+                            "src": "/hero.png",
+                            "srcset": "/hero.png 1x, /hero@2x.png 2x",
+                        },
+                    }
+                ],
+            }
+        ]
+
+        result = parse_som(payload)
+        attrs = result.regions[0].elements[0].attrs
+        assert attrs is not None
+        assert attrs.srcset == "/hero.png 1x, /hero@2x.png 2x"
+
     def test_parse_invalid_json_string(self):
         with pytest.raises(ValueError, match="Invalid JSON"):
             parse_som("not valid json {{{")
