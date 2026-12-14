@@ -97,11 +97,15 @@ pub fn should_strip(node: &Handle) -> bool {
             if tag == "svg" {
                 let (has_role_img, has_attr_name, has_labelledby) = {
                     let attrs = attrs.borrow();
-                    let has_role_img = attrs
-                        .iter()
-                        .any(|a| a.name.local.as_ref() == "role" && a.value.as_ref() == "img");
+                    let has_role_img = attrs.iter().any(|a| {
+                        a.name.local.as_ref() == "role"
+                            && a.value
+                                .split_whitespace()
+                                .any(|role| role.eq_ignore_ascii_case("img"))
+                    });
                     let has_attr_name = attrs.iter().any(|a| {
-                        a.name.local.as_ref() == "aria-label" || a.name.local.as_ref() == "title"
+                        (a.name.local.as_ref() == "aria-label" || a.name.local.as_ref() == "title")
+                            && !a.value.trim().is_empty()
                     });
                     let has_labelledby = attrs.iter().any(|a| {
                         a.name.local.as_ref() == "aria-labelledby"

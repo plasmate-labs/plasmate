@@ -8195,6 +8195,8 @@ plasmate fetch https://example.test</code></pre>
 <main>
   <svg id="logo" role="img"><title>Plasmate</title><circle cx="4" cy="4" r="3"></circle></svg>
   <svg id="labelled" role="img" aria-label="Docs"><rect width="8" height="8"></rect></svg>
+  <svg id="empty-label" role="img" aria-label="   "><rect width="8" height="8"></rect></svg>
+  <svg id="empty-title-attr" role="img" title=""><rect width="8" height="8"></rect></svg>
   <svg id="empty-title" role="img"><title>   </title><circle cx="1" cy="1" r="1"></circle></svg>
   <svg id="decorative"><title>Icon</title><path d="M0 0"></path></svg>
   <object id="chart" title="Q3"><param name="src" value="/q3.svg"></object>
@@ -8245,6 +8247,16 @@ plasmate fetch https://example.test</code></pre>
         assert_eq!(labelled.role, ElementRole::Image);
 
         assert!(
+            elements.iter().all(|element| {
+                !matches!(
+                    element.html_id.as_deref(),
+                    Some("empty-label") | Some("empty-title-attr")
+                )
+            }),
+            "empty SVG naming attributes must not keep the image: {elements:?}"
+        );
+
+        assert!(
             elements
                 .iter()
                 .all(|element| element.html_id.as_deref() != Some("empty-title")),
@@ -8293,6 +8305,24 @@ plasmate fetch https://example.test</code></pre>
                 .all(|element| element.html_id.as_deref() != Some("copy")),
             "selector=image should drop buttons: {filtered_elements:?}"
         );
+    }
+
+    #[test]
+    fn svg_role_img_is_case_insensitive() {
+        let html = r#"<main>
+  <svg id="mixed" role="IMG presentation" aria-label="Brand mark"><circle cx="4" cy="4" r="3"></circle></svg>
+</main>"#;
+
+        let som = compile(html, "https://example.test/case-insensitive-svg").unwrap();
+        let image = som
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .find(|element| element.html_id.as_deref() == Some("mixed"))
+            .expect("case-insensitive role=img SVG should compile");
+
+        assert_eq!(image.role, ElementRole::Image);
+        assert_eq!(image.label.as_deref(), Some("Brand mark"));
     }
 
     #[test]
