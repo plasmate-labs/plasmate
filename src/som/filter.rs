@@ -3133,15 +3133,18 @@ fn element_has_attribute_value(
     };
 
     if normalized_key == "role" {
-        let role = normalize_label_text(element.role.as_str());
+        // ARIA role tokens are ASCII case-insensitive, matching the compiler's
+        // role normalization before the value reaches the SOM.
+        let role = normalize_label_text(element.role.as_str()).to_ascii_lowercase();
+        let expected = expected.to_ascii_lowercase();
         return match matcher {
             AttributeMatcher::Token => role.split_whitespace().any(|token| token == expected),
             AttributeMatcher::DashPrefix => {
                 role == expected || role.starts_with(&format!("{expected}-"))
             }
-            AttributeMatcher::Prefix => role.starts_with(expected),
-            AttributeMatcher::Suffix => role.ends_with(expected),
-            AttributeMatcher::Substring => role.contains(expected),
+            AttributeMatcher::Prefix => role.starts_with(&expected),
+            AttributeMatcher::Suffix => role.ends_with(&expected),
+            AttributeMatcher::Substring => role.contains(&expected),
             AttributeMatcher::Exact => role == expected,
         };
     }
@@ -5016,6 +5019,32 @@ mod tests {
         assert_eq!(filtered.regions.len(), 1);
         assert_eq!(filtered.regions[0].elements.len(), 1);
         assert_eq!(filtered.regions[0].elements[0].id, "e-role-presence");
+    }
+
+    #[test]
+    fn test_selector_matches_css_role_values_case_insensitively() {
+        let mut som = make_test_som();
+        for region in &mut som.regions {
+            region.elements.clear();
+        }
+        som.regions[1].elements.push(Element {
+            id: "e-role-value".to_string(),
+            role: ElementRole::Button,
+            html_id: None,
+            text: None,
+            label: None,
+            actions: None,
+            attrs: None,
+            children: None,
+            hints: None,
+            shadow: None,
+        });
+
+        let filtered = apply_selector(&som, "[role='BUTTON']");
+
+        assert_eq!(filtered.regions.len(), 1);
+        assert_eq!(filtered.regions[0].elements.len(), 1);
+        assert_eq!(filtered.regions[0].elements[0].id, "e-role-value");
     }
 
     #[test]
