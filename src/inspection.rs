@@ -412,14 +412,20 @@ fn count_html_element(html: &str, element: &str) -> usize {
             count += 1;
         }
         let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
-        let raw_text_element =
-            is_script_element || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style");
+        let raw_text_element = is_script_element
+            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
+            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"title")
+            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea");
         cursor = tag_end + 1;
         if raw_text_element {
             let closing_tag = if is_script_element {
                 "</script"
-            } else {
+            } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"style") {
                 "</style"
+            } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"title") {
+                "</title"
+            } else {
+                "</textarea"
             };
             cursor = find_raw_text_close(html, cursor, closing_tag).unwrap_or(bytes.len());
         }
@@ -462,8 +468,10 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
             scan += 1;
         }
         let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
-        let raw_text_element =
-            is_script_element || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style");
+        let raw_text_element = is_script_element
+            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
+            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"title")
+            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea");
         while scan < tag_end {
             while scan < tag_end && bytes[scan].is_ascii_whitespace() {
                 scan += 1;
@@ -523,8 +531,12 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
         if raw_text_element {
             let closing_tag = if is_script_element {
                 "</script"
-            } else {
+            } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"style") {
                 "</style"
+            } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"title") {
+                "</title"
+            } else {
+                "</textarea"
             };
             cursor = find_raw_text_close(html, cursor, closing_tag).unwrap_or(bytes.len());
         }
@@ -866,6 +878,18 @@ mod tests {
         assert_eq!(report.svg_elements, 0);
         assert!(!report.reasons.contains(&"canvas_heavy_structure"));
         assert!(!report.reasons.contains(&"svg_heavy_structure"));
+    }
+
+    #[test]
+    fn markup_like_text_in_rcdata_does_not_trigger_visual_evidence() {
+        let html = "<main><title><svg></svg><map name='fake'></map></title><textarea><canvas></canvas><img usemap='#fake'></textarea></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.canvas_elements, 0);
+        assert_eq!(report.svg_elements, 0);
+        assert_eq!(report.image_map_or_image_controls, 0);
     }
 
     #[test]
