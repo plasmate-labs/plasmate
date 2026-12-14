@@ -216,7 +216,8 @@ pub fn assess_insufficiency(html: &str, som: &Som) -> InsufficiencyReport {
     let canvas = count_html_element(&lower, "canvas");
     let svg = count_html_element(&lower, "svg");
     let image_map = count_html_element(&lower, "map")
-        + count_html_attribute_value(&lower, None, "usemap", None)
+        + count_html_attribute_value(&lower, Some("img"), "usemap", None)
+        + count_html_attribute_value(&lower, Some("object"), "usemap", None)
         + count_html_attribute_value(&lower, Some("input"), "type", Some("image"));
     let mut reasons = Vec::new();
     if meaningful == 0 {
@@ -968,6 +969,18 @@ mod tests {
     #[test]
     fn attribute_like_text_does_not_trigger_image_control_evidence() {
         let html = "<main><p>usemap = '#m' type = 'image'</p><!-- usemap='#m' --><script>const x = \"<img usemap='#m'>\";</script></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.image_map_or_image_controls, 0);
+        assert!(!report
+            .reasons
+            .contains(&"image_map_or_image_control_evidence"));
+    }
+
+    #[test]
+    fn non_image_usemap_attributes_do_not_trigger_image_map_evidence() {
+        let html = "<main><div usemap='#fake'></div><button usemap='#fake'>Save</button></main>";
         let som = compiler::compile(html, "https://example.com/").unwrap();
         let report = assess_insufficiency(html, &som);
 
