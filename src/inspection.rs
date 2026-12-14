@@ -216,7 +216,8 @@ pub fn assess_insufficiency(html: &str, som: &Som) -> InsufficiencyReport {
     let canvas = count_html_element(&lower, "canvas");
     let svg = count_html_element(&lower, "svg");
     let image_map = count_html_element(&lower, "map")
-        + count_html_attribute_value(&lower, None, "usemap", None)
+        + count_html_attribute_value(&lower, Some("img"), "usemap", None)
+        + count_html_attribute_value(&lower, Some("object"), "usemap", None)
         + count_html_attribute_value(&lower, Some("input"), "type", Some("image"));
     let mut reasons = Vec::new();
     if meaningful == 0 {
@@ -410,18 +411,31 @@ fn count_html_element(html: &str, element: &str) -> usize {
             count += 1;
         }
         let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
+        let is_plaintext_element =
+            bytes[element_name_start..scan].eq_ignore_ascii_case(b"plaintext");
+        let is_xmp_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"xmp");
+        let is_template_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"template");
+        let is_declarative_shadow_template = is_template_element
+            && template_has_declarative_shadow_attr(bytes, tag_start + 1, tag_end);
         let raw_text_element = is_script_element
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"title")
-            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea");
+            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea")
+            || is_xmp_element;
         cursor = tag_end + 1;
-        if raw_text_element {
+        if is_plaintext_element {
+            cursor = bytes.len();
+        } else if is_template_element && !is_declarative_shadow_template {
+            cursor = find_template_close(html, cursor).unwrap_or(bytes.len());
+        } else if raw_text_element {
             let closing_tag = if is_script_element {
                 "</script"
             } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"style") {
                 "</style"
             } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"title") {
                 "</title"
+            } else if is_xmp_element {
+                "</xmp"
             } else {
                 "</textarea"
             };
@@ -474,10 +488,17 @@ fn count_html_attribute_value(
             bytes[element_name_start..scan].eq_ignore_ascii_case(expected_element.as_bytes())
         });
         let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
+        let is_plaintext_element =
+            bytes[element_name_start..scan].eq_ignore_ascii_case(b"plaintext");
+        let is_xmp_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"xmp");
+        let is_template_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"template");
+        let is_declarative_shadow_template = is_template_element
+            && template_has_declarative_shadow_attr(bytes, tag_start + 1, tag_end);
         let raw_text_element = is_script_element
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"title")
-            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea");
+            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea")
+            || is_xmp_element;
         while scan < tag_end {
             while scan < tag_end && bytes[scan].is_ascii_whitespace() {
                 scan += 1;
@@ -536,7 +557,11 @@ fn count_html_attribute_value(
             }
         }
         cursor = tag_end + 1;
-        if raw_text_element {
+        if is_plaintext_element {
+            cursor = bytes.len();
+        } else if is_template_element && !is_declarative_shadow_template {
+            cursor = find_template_close(html, cursor).unwrap_or(bytes.len());
+        } else if raw_text_element {
             let closing_tag = if is_script_element {
                 "</script"
             } else if bytes[element_name_start..element_name_start + ("style".len())]
@@ -547,6 +572,8 @@ fn count_html_attribute_value(
                 .eq_ignore_ascii_case(b"title")
             {
                 "</title"
+            } else if is_xmp_element {
+                "</xmp"
             } else {
                 "</textarea"
             };
@@ -554,6 +581,138 @@ fn count_html_attribute_value(
         }
     }
     count
+}
+
+fn template_has_declarative_shadow_attr(bytes: &[u8], start: usize, end: usize) -> bool {
+    fn is_attribute_name_char(byte: u8) -> bool {
+        byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')
+    }
+
+    let mut scan = start;
+    while scan < end && !bytes[scan].is_ascii_whitespace() && bytes[scan] != b'/' {
+        scan += 1;
+    }
+    while scan < end {
+        while scan < end && (bytes[scan].is_ascii_whitespace() || bytes[scan] == b'/') {
+            scan += 1;
+        }
+        if scan >= end {
+            break;
+        }
+        let name_start = scan;
+        while scan < end && is_attribute_name_char(bytes[scan]) {
+            scan += 1;
+        }
+        if name_start == scan {
+            scan += 1;
+            continue;
+        }
+        if bytes[name_start..scan].eq_ignore_ascii_case(b"shadowrootmode")
+            || bytes[name_start..scan].eq_ignore_ascii_case(b"shadowroot")
+        {
+            return true;
+        }
+        while scan < end && bytes[scan].is_ascii_whitespace() {
+            scan += 1;
+        }
+        if scan < end && bytes[scan] == b'=' {
+            scan += 1;
+            while scan < end && bytes[scan].is_ascii_whitespace() {
+                scan += 1;
+            }
+            if scan < end && matches!(bytes[scan], b'"' | b'\'') {
+                let quote = bytes[scan];
+                scan += 1;
+                while scan < end && bytes[scan] != quote {
+                    scan += 1;
+                }
+                if scan < end {
+                    scan += 1;
+                }
+            } else {
+                while scan < end && !bytes[scan].is_ascii_whitespace() {
+                    scan += 1;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn find_template_close(html: &str, start: usize) -> Option<usize> {
+    let bytes = html.as_bytes();
+    let mut cursor = start;
+    let mut depth = 1usize;
+    while let Some(relative_start) = html[cursor..].find('<') {
+        let tag_start = cursor + relative_start;
+        if bytes[tag_start..].starts_with(b"<!--") {
+            cursor = html[tag_start + 4..]
+                .find("-->")
+                .map_or(bytes.len(), |end| tag_start + 4 + end + 3);
+            continue;
+        }
+        let Some(relative_end) = find_tag_end(bytes, tag_start + 1) else {
+            return None;
+        };
+        let tag_end = tag_start + 1 + relative_end;
+        let mut scan = tag_start + 1;
+        while scan < tag_end && bytes[scan].is_ascii_whitespace() {
+            scan += 1;
+        }
+        if scan >= tag_end || matches!(bytes[scan], b'!' | b'?') {
+            cursor = tag_end + 1;
+            continue;
+        }
+        let closing = bytes[scan] == b'/';
+        if closing {
+            scan += 1;
+            while scan < tag_end && bytes[scan].is_ascii_whitespace() {
+                scan += 1;
+            }
+        }
+        let name_start = scan;
+        while scan < tag_end && !bytes[scan].is_ascii_whitespace() && bytes[scan] != b'/' {
+            scan += 1;
+        }
+        let is_template = bytes[name_start..scan].eq_ignore_ascii_case(b"template");
+        let is_self_closing = bytes[tag_start + 1..tag_end]
+            .iter()
+            .rev()
+            .find(|byte| !byte.is_ascii_whitespace())
+            .is_some_and(|byte| *byte == b'/');
+        if is_template {
+            if closing {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return Some(tag_end + 1);
+                }
+            } else if !is_self_closing {
+                depth += 1;
+            }
+        }
+        cursor = tag_end + 1;
+        if !closing && !is_self_closing {
+            let raw_text_close = if bytes[name_start..scan].eq_ignore_ascii_case(b"script") {
+                Some("</script")
+            } else if bytes[name_start..scan].eq_ignore_ascii_case(b"style") {
+                Some("</style")
+            } else if bytes[name_start..scan].eq_ignore_ascii_case(b"title") {
+                Some("</title")
+            } else if bytes[name_start..scan].eq_ignore_ascii_case(b"textarea") {
+                Some("</textarea")
+            } else if bytes[name_start..scan].eq_ignore_ascii_case(b"xmp") {
+                Some("</xmp")
+            } else if bytes[name_start..scan].eq_ignore_ascii_case(b"plaintext") {
+                return None;
+            } else {
+                None
+            };
+            if let Some(close) = raw_text_close {
+                cursor = find_raw_text_close(html, cursor, close).unwrap_or(bytes.len());
+            }
+        }
+    }
+    None
 }
 
 fn find_raw_text_close(html: &str, start: usize, closing_tag: &str) -> Option<usize> {
@@ -880,6 +1039,18 @@ mod tests {
     }
 
     #[test]
+    fn non_image_usemap_attributes_do_not_trigger_image_map_evidence() {
+        let html = "<main><div usemap='#fake'></div><button usemap='#fake'>Save</button></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.image_map_or_image_controls, 0);
+        assert!(!report
+            .reasons
+            .contains(&"image_map_or_image_control_evidence"));
+    }
+
+    #[test]
     fn markup_like_text_does_not_trigger_canvas_or_svg_evidence() {
         let html = "<main><p>Charts are rendered in <code>&lt;svg&gt;</code>.</p><script>const x = '<canvas></canvas><svg></svg>';</script><!-- <canvas></canvas><svg></svg> --></main>";
         let som = compiler::compile(html, "https://example.com/").unwrap();
@@ -916,6 +1087,50 @@ mod tests {
         assert_eq!(report.canvas_elements, 0);
         assert_eq!(report.svg_elements, 0);
         assert_eq!(report.image_map_or_image_controls, 0);
+    }
+
+    #[test]
+    fn markup_like_text_after_plaintext_does_not_trigger_visual_evidence() {
+        let html = "<main><plaintext><svg></svg><map name='fake'></map><input type='image'>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.svg_elements, 0);
+        assert_eq!(report.image_map_or_image_controls, 0);
+    }
+
+    #[test]
+    fn markup_like_text_in_xmp_does_not_trigger_visual_evidence() {
+        let html = "<main><xmp><svg></svg><map name='fake'></map><input type='image'></xmp><svg></svg><input type='image'>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.svg_elements, 1);
+        assert_eq!(report.image_map_or_image_controls, 1);
+    }
+
+    #[test]
+    fn markup_like_text_in_template_does_not_trigger_visual_evidence() {
+        let html = "<main><template><svg></svg><map name='fake'></map><input type='image'></template><svg></svg><input type='image'></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.svg_elements, 1);
+        assert_eq!(report.image_map_or_image_controls, 1);
+    }
+
+    #[test]
+    fn markup_like_text_in_declarative_shadow_template_triggers_visual_evidence() {
+        let html = "<main><template shadowrootmode='open'><svg></svg><map name='fake'></map><input type='image'></template></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.svg_elements, 1);
+        assert_eq!(report.image_map_or_image_controls, 2);
     }
 
     #[test]
