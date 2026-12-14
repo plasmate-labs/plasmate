@@ -127,6 +127,7 @@ pub struct CompactElement {
 pub struct InsufficiencyReport {
     pub meaningful_elements: usize,
     pub canvas_elements: usize,
+    pub svg_elements: usize,
     pub image_map_or_image_controls: usize,
     pub insufficient: bool,
     pub reasons: Vec<&'static str>,
@@ -235,6 +236,7 @@ pub fn assess_insufficiency(html: &str, som: &Som) -> InsufficiencyReport {
     InsufficiencyReport {
         meaningful_elements: meaningful,
         canvas_elements: canvas,
+        svg_elements: svg,
         image_map_or_image_controls: image_map,
         insufficient: !reasons.is_empty(),
         reasons,
