@@ -6819,12 +6819,7 @@ struct ClearCookiesParams {
 }
 
 fn validate_cookie_url(url: Option<&str>) -> Result<(), String> {
-    if url.is_some_and(|url| url.len() > MAX_MCP_URL_BYTES) {
-        return Err(format!(
-            "Invalid arguments: url exceeds {MAX_MCP_URL_BYTES} bytes"
-        ));
-    }
-    Ok(())
+    url.map_or(Ok(()), validate_mcp_url)
 }
 
 /// Get the tool definition for get_cookies.
@@ -8222,6 +8217,16 @@ mod tests {
         );
         assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES))).is_ok());
         assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES + 1))).is_err());
+        for invalid_url in [
+            "example.com",
+            "file:///tmp/cookies",
+            "https://user:secret@example.com",
+        ] {
+            assert!(
+                validate_cookie_url(Some(invalid_url)).is_err(),
+                "cookie URL filter should reject {invalid_url}"
+            );
+        }
     }
 
     fn stateful_worker_fixture() -> PathBuf {
