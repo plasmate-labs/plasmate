@@ -410,12 +410,16 @@ fn count_html_element(html: &str, element: &str) -> usize {
             count += 1;
         }
         let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
+        let is_plaintext_element =
+            bytes[element_name_start..scan].eq_ignore_ascii_case(b"plaintext");
         let raw_text_element = is_script_element
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"title")
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea");
         cursor = tag_end + 1;
-        if raw_text_element {
+        if is_plaintext_element {
+            cursor = bytes.len();
+        } else if raw_text_element {
             let closing_tag = if is_script_element {
                 "</script"
             } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"style") {
@@ -474,6 +478,8 @@ fn count_html_attribute_value(
             bytes[element_name_start..scan].eq_ignore_ascii_case(expected_element.as_bytes())
         });
         let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
+        let is_plaintext_element =
+            bytes[element_name_start..scan].eq_ignore_ascii_case(b"plaintext");
         let raw_text_element = is_script_element
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"title")
@@ -536,7 +542,9 @@ fn count_html_attribute_value(
             }
         }
         cursor = tag_end + 1;
-        if raw_text_element {
+        if is_plaintext_element {
+            cursor = bytes.len();
+        } else if raw_text_element {
             let closing_tag = if is_script_element {
                 "</script"
             } else if bytes[element_name_start..element_name_start + ("style".len())]
@@ -914,6 +922,17 @@ mod tests {
         let report = assess_insufficiency(html, &som);
 
         assert_eq!(report.canvas_elements, 0);
+        assert_eq!(report.svg_elements, 0);
+        assert_eq!(report.image_map_or_image_controls, 0);
+    }
+
+    #[test]
+    fn markup_like_text_after_plaintext_does_not_trigger_visual_evidence() {
+        let html = "<main><plaintext><svg></svg><map name='fake'></map><input type='image'>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
         assert_eq!(report.svg_elements, 0);
         assert_eq!(report.image_map_or_image_controls, 0);
     }
