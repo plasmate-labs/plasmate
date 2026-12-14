@@ -8296,6 +8296,24 @@ plasmate fetch https://example.test</code></pre>
     }
 
     #[test]
+    fn svg_role_img_is_case_insensitive() {
+        let html = r#"<main>
+  <svg id="mixed" role="IMG" aria-label="Brand mark"><circle cx="4" cy="4" r="3"></circle></svg>
+</main>"#;
+
+        let som = compile(html, "https://example.test/case-insensitive-svg").unwrap();
+        let image = som
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .find(|element| element.html_id.as_deref() == Some("mixed"))
+            .expect("case-insensitive role=img SVG should compile");
+
+        assert_eq!(image.role, ElementRole::Image);
+        assert_eq!(image.label.as_deref(), Some("Brand mark"));
+    }
+
+    #[test]
     fn svg_role_img_labelledby_compiles_as_image() {
         let html = r#"<!DOCTYPE html>
 <html><head><title>Brand</title></head>
