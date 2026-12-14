@@ -8298,7 +8298,7 @@ plasmate fetch https://example.test</code></pre>
     #[test]
     fn svg_role_img_is_case_insensitive() {
         let html = r#"<main>
-  <svg id="mixed" role="IMG" aria-label="Brand mark"><circle cx="4" cy="4" r="3"></circle></svg>
+  <svg id="mixed" role="IMG presentation" aria-label="Brand mark"><circle cx="4" cy="4" r="3"></circle></svg>
 </main>"#;
 
         let som = compile(html, "https://example.test/case-insensitive-svg").unwrap();
