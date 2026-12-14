@@ -20,7 +20,7 @@ use tracing::{debug, info, warn};
 use super::sessions::{SessionManager, SessionState};
 use super::trace::ReplayRequest;
 use crate::cache::store::{CacheLookup, SomCache};
-use crate::cdp::cookies::{cookie_from_cdp_params, Cookie};
+use crate::cdp::cookies::{cookie_from_cdp_params, domain_matches, Cookie};
 use crate::js::pipeline::{self, PipelineConfig};
 use crate::js::runtime::RuntimeConfig;
 use crate::js::worker::{self, EvaluationRequest, EvaluationResponse, JsWorkerError};
@@ -7068,13 +7068,13 @@ pub async fn handle_clear_cookies(arguments: &Value, sessions: &Arc<SessionManag
 
                     let mut cleared = 0;
                     for cookie in cookies_to_check {
-                        let domain_matches = params
+                        let matches_domain = params
                             .domain
                             .as_ref()
-                            .map(|d| cookie.domain.contains(d) || d.contains(&cookie.domain))
+                            .map(|d| domain_matches(d, &cookie.domain))
                             .unwrap_or(true);
 
-                        if domain_matches
+                        if matches_domain
                             && session.target.cookie_jar.remove_cookie(
                                 &cookie.name,
                                 &cookie.domain,

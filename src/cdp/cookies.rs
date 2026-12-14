@@ -393,7 +393,7 @@ pub fn parse_set_cookie_header(header_value: &str, request_url: &str) -> Option<
 }
 
 /// Check if a host matches a cookie domain.
-fn domain_matches(host: &str, cookie_domain: &str) -> bool {
+pub(crate) fn domain_matches(host: &str, cookie_domain: &str) -> bool {
     let cookie_domain = cookie_domain.trim_start_matches('.');
 
     // Exact match
@@ -944,5 +944,14 @@ mod tests {
         assert!(cookie.http_only);
         assert!(cookie.secure);
         assert_eq!(cookie.same_site, SameSite::None);
+    }
+
+    #[test]
+    fn domain_matching_requires_a_label_boundary() {
+        assert!(domain_matches("example.com", ".example.com"));
+        assert!(domain_matches("app.example.com", "example.com"));
+        assert!(domain_matches("EXAMPLE.COM", ".example.com"));
+        assert!(!domain_matches("notexample.com", "example.com"));
+        assert!(!domain_matches("example.com.evil.test", "example.com"));
     }
 }
