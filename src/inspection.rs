@@ -531,9 +531,13 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
         if raw_text_element {
             let closing_tag = if is_script_element {
                 "</script"
-            } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"style") {
+            } else if bytes[element_name_start..element_name_start + ("style".len())]
+                .eq_ignore_ascii_case(b"style")
+            {
                 "</style"
-            } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"title") {
+            } else if bytes[element_name_start..element_name_start + ("title".len())]
+                .eq_ignore_ascii_case(b"title")
+            {
                 "</title"
             } else {
                 "</textarea"
@@ -919,6 +923,20 @@ mod tests {
     fn uppercase_raw_text_closers_restore_following_image_control_evidence() {
         let html = format!(
             "<main><SCRIPT>const x = '<map name=\"fake\">';</SCRIPT><img usemap='#m'>{}</main>",
+            " ".repeat(1200)
+        );
+        let som = compiler::compile(&html, "https://example.com/").unwrap();
+
+        assert_eq!(
+            assess_insufficiency(&html, &som).image_map_or_image_controls,
+            1
+        );
+    }
+
+    #[test]
+    fn styled_markup_with_attributes_does_not_hide_following_image_controls() {
+        let html = format!(
+            "<main><style media='screen'>.fake {{ content: '<img usemap=\"#fake\">'; }}</style><img usemap='#m'>{}</main>",
             " ".repeat(1200)
         );
         let som = compiler::compile(&html, "https://example.com/").unwrap();
