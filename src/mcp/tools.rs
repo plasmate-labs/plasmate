@@ -20,7 +20,7 @@ use tracing::{debug, info, warn};
 use super::sessions::{SessionManager, SessionState};
 use super::trace::ReplayRequest;
 use crate::cache::store::{CacheLookup, SomCache};
-use crate::cdp::cookies::{cookie_from_cdp_params, Cookie};
+use crate::cdp::cookies::{cookie_from_cdp_params, domain_matches, Cookie};
 use crate::js::pipeline::{self, PipelineConfig};
 use crate::js::runtime::RuntimeConfig;
 use crate::js::worker::{self, EvaluationRequest, EvaluationResponse, JsWorkerError};
@@ -6819,12 +6819,7 @@ struct ClearCookiesParams {
 }
 
 fn validate_cookie_url(url: Option<&str>) -> Result<(), String> {
-    if url.is_some_and(|url| url.len() > MAX_MCP_URL_BYTES) {
-        return Err(format!(
-            "Invalid arguments: url exceeds {MAX_MCP_URL_BYTES} bytes"
-        ));
-    }
-    Ok(())
+    url.map_or(Ok(()), validate_mcp_url)
 }
 
 /// Get the tool definition for get_cookies.
@@ -6856,7 +6851,7 @@ pub fn get_cookies_definition() -> ToolDefinition {
 pub fn set_cookies_definition() -> ToolDefinition {
     ToolDefinition {
         name: "set_cookies".to_string(),
-        description: "Set cookies in a browser session. Use this to inject authentication cookies, set session tokens, or configure cookie-based state before navigating.".to_string(),
+        description: "Set cookies in a browser session. Use this to inject authentication cookies, set session tokens, or configure cookie-based state before navigating. The response reports how many entries were set and skipped, plus the skipped input positions, so malformed cookies are actionable.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -6991,28 +6986,32 @@ pub async fn handle_set_cookies(arguments: &Value, sessions: &Arc<SessionManager
     let result = sessions
         .with_session(&params.session_id, |session| {
             let mut set_count = 0;
+            let mut skipped_indices = Vec::new();
             for (index, cookie_params) in params.cookies.iter().enumerate() {
                 if let Some(cookie) = cookie_from_cdp_params(cookie_params) {
                     session.target.cookie_jar.set_cookie(cookie);
                     set_count += 1;
                 } else {
+                    skipped_indices.push(index);
                     warn!(
                         index,
                         "Skipping invalid cookie without logging cookie fields"
                     );
                 }
             }
-            set_count
+            (set_count, skipped_indices)
         })
         .await;
 
     match result {
-        Some(set_count) => {
+        Some((set_count, skipped_indices)) => {
             json!({
                 "content": [{
                     "type": "text",
                     "text": json!({
                         "set": set_count,
+                        "skipped": skipped_indices.len(),
+                        "skipped_indices": skipped_indices,
                         "session_id": params.session_id
                     }).to_string()
                 }]
@@ -7069,13 +7068,13 @@ pub async fn handle_clear_cookies(arguments: &Value, sessions: &Arc<SessionManag
 
                     let mut cleared = 0;
                     for cookie in cookies_to_check {
-                        let domain_matches = params
+                        let matches_domain = params
                             .domain
                             .as_ref()
-                            .map(|d| cookie.domain.contains(d) || d.contains(&cookie.domain))
+                            .map(|d| domain_matches(d, &cookie.domain))
                             .unwrap_or(true);
 
-                        if domain_matches
+                        if matches_domain
                             && session.target.cookie_jar.remove_cookie(
                                 &cookie.name,
                                 &cookie.domain,
@@ -8218,6 +8217,16 @@ mod tests {
         );
         assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES))).is_ok());
         assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES + 1))).is_err());
+        for invalid_url in [
+            "example.com",
+            "file:///tmp/cookies",
+            "https://user:secret@example.com",
+        ] {
+            assert!(
+                validate_cookie_url(Some(invalid_url)).is_err(),
+                "cookie URL filter should reject {invalid_url}"
+            );
+        }
     }
 
     fn stateful_worker_fixture() -> PathBuf {
@@ -20198,6 +20207,34 @@ mod tests {
         assert_eq!(summary["disabled_count"], 1);
         assert_eq!(summary["readonly_count"], 1);
         assert!(sessions.close_session(&session_id).await);
+    }
+
+    #[tokio::test]
+    async fn set_cookies_reports_skipped_invalid_entries() {
+        let sessions = Arc::new(SessionManager::new());
+        let session_id = sessions.create_session().await.unwrap();
+        let result = handle_set_cookies(
+            &json!({
+                "session_id": session_id,
+                "cookies": [
+                    {"name": "auth", "value": "token", "domain": "example.com"},
+                    {"name": "missing-domain", "value": "token"}
+                ]
+            }),
+            &sessions,
+        )
+        .await;
+
+        let text = result["content"][0]["text"].as_str().unwrap();
+        let response: serde_json::Value = serde_json::from_str(text).unwrap();
+        assert_eq!(response["set"], 1);
+        assert_eq!(response["skipped"], 1);
+        assert_eq!(response["skipped_indices"], serde_json::json!([1]));
+        assert!(
+            sessions
+                .close_session(response["session_id"].as_str().unwrap())
+                .await
+        );
     }
 
     #[test]

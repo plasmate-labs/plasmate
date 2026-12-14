@@ -8,7 +8,7 @@ use tracing::{info, warn};
 
 use super::messages::{ErrorCode, Response};
 use super::session::Session;
-use crate::cdp::cookies::{cookie_from_cdp_params, Cookie};
+use crate::cdp::cookies::{cookie_from_cdp_params, domain_matches, Cookie};
 use crate::network::intercept::{
     ErrorReason, FulfillParams, InterceptAction, InterceptRule, RequestOverrides, RequestPattern,
     RequestStage, ResourceType, ResponseOverrides, ResponseRule,
@@ -1353,11 +1353,11 @@ fn handle_cookies_clear(
 
         let mut cleared = 0;
         for cookie in cookies_to_check {
-            let domain_matches = domain
-                .map(|d| cookie.domain.contains(d) || d.contains(&cookie.domain))
+            let matches_domain = domain
+                .map(|d| domain_matches(d, &cookie.domain))
                 .unwrap_or(true);
 
-            if domain_matches
+            if matches_domain
                 && session
                     .cookies
                     .remove_cookie(&cookie.name, &cookie.domain, Some(&cookie.path))
