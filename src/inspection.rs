@@ -216,8 +216,8 @@ pub fn assess_insufficiency(html: &str, som: &Som) -> InsufficiencyReport {
     let canvas = count_html_element(&lower, "canvas");
     let svg = count_html_element(&lower, "svg");
     let image_map = count_html_element(&lower, "map")
-        + count_html_attribute_value(&lower, "usemap", None)
-        + count_html_attribute_value(&lower, "type", Some("image"));
+        + count_html_attribute_value(&lower, None, "usemap", None)
+        + count_html_attribute_value(&lower, Some("input"), "type", Some("image"));
     let mut reasons = Vec::new();
     if meaningful == 0 {
         reasons.push("meaningful_structure_empty");
@@ -431,7 +431,12 @@ fn count_html_element(html: &str, element: &str) -> usize {
     count
 }
 
-fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str>) -> usize {
+fn count_html_attribute_value(
+    html: &str,
+    element: Option<&str>,
+    attribute: &str,
+    expected: Option<&str>,
+) -> usize {
     fn is_attribute_name_char(byte: u8) -> bool {
         byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')
     }
@@ -465,6 +470,9 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
         while scan < tag_end && !bytes[scan].is_ascii_whitespace() && bytes[scan] != b'/' {
             scan += 1;
         }
+        let element_matches = element.is_none_or(|expected_element| {
+            bytes[element_name_start..scan].eq_ignore_ascii_case(expected_element.as_bytes())
+        });
         let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
         let raw_text_element = is_script_element
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
@@ -505,6 +513,7 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
                     scan += 1;
                 }
                 if name_matches
+                    && element_matches
                     && expected
                         .is_none_or(|value| bytes[value_start..scan].eq_ignore_ascii_case(value))
                 {
@@ -518,6 +527,7 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
                     scan += 1;
                 }
                 if name_matches
+                    && element_matches
                     && expected
                         .is_none_or(|value| bytes[value_start..scan].eq_ignore_ascii_case(value))
                 {
@@ -966,6 +976,18 @@ mod tests {
         let report = assess_insufficiency(html, &som);
 
         assert_eq!(report.image_map_or_image_controls, 2);
+        assert!(report
+            .reasons
+            .contains(&"image_map_or_image_control_evidence"));
+    }
+
+    #[test]
+    fn image_type_evidence_requires_an_input_control() {
+        let html = "<main><div type='image'></div><button type='image'>Decorative</button><input type='image'></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.image_map_or_image_controls, 1);
         assert!(report
             .reasons
             .contains(&"image_map_or_image_control_evidence"));
