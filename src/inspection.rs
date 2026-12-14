@@ -376,10 +376,6 @@ fn meaningful_elements(som: &Som) -> usize {
 }
 
 fn count_html_element(html: &str, element: &str) -> usize {
-    fn is_element_name_char(byte: u8) -> bool {
-        byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')
-    }
-
     let bytes = html.as_bytes();
     let element = element.as_bytes();
     let mut cursor = 0;
@@ -405,7 +401,7 @@ fn count_html_element(html: &str, element: &str) -> usize {
             continue;
         }
         let element_name_start = scan;
-        while scan < tag_end && is_element_name_char(bytes[scan]) {
+        while scan < tag_end && !bytes[scan].is_ascii_whitespace() && bytes[scan] != b'/' {
             scan += 1;
         }
         if bytes[element_name_start..scan].eq_ignore_ascii_case(element) {
@@ -874,6 +870,20 @@ mod tests {
     #[test]
     fn markup_like_text_does_not_trigger_canvas_or_svg_evidence() {
         let html = "<main><p>Charts are rendered in <code>&lt;svg&gt;</code>.</p><script>const x = '<canvas></canvas><svg></svg>';</script><!-- <canvas></canvas><svg></svg> --></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.canvas_elements, 0);
+        assert_eq!(report.svg_elements, 0);
+        assert!(!report.reasons.contains(&"canvas_heavy_structure"));
+        assert!(!report.reasons.contains(&"svg_heavy_structure"));
+    }
+
+    #[test]
+    fn punctuation_in_tag_names_does_not_trigger_native_visual_evidence() {
+        let html =
+            "<main><canvas.fake></canvas.fake><svg.fake></svg.fake><p>Readable copy</p></main>";
         let som = compiler::compile(html, "https://example.com/").unwrap();
 
         let report = assess_insufficiency(html, &som);
