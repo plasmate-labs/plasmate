@@ -4273,7 +4273,7 @@ struct ClosePageParams {
 pub fn open_page_definition() -> ToolDefinition {
     ToolDefinition {
         name: "open_page".to_string(),
-        description: "Open a URL in a persistent browser session. Returns a session_id, the initial SOM, and whether validated local page-state cache restored the SOM/effective HTML. Use this (instead of fetch_page) when you need to interact with the page - click buttons, fill forms, navigate, or run JavaScript. Pair with click, type_text, navigate_to, and evaluate. Use selector='main' or another targeted selector to reduce the initial response; class-string selectors such as selector='class^=card', selector='class$=featured', or selector='class*=feat' can target matching elements; selector='submit' and selector='reset' also include native form controls identified by their button type; the full SOM stays available for session interactions.".to_string(),
+        description: "Open a URL in a persistent browser session. Returns a session_id, the initial SOM, and whether validated local page-state cache restored the SOM/effective HTML. Use this (instead of fetch_page) when you need to interact with the page - click buttons, fill forms, navigate, or run JavaScript. Pair with click, type_text, navigate_to, and evaluate. Use selector='landmark' first to inventory page regions, then selector='main' or another targeted selector to reduce the initial response; class-string selectors such as selector='class^=card', selector='class$=featured', or selector='class*=feat' can target matching elements; selector='submit' and selector='reset' also include native form controls identified by their button type; the full SOM stays available for session interactions.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -5537,7 +5537,7 @@ fn validate_scroll_pixels(pixels: i32) -> Result<(), &'static str> {
 pub fn navigate_to_definition() -> ToolDefinition {
     ToolDefinition {
         name: "navigate_to".to_string(),
-        description: "Navigate to a new URL within an existing browser session. Returns the updated page SOM and whether validated local page-state cache restored the SOM/effective HTML. Use selector='main' or another targeted selector to reduce the response; class-string selectors such as selector='class^=card', selector='class$=featured', or selector='class*=feat' can target matching elements; the full SOM remains available for session interactions. Set trace=true to enable bounded, privacy-safe action tracing for subsequent session actions. Relative paths, query strings, fragments, and scheme-relative references resolve against the session's already-loaded page URL; pass an absolute http(s) URL when no page is loaded.".to_string(),
+        description: "Navigate to a new URL within an existing browser session. Returns the updated page SOM and whether validated local page-state cache restored the SOM/effective HTML. Use selector='landmark' first to inventory page regions, then selector='main' or another targeted selector to reduce the response; class-string selectors such as selector='class^=card', selector='class$=featured', or selector='class*=feat' can target matching elements; the full SOM remains available for session interactions. Set trace=true to enable bounded, privacy-safe action tracing for subsequent session actions. Relative paths, query strings, fragments, and scheme-relative references resolve against the session's already-loaded page URL; pass an absolute http(s) URL when no page is loaded.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -12163,6 +12163,7 @@ mod tests {
             MAX_MCP_SELECTOR_BYTES
         );
         assert!(definition.description.contains("trace=true"));
+        assert!(definition.description.contains("selector='landmark' first"));
         assert!(definition.description.contains("selector='class^=card'"));
         assert!(definition.description.contains("selector='class$=featured'"));
         assert!(definition.description.contains("selector='class*=feat'"));
