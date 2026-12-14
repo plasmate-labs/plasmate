@@ -5537,7 +5537,7 @@ fn validate_scroll_pixels(pixels: i32) -> Result<(), &'static str> {
 pub fn navigate_to_definition() -> ToolDefinition {
     ToolDefinition {
         name: "navigate_to".to_string(),
-        description: "Navigate to a new URL within an existing browser session. Returns the updated page SOM and whether validated local page-state cache restored the SOM/effective HTML. Use selector='main' or another targeted selector to reduce the response; the full SOM remains available for session interactions. Set trace=true to enable bounded, privacy-safe action tracing for subsequent session actions. Relative paths, query strings, fragments, and scheme-relative references resolve against the session's already-loaded page URL; pass an absolute http(s) URL when no page is loaded.".to_string(),
+        description: "Navigate to a new URL within an existing browser session. Returns the updated page SOM and whether validated local page-state cache restored the SOM/effective HTML. Use selector='main' or another targeted selector to reduce the response; class-string selectors such as selector='class^=card', selector='class$=featured', or selector='class*=feat' can target matching elements; the full SOM remains available for session interactions. Set trace=true to enable bounded, privacy-safe action tracing for subsequent session actions. Relative paths, query strings, fragments, and scheme-relative references resolve against the session's already-loaded page URL; pass an absolute http(s) URL when no page is loaded.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
@@ -12163,6 +12163,9 @@ mod tests {
             MAX_MCP_SELECTOR_BYTES
         );
         assert!(definition.description.contains("trace=true"));
+        assert!(definition.description.contains("selector='class^=card'"));
+        assert!(definition.description.contains("selector='class$=featured'"));
+        assert!(definition.description.contains("selector='class*=feat'"));
         let params = serde_json::from_value::<NavigateToParams>(json!({
             "session_id": "sess-1",
             "url": "https://example.com/",
