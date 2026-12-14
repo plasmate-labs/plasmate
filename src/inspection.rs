@@ -412,10 +412,12 @@ fn count_html_element(html: &str, element: &str) -> usize {
         let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
         let is_plaintext_element =
             bytes[element_name_start..scan].eq_ignore_ascii_case(b"plaintext");
+        let is_xmp_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"xmp");
         let raw_text_element = is_script_element
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"title")
-            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea");
+            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea")
+            || is_xmp_element;
         cursor = tag_end + 1;
         if is_plaintext_element {
             cursor = bytes.len();
@@ -426,6 +428,8 @@ fn count_html_element(html: &str, element: &str) -> usize {
                 "</style"
             } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"title") {
                 "</title"
+            } else if is_xmp_element {
+                "</xmp"
             } else {
                 "</textarea"
             };
@@ -480,10 +484,12 @@ fn count_html_attribute_value(
         let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
         let is_plaintext_element =
             bytes[element_name_start..scan].eq_ignore_ascii_case(b"plaintext");
+        let is_xmp_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"xmp");
         let raw_text_element = is_script_element
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"title")
-            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea");
+            || bytes[element_name_start..scan].eq_ignore_ascii_case(b"textarea")
+            || is_xmp_element;
         while scan < tag_end {
             while scan < tag_end && bytes[scan].is_ascii_whitespace() {
                 scan += 1;
@@ -555,6 +561,8 @@ fn count_html_attribute_value(
                 .eq_ignore_ascii_case(b"title")
             {
                 "</title"
+            } else if is_xmp_element {
+                "</xmp"
             } else {
                 "</textarea"
             };
@@ -935,6 +943,17 @@ mod tests {
 
         assert_eq!(report.svg_elements, 0);
         assert_eq!(report.image_map_or_image_controls, 0);
+    }
+
+    #[test]
+    fn markup_like_text_in_xmp_does_not_trigger_visual_evidence() {
+        let html = "<main><xmp><svg></svg><map name='fake'></map><input type='image'></xmp><svg></svg><input type='image'>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.svg_elements, 1);
+        assert_eq!(report.image_map_or_image_controls, 1);
     }
 
     #[test]
