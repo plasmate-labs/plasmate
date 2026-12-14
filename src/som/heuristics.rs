@@ -104,7 +104,8 @@ pub fn should_strip(node: &Handle) -> bool {
                                 .any(|role| role.eq_ignore_ascii_case("img"))
                     });
                     let has_attr_name = attrs.iter().any(|a| {
-                        a.name.local.as_ref() == "aria-label" || a.name.local.as_ref() == "title"
+                        (a.name.local.as_ref() == "aria-label" || a.name.local.as_ref() == "title")
+                            && !a.value.trim().is_empty()
                     });
                     let has_labelledby = attrs.iter().any(|a| {
                         a.name.local.as_ref() == "aria-labelledby"
