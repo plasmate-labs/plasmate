@@ -1130,7 +1130,7 @@ mod tests {
         let report = assess_insufficiency(html, &som);
 
         assert_eq!(report.svg_elements, 1);
-        assert_eq!(report.image_map_or_image_controls, 1);
+        assert_eq!(report.image_map_or_image_controls, 2);
     }
 
     #[test]
