@@ -212,8 +212,8 @@ pub fn build_report(
 pub fn assess_insufficiency(html: &str, som: &Som) -> InsufficiencyReport {
     let meaningful = meaningful_elements(som);
     let lower = html.to_ascii_lowercase();
-    let canvas = count_occurrences(&lower, "<canvas");
-    let svg = count_occurrences(&lower, "<svg");
+    let canvas = count_html_element(&lower, "canvas");
+    let svg = count_html_element(&lower, "svg");
     let image_map = count_html_element(&lower, "map")
         + count_html_attribute_value(&lower, "usemap", None)
         + count_html_attribute_value(&lower, "type", Some("image"));
@@ -373,10 +373,6 @@ fn meaningful_elements(som: &Som) -> usize {
         .iter()
         .map(|region| count(&region.elements))
         .sum()
-}
-
-fn count_occurrences(haystack: &str, needle: &str) -> usize {
-    haystack.match_indices(needle).count()
 }
 
 fn count_html_element(html: &str, element: &str) -> usize {
@@ -857,6 +853,19 @@ mod tests {
         assert!(!report
             .reasons
             .contains(&"image_map_or_image_control_evidence"));
+    }
+
+    #[test]
+    fn markup_like_text_does_not_trigger_canvas_or_svg_evidence() {
+        let html = "<main><p>Charts are rendered in <code>&lt;svg&gt;</code>.</p><script>const x = '<canvas></canvas><svg></svg>';</script><!-- <canvas></canvas><svg></svg> --></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.canvas_elements, 0);
+        assert_eq!(report.svg_elements, 0);
+        assert!(!report.reasons.contains(&"canvas_heavy_structure"));
+        assert!(!report.reasons.contains(&"svg_heavy_structure"));
     }
 
     #[test]
