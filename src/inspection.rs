@@ -415,6 +415,8 @@ fn count_html_element(html: &str, element: &str) -> usize {
             bytes[element_name_start..scan].eq_ignore_ascii_case(b"plaintext");
         let is_xmp_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"xmp");
         let is_template_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"template");
+        let is_declarative_shadow_template = is_template_element
+            && template_has_declarative_shadow_attr(bytes, tag_start + 1, tag_end);
         let raw_text_element = is_script_element
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"title")
@@ -423,7 +425,7 @@ fn count_html_element(html: &str, element: &str) -> usize {
         cursor = tag_end + 1;
         if is_plaintext_element {
             cursor = bytes.len();
-        } else if is_template_element {
+        } else if is_template_element && !is_declarative_shadow_template {
             cursor = find_template_close(html, cursor).unwrap_or(bytes.len());
         } else if raw_text_element {
             let closing_tag = if is_script_element {
@@ -490,6 +492,8 @@ fn count_html_attribute_value(
             bytes[element_name_start..scan].eq_ignore_ascii_case(b"plaintext");
         let is_xmp_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"xmp");
         let is_template_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"template");
+        let is_declarative_shadow_template = is_template_element
+            && template_has_declarative_shadow_attr(bytes, tag_start + 1, tag_end);
         let raw_text_element = is_script_element
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"title")
@@ -555,7 +559,7 @@ fn count_html_attribute_value(
         cursor = tag_end + 1;
         if is_plaintext_element {
             cursor = bytes.len();
-        } else if is_template_element {
+        } else if is_template_element && !is_declarative_shadow_template {
             cursor = find_template_close(html, cursor).unwrap_or(bytes.len());
         } else if raw_text_element {
             let closing_tag = if is_script_element {
@@ -577,6 +581,62 @@ fn count_html_attribute_value(
         }
     }
     count
+}
+
+fn template_has_declarative_shadow_attr(bytes: &[u8], start: usize, end: usize) -> bool {
+    fn is_attribute_name_char(byte: u8) -> bool {
+        byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')
+    }
+
+    let mut scan = start;
+    while scan < end && !bytes[scan].is_ascii_whitespace() && bytes[scan] != b'/' {
+        scan += 1;
+    }
+    while scan < end {
+        while scan < end && (bytes[scan].is_ascii_whitespace() || bytes[scan] == b'/') {
+            scan += 1;
+        }
+        if scan >= end {
+            break;
+        }
+        let name_start = scan;
+        while scan < end && is_attribute_name_char(bytes[scan]) {
+            scan += 1;
+        }
+        if name_start == scan {
+            scan += 1;
+            continue;
+        }
+        if bytes[name_start..scan].eq_ignore_ascii_case(b"shadowrootmode")
+            || bytes[name_start..scan].eq_ignore_ascii_case(b"shadowroot")
+        {
+            return true;
+        }
+        while scan < end && bytes[scan].is_ascii_whitespace() {
+            scan += 1;
+        }
+        if scan < end && bytes[scan] == b'=' {
+            scan += 1;
+            while scan < end && bytes[scan].is_ascii_whitespace() {
+                scan += 1;
+            }
+            if scan < end && matches!(bytes[scan], b'"' | b'\'') {
+                let quote = bytes[scan];
+                scan += 1;
+                while scan < end && bytes[scan] != quote {
+                    scan += 1;
+                }
+                if scan < end {
+                    scan += 1;
+                }
+            } else {
+                while scan < end && !bytes[scan].is_ascii_whitespace() {
+                    scan += 1;
+                }
+            }
+        }
+    }
+    false
 }
 
 fn find_template_close(html: &str, start: usize) -> Option<usize> {
@@ -1054,6 +1114,17 @@ mod tests {
     #[test]
     fn markup_like_text_in_template_does_not_trigger_visual_evidence() {
         let html = "<main><template><svg></svg><map name='fake'></map><input type='image'></template><svg></svg><input type='image'></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.svg_elements, 1);
+        assert_eq!(report.image_map_or_image_controls, 1);
+    }
+
+    #[test]
+    fn markup_like_text_in_declarative_shadow_template_triggers_visual_evidence() {
+        let html = "<main><template shadowrootmode='open'><svg></svg><map name='fake'></map><input type='image'></template></main>";
         let som = compiler::compile(html, "https://example.com/").unwrap();
 
         let report = assess_insufficiency(html, &som);
