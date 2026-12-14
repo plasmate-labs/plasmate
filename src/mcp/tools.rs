@@ -4273,7 +4273,7 @@ struct ClosePageParams {
 pub fn open_page_definition() -> ToolDefinition {
     ToolDefinition {
         name: "open_page".to_string(),
-        description: "Open a URL in a persistent browser session. Returns a session_id, the initial SOM, and whether validated local page-state cache restored the SOM/effective HTML. Use this (instead of fetch_page) when you need to interact with the page - click buttons, fill forms, navigate, or run JavaScript. Pair with click, type_text, navigate_to, and evaluate. Use selector='main' or another targeted selector to reduce the initial response; class-string selectors such as selector='class^=card' can target matching elements; selector='submit' and selector='reset' also include native form controls identified by their button type; the full SOM stays available for session interactions.".to_string(),
+        description: "Open a URL in a persistent browser session. Returns a session_id, the initial SOM, and whether validated local page-state cache restored the SOM/effective HTML. Use this (instead of fetch_page) when you need to interact with the page - click buttons, fill forms, navigate, or run JavaScript. Pair with click, type_text, navigate_to, and evaluate. Use selector='main' or another targeted selector to reduce the initial response; class-string selectors such as selector='class^=card', selector='class$=featured', or selector='class*=feat' can target matching elements; selector='submit' and selector='reset' also include native form controls identified by their button type; the full SOM stays available for session interactions.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
