@@ -538,17 +538,21 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
 
 fn find_raw_text_close(html: &str, start: usize, closing_tag: &str) -> Option<usize> {
     let bytes = html.as_bytes();
+    let closing_tag = closing_tag.as_bytes();
     let mut cursor = start;
-    while let Some(relative_start) = html[cursor..].find(closing_tag) {
+    while let Some(relative_start) = html[cursor..].find('<') {
         let tag_start = cursor + relative_start;
         let tag_end = tag_start + closing_tag.len();
         if bytes
-            .get(tag_end)
-            .is_none_or(|byte| byte.is_ascii_whitespace() || matches!(byte, b'>' | b'/'))
+            .get(tag_start..tag_end)
+            .is_some_and(|tag| tag.eq_ignore_ascii_case(closing_tag))
+            && bytes
+                .get(tag_end)
+                .is_none_or(|byte| byte.is_ascii_whitespace() || matches!(byte, b'>' | b'/'))
         {
             return Some(tag_start);
         }
-        cursor = tag_end;
+        cursor = tag_start + 1;
     }
     None
 }
@@ -875,6 +879,20 @@ mod tests {
         assert_eq!(
             assess_insufficiency(html, &som).image_map_or_image_controls,
             0
+        );
+    }
+
+    #[test]
+    fn uppercase_raw_text_closers_restore_following_image_control_evidence() {
+        let html = format!(
+            "<main><SCRIPT>const x = '<map name=\"fake\">';</SCRIPT><img usemap='#m'>{}</main>",
+            " ".repeat(1200)
+        );
+        let som = compiler::compile(&html, "https://example.com/").unwrap();
+
+        assert_eq!(
+            assess_insufficiency(&html, &som).image_map_or_image_controls,
+            1
         );
     }
 
