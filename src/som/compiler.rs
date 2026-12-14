@@ -1362,7 +1362,10 @@ fn interactive_node_to_element(
         let accessible_name = label.as_deref().or(text.as_deref()).unwrap_or("");
         let raw_id = generate_element_id(origin, role.as_str(), accessible_name, dom_path);
         let id = id_tracker.register(raw_id);
-        let actions = if inherited_inert || has_attr(&attr_pairs, "inert") {
+        let actions = if inherited_inert
+            || has_attr(&attr_pairs, "inert")
+            || actions_blocked_by_disabled_state(tag, &attr_pairs, inherited_disabled)
+        {
             None
         } else {
             actions_for_role(&role, tag, &attr_pairs)
@@ -1479,7 +1482,10 @@ fn node_to_element(
             let accessible_name = label.as_deref().or(text.as_deref()).unwrap_or("");
             let raw_id = generate_element_id(origin, role.as_str(), accessible_name, dom_path);
             let id = id_tracker.register(raw_id);
-            let actions = if inherited_inert || has_attr(&attr_pairs, "inert") {
+            let actions = if inherited_inert
+                || has_attr(&attr_pairs, "inert")
+                || actions_blocked_by_disabled_state(tag, &attr_pairs, inherited_disabled)
+            {
                 None
             } else {
                 actions_for_role(&role, tag, &attr_pairs)
@@ -1997,6 +2003,19 @@ fn actions_for_role(
     } else {
         Some(actions)
     }
+}
+
+fn actions_blocked_by_disabled_state(
+    tag: &str,
+    attrs: &[(String, String)],
+    inherited_disabled: bool,
+) -> bool {
+    if has_aria_true(attrs, "aria-disabled") {
+        return true;
+    }
+
+    matches!(tag, "button" | "input" | "select" | "textarea")
+        && (inherited_disabled || has_attr(attrs, "disabled"))
 }
 
 fn contenteditable_type_role(tag: &str, attrs: &[(String, String)]) -> Option<ElementRole> {
@@ -6127,6 +6146,58 @@ mod tests {
         assert_eq!(
             nested.attrs.as_ref().and_then(|attrs| attrs.get("inert")),
             Some(&json!(true))
+        );
+
+        let active = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("active"))
+            .expect("active button should compile");
+        assert_eq!(
+            active.actions.as_deref(),
+            Some(["click".to_string()].as_slice())
+        );
+    }
+
+    #[test]
+    fn test_disabled_controls_do_not_advertise_actions() {
+        let som = compile(
+            r#"
+                <main>
+                    <button id="direct" disabled>Direct</button>
+                    <fieldset disabled>
+                        <input id="inherited" value="blocked">
+                    </fieldset>
+                    <button id="aria" aria-disabled="true">ARIA</button>
+                    <fieldset disabled>
+                        <a id="link" href="/still-active">Link</a>
+                    </fieldset>
+                    <button id="active">Active</button>
+                </main>
+            "#,
+            "https://example.test/disabled",
+        )
+        .unwrap();
+        let elements: Vec<_> = som
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .collect();
+
+        for id in ["direct", "inherited", "aria"] {
+            let element = elements
+                .iter()
+                .find(|element| element.html_id.as_deref() == Some(id))
+                .unwrap_or_else(|| panic!("missing disabled control {id}"));
+            assert_eq!(element.actions, None, "disabled control {id}: {element:?}");
+        }
+
+        let link = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("link"))
+            .expect("links remain active inside disabled fieldsets");
+        assert_eq!(
+            link.actions.as_deref(),
+            Some(["click".to_string()].as_slice())
         );
 
         let active = elements
