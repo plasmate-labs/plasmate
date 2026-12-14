@@ -127,6 +127,7 @@ pub struct CompactElement {
 pub struct InsufficiencyReport {
     pub meaningful_elements: usize,
     pub canvas_elements: usize,
+    pub svg_elements: usize,
     pub image_map_or_image_controls: usize,
     pub insufficient: bool,
     pub reasons: Vec<&'static str>,
@@ -215,8 +216,8 @@ pub fn assess_insufficiency(html: &str, som: &Som) -> InsufficiencyReport {
     let canvas = count_html_element(&lower, "canvas");
     let svg = count_html_element(&lower, "svg");
     let image_map = count_html_element(&lower, "map")
-        + count_html_attribute_value(&lower, "usemap", None)
-        + count_html_attribute_value(&lower, "type", Some("image"));
+        + count_html_attribute_value(&lower, None, "usemap", None)
+        + count_html_attribute_value(&lower, Some("input"), "type", Some("image"));
     let mut reasons = Vec::new();
     if meaningful == 0 {
         reasons.push("meaningful_structure_empty");
@@ -235,6 +236,7 @@ pub fn assess_insufficiency(html: &str, som: &Som) -> InsufficiencyReport {
     InsufficiencyReport {
         meaningful_elements: meaningful,
         canvas_elements: canvas,
+        svg_elements: svg,
         image_map_or_image_controls: image_map,
         insufficient: !reasons.is_empty(),
         reasons,
@@ -376,10 +378,6 @@ fn meaningful_elements(som: &Som) -> usize {
 }
 
 fn count_html_element(html: &str, element: &str) -> usize {
-    fn is_element_name_char(byte: u8) -> bool {
-        byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')
-    }
-
     let bytes = html.as_bytes();
     let element = element.as_bytes();
     let mut cursor = 0;
@@ -405,7 +403,7 @@ fn count_html_element(html: &str, element: &str) -> usize {
             continue;
         }
         let element_name_start = scan;
-        while scan < tag_end && is_element_name_char(bytes[scan]) {
+        while scan < tag_end && !bytes[scan].is_ascii_whitespace() && bytes[scan] != b'/' {
             scan += 1;
         }
         if bytes[element_name_start..scan].eq_ignore_ascii_case(element) {
@@ -433,7 +431,12 @@ fn count_html_element(html: &str, element: &str) -> usize {
     count
 }
 
-fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str>) -> usize {
+fn count_html_attribute_value(
+    html: &str,
+    element: Option<&str>,
+    attribute: &str,
+    expected: Option<&str>,
+) -> usize {
     fn is_attribute_name_char(byte: u8) -> bool {
         byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')
     }
@@ -467,6 +470,9 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
         while scan < tag_end && !bytes[scan].is_ascii_whitespace() && bytes[scan] != b'/' {
             scan += 1;
         }
+        let element_matches = element.is_none_or(|expected_element| {
+            bytes[element_name_start..scan].eq_ignore_ascii_case(expected_element.as_bytes())
+        });
         let is_script_element = bytes[element_name_start..scan].eq_ignore_ascii_case(b"script");
         let raw_text_element = is_script_element
             || bytes[element_name_start..scan].eq_ignore_ascii_case(b"style")
@@ -507,6 +513,7 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
                     scan += 1;
                 }
                 if name_matches
+                    && element_matches
                     && expected
                         .is_none_or(|value| bytes[value_start..scan].eq_ignore_ascii_case(value))
                 {
@@ -520,6 +527,7 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
                     scan += 1;
                 }
                 if name_matches
+                    && element_matches
                     && expected
                         .is_none_or(|value| bytes[value_start..scan].eq_ignore_ascii_case(value))
                 {
@@ -531,9 +539,13 @@ fn count_html_attribute_value(html: &str, attribute: &str, expected: Option<&str
         if raw_text_element {
             let closing_tag = if is_script_element {
                 "</script"
-            } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"style") {
+            } else if bytes[element_name_start..element_name_start + ("style".len())]
+                .eq_ignore_ascii_case(b"style")
+            {
                 "</style"
-            } else if bytes[element_name_start..scan].eq_ignore_ascii_case(b"title") {
+            } else if bytes[element_name_start..element_name_start + ("title".len())]
+                .eq_ignore_ascii_case(b"title")
+            {
                 "</title"
             } else {
                 "</textarea"
@@ -881,6 +893,20 @@ mod tests {
     }
 
     #[test]
+    fn punctuation_in_tag_names_does_not_trigger_native_visual_evidence() {
+        let html =
+            "<main><canvas.fake></canvas.fake><svg.fake></svg.fake><p>Readable copy</p></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.canvas_elements, 0);
+        assert_eq!(report.svg_elements, 0);
+        assert!(!report.reasons.contains(&"canvas_heavy_structure"));
+        assert!(!report.reasons.contains(&"svg_heavy_structure"));
+    }
+
+    #[test]
     fn markup_like_text_in_rcdata_does_not_trigger_visual_evidence() {
         let html = "<main><title><svg></svg><map name='fake'></map></title><textarea><canvas></canvas><img usemap='#fake'></textarea></main>";
         let som = compiler::compile(html, "https://example.com/").unwrap();
@@ -930,12 +956,38 @@ mod tests {
     }
 
     #[test]
+    fn styled_markup_with_attributes_does_not_hide_following_image_controls() {
+        let html = format!(
+            "<main><style media='screen'>.fake {{ content: '<img usemap=\"#fake\">'; }}</style><img usemap='#m'>{}</main>",
+            " ".repeat(1200)
+        );
+        let som = compiler::compile(&html, "https://example.com/").unwrap();
+
+        assert_eq!(
+            assess_insufficiency(&html, &som).image_map_or_image_controls,
+            1
+        );
+    }
+
+    #[test]
     fn uppercase_image_attributes_trigger_image_control_evidence() {
         let html = "<main><INPUT TYPE = 'IMAGE'><IMG USEMAP = '#m'><SCRIPT>const x = \"<img usemap='#m'>\";</SCRIPT></main>";
         let som = compiler::compile(html, "https://example.com/").unwrap();
         let report = assess_insufficiency(html, &som);
 
         assert_eq!(report.image_map_or_image_controls, 2);
+        assert!(report
+            .reasons
+            .contains(&"image_map_or_image_control_evidence"));
+    }
+
+    #[test]
+    fn image_type_evidence_requires_an_input_control() {
+        let html = "<main><div type='image'></div><button type='image'>Decorative</button><input type='image'></main>";
+        let som = compiler::compile(html, "https://example.com/").unwrap();
+        let report = assess_insufficiency(html, &som);
+
+        assert_eq!(report.image_map_or_image_controls, 1);
         assert!(report
             .reasons
             .contains(&"image_map_or_image_control_evidence"));
