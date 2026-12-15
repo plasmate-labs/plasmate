@@ -10,7 +10,7 @@ use super::types::{Element, ElementRole, RegionRole, ShadowRoot, Som};
 pub const MAX_SELECTOR_BYTES: usize = 256;
 
 const UNKNOWN_SELECTOR_GUIDANCE: &str =
-    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, visible/shown/displayed/not-hidden for elements not marked hidden, current or current item/current-item/current_items/current-items for the aria-current item, selected for aria-selected, expanded/open or collapsed/closed for disclosure state, pressed/unpressed, busy/loading or not-busy/loaded, checked/unchecked or checked=true/false (including aria-checked=true/false), indeterminate/mixed or checked=mixed/aria-checked=mixed, disabled/enabled, inert/not-inert, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> / accesskey=<value> / accesskey~=<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
+    "try selector='landmark' (or 'all-regions') to discover regions, selector='main' for token-saving page content, selector='heading' or selector='h1' through selector='h6' for headings, interactive for controls, menuitem/menu-item/menu item/menu list item for menu controls, visible/shown/displayed/not-hidden for elements not marked hidden, current or current item/current-item/current_items/current-items for the aria-current item, selected for aria-selected, expanded/open or collapsed/closed for disclosure state, pressed/unpressed, busy/loading or not-busy/loaded/not-loaded, checked/unchecked or checked=true/false (including aria-checked=true/false), indeterminate/mixed or checked=mixed/aria-checked=mixed, disabled/enabled, inert/not-inert, required/optional, or readonly/locked/editable/writable for control state, then role=<region> (main, nav, or content), role=<element> (button or link), action:<verb>, accesskey or accesskey:<value> / accesskey=<value> / accesskey~=<value> for keyboard shortcuts, label:<text>, text:<text>, name:<text>, placeholder:<text>, title:<text>, aria-label:<text>, aria-description:<text>, accessible-name:<text>, or alt:<text>, [aria-pressed] / [aria-selected] / [aria-braillelabel] / [inert] / [lang] / [dir] for metadata and state, #id, .class, class^=<prefix>, class$=<suffix>, class*=<substring>, testid=<value>, data-testid=<value>, or [aria-label] / [data-*]";
 
 /// Filter a SOM to a specific region or element by semantic selector.
 ///
@@ -1239,6 +1239,9 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "not-busy"
             | "not_busy"
             | "loaded"
+            | "not loaded"
+            | "not-loaded"
+            | "not_loaded"
             | "aria-busy"
             | "aria_busy"
             | "aria busy"
@@ -1252,10 +1255,38 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria busy:true"
             | "loading=true"
             | "loading:true"
+            | "not-busy=true"
+            | "not-busy:true"
+            | "not_busy=true"
+            | "not_busy:true"
+            | "loaded=true"
+            | "loaded:true"
+            | "not-loaded=true"
+            | "not-loaded:true"
+            | "not_loaded=true"
+            | "not_loaded:true"
+            | "not loaded=true"
+            | "not loaded:true"
+            | "not-busy=false"
+            | "not-busy:false"
+            | "not_busy=false"
+            | "not_busy:false"
+            | "loaded=false"
+            | "loaded:false"
+            | "not-loaded=false"
+            | "not-loaded:false"
+            | "not_loaded=false"
+            | "not_loaded:false"
+            | "not loaded=false"
+            | "not loaded:false"
             | "not-loading=false"
             | "not-loading:false"
             | "not_loading=false"
             | "not_loading:false"
+            | "not-loading=true"
+            | "not-loading:true"
+            | "not_loading=true"
+            | "not_loading:true"
             | "loading=false"
             | "loading:false"
             | "busy=false"
@@ -1273,16 +1304,35 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "not-busy"
                 | "not_busy"
                 | "loaded"
+                | "not loaded"
+                | "not-loaded"
+                | "not_loaded"
                 | "not loading"
                 | "not-loading"
                 | "not_loading"
                 | "idle"
+                | "not-busy=true"
+                | "not-busy:true"
+                | "not_busy=true"
+                | "not_busy:true"
+                | "loaded=true"
+                | "loaded:true"
+                | "not-loaded=true"
+                | "not-loaded:true"
+                | "not_loaded=true"
+                | "not_loaded:true"
+                | "not loaded=true"
+                | "not loaded:true"
                 | "loading=false"
                 | "loading:false"
                 | "not-loading=false"
                 | "not-loading:false"
                 | "not_loading=false"
                 | "not_loading:false"
+                | "not-loading=true"
+                | "not-loading:true"
+                | "not_loading=true"
+                | "not_loading:true"
                 | "busy=false"
                 | "busy:false"
                 | "aria-busy=false"
@@ -10153,7 +10203,15 @@ mod tests {
         som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "false"}));
         som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
 
-        for selector in ["not-busy", "not_busy", "not busy", "loaded"] {
+        for selector in [
+            "not-busy",
+            "not_busy",
+            "not busy",
+            "loaded",
+            "not-loaded",
+            "not_loaded",
+            "not loaded",
+        ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
                 .regions
@@ -10219,6 +10277,69 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_inverse_busy_aliases_accept_explicit_boolean_values() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
+
+        for selector in [
+            "not-busy=true",
+            "not-busy:true",
+            "not_busy=true",
+            "not_busy:true",
+            "loaded=true",
+            "loaded:true",
+            "not-loaded=true",
+            "not-loaded:true",
+            "not_loaded=true",
+            "not_loaded:true",
+            "not loaded=true",
+            "not loaded:true",
+            "not-loading=true",
+            "not-loading:true",
+            "not_loading=true",
+            "not_loading:true",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e2"], "selector: {selector}");
+        }
+
+        for selector in [
+            "not-busy=false",
+            "not-busy:false",
+            "not_busy=false",
+            "not_busy:false",
+            "loaded=false",
+            "loaded:false",
+            "not-loaded=false",
+            "not-loaded:false",
+            "not_loaded=false",
+            "not_loaded:false",
+            "not loaded=false",
+            "not loaded:false",
+            "not-loading=false",
+            "not-loading:false",
+            "not_loading=false",
+            "not_loading:false",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e1"], "selector: {selector}");
         }
     }
 
