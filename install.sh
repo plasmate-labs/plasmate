@@ -10,6 +10,10 @@ set -e
 REPO="plasmate-labs/plasmate"
 BINARY="plasmate"
 TAG="${PLASMATE_VERSION:-}"
+# Accept a CLI version (0.5.1) as well as a release tag (v0.5.1 or nightly).
+case "$TAG" in
+    [0-9]*.[0-9]*.[0-9]*) TAG="v$TAG" ;;
+esac
 
 # Colors
 RED='\033[0;31m'
