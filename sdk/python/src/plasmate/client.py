@@ -168,7 +168,10 @@ def _extract_last_json(text: str) -> Any:
     if not text:
         return None
 
-    stripped = text.strip()
+    # Some subprocess/stdio wrappers preserve a UTF-8 BOM at the beginning of
+    # their decoded output. Treat it like transport whitespace so a valid MCP
+    # response is not rejected before the fallback scans run.
+    stripped = text.lstrip("\ufeff").strip()
 
     # Phase 1: clean output — try the whole string first
     try:
