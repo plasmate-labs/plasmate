@@ -88,6 +88,10 @@ main() {
     # Check the download before replacing a working installation.
     local version
     version=$("$tmp" --version) || error "Downloaded ${artifact} cannot run. Installation aborted."
+    case "$version" in
+        "plasmate "[0-9]*.[0-9]*.[0-9]*) ;;
+        *) error "Downloaded ${artifact} did not report a Plasmate version. Installation aborted." ;;
+    esac
     mv "$tmp" "${install_dir}/${BINARY}"
     trap - EXIT
 
