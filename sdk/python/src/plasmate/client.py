@@ -171,7 +171,7 @@ def _extract_last_json(text: str) -> Any:
     # Some subprocess/stdio wrappers preserve a UTF-8 BOM at the beginning of
     # their decoded output. Treat it like transport whitespace so a valid MCP
     # response is not rejected before the fallback scans run.
-    stripped = text.lstrip("\ufeff").strip()
+    stripped = text.strip().lstrip("\ufeff").strip()
 
     # Phase 1: clean output — try the whole string first
     try:
@@ -182,7 +182,7 @@ def _extract_last_json(text: str) -> Any:
     # Phase 2: JSON on its own line (common when Plasmate emits a status line
     # such as "Fetching …" before outputting the SOM)
     for line in reversed(stripped.splitlines()):
-        line = line.lstrip("\ufeff").strip()
+        line = line.strip().lstrip("\ufeff").strip()
         if not line:
             continue
         try:
