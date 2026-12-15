@@ -88,6 +88,24 @@ main() {
     info "Downloading ${url}..."
     download "$url" "$tmp" || error "Download failed. Check for ${artifact} in the ${TAG:-latest} release at github.com/${REPO}/releases"
 
+    # Verify the release bytes before running even the version probe.
+    local manifest expected actual
+    manifest=$(mktemp "${install_dir}/.plasmate-checksums.XXXXXX")
+    trap 'rm -f "$tmp" "$manifest"' EXIT
+    download "${url%/*}/checksums.txt" "$manifest" || error "Cannot download release checksums."
+    # GitHub flattens the artifact directories used by the release workflow.
+    expected=$(awk -v name="$artifact" '$2 == name || $2 == name "/" name { print $1 }' "$manifest")
+    [ -n "$expected" ] || error "No release checksum for ${artifact}."
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual=$(sha256sum < "$tmp")
+    elif command -v shasum >/dev/null 2>&1; then
+        actual=$(shasum -a 256 < "$tmp")
+    else
+        error "Install sha256sum or shasum to verify the download."
+    fi
+    [ "${actual%% *}" = "$expected" ] || error "SHA-256 mismatch for ${artifact}. Installation aborted."
+    rm -f "$manifest"
+
     chmod +x "$tmp"
     # Check the download before replacing a working installation.
     local version
