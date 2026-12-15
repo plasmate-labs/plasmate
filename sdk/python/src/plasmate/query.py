@@ -163,12 +163,14 @@ def find_by_html_id(som: Som, html_id: str) -> Optional[SomElement]:
 
 def find_by_test_id(som: Som, test_id: str) -> Optional[SomElement]:
     """Find a single element by its stable test locator attribute."""
-    normalized_test_id = test_id.casefold()
+    normalized_test_id = _normalize_test_id(test_id)
+    if not normalized_test_id:
+        return None
     for element in flat_elements(som):
         if (
             element.attrs is not None
             and element.attrs.test_id is not None
-            and element.attrs.test_id.casefold() == normalized_test_id
+            and _normalize_test_id(element.attrs.test_id) == normalized_test_id
         ):
             return element
     return None
@@ -955,7 +957,13 @@ def get_action_plan_index(
             value = item.get(source_key)
             if bucket_key == "by_label" and isinstance(value, str):
                 value = _normalize_label_text(value)
-            if isinstance(value, str) and value not in index[bucket_key]:
+            elif bucket_key == "by_test_id" and isinstance(value, str):
+                value = _normalize_test_id(value)
+            if (
+                isinstance(value, str)
+                and value
+                and value not in index[bucket_key]
+            ):
                 index[bucket_key][value] = item
         access_key = item.get("accesskey")
         if isinstance(access_key, str):
@@ -1017,6 +1025,8 @@ def find_action_target(
             lookup_value = (
                 value.strip().casefold()
                 if bucket == "by_access_key"
+                else _normalize_test_id(value)
+                if bucket == "by_test_id"
                 else value
             )
             found = index[bucket].get(lookup_value)
@@ -1048,6 +1058,11 @@ def find_action_target(
         )
     if by == "accesskey":
         return index["by_access_key"].get(value.strip().casefold())
+    if by == "test_id":
+        normalized_test_id = _normalize_test_id(value)
+        if not normalized_test_id:
+            return None
+        return index["by_test_id"].get(normalized_test_id)
     if by != "label":
         return index[buckets[by]].get(_normalize_href(value) if by == "href" else value)
     normalized_value = _normalize_label_text(value)
@@ -1656,6 +1671,11 @@ def _normalize_label_text(value: str) -> str:
     return " ".join(
         value.replace("\u200b", " ").replace("\u2060", " ").replace("\ufeff", " ").split()
     )
+
+
+def _normalize_test_id(value: str) -> str:
+    """Normalize test locators like the native selector and sibling SDKs."""
+    return _normalize_label_text(value).casefold()
 
 
 def _label_candidates(element: SomElement) -> List[str]:

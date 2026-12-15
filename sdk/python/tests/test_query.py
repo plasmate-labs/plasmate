@@ -478,6 +478,16 @@ class TestFindByTestId:
         assert element is not None
         assert element.id == "e5"
 
+    def test_normalizes_test_id_whitespace(self, sample_som: Som) -> None:
+        sample_som.regions[1].elements[2].attrs = ElementAttrs(test_id="save  button")
+        element = find_by_test_id(sample_som, "  SAVE\nBUTTON  ")
+        assert element is not None
+        assert element.id == "e5"
+
+    def test_ignores_whitespace_only_test_id_in_action_index(self, sample_som: Som) -> None:
+        sample_som.regions[1].elements[2].attrs = ElementAttrs(test_id="   ")
+        assert find_action_target(sample_som, "   ") is None
+
     def test_returns_none_for_missing_test_id(self, sample_som: Som) -> None:
         assert find_by_test_id(sample_som, "missing-test-id") is None
 
@@ -1773,6 +1783,7 @@ class TestGetActionPlan:
         assert find_action_target(som, "settings-save") == save
         assert find_action_target(som, "Save", by="label") == save
         assert find_action_target(som, "settings-save", by="test_id") == save
+        assert find_action_target(som, " SETTINGS-SAVE ", by="test_id") == save
         assert find_action_target(som, " /billing ") == billing
         assert find_action_target(som, " /billing ", by="href") == billing
         assert find_action_target_by_id(som, "e_save") == save
