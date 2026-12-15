@@ -17,6 +17,16 @@ The installer uses `/usr/local/bin` when writable and `$HOME/.local/bin`
 otherwise. If it prints a PATH command, run that command in your current
 shell and add it to your shell profile for future sessions.
 
+If your CI runner has a read-only home directory, set `PLASMATE_INSTALL_DIR`
+to an absolute path in a writable workspace. The installer creates the directory.
+Pass the variable to `sh` on the receiving side of the pipe.
+
+```sh
+curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR="$PWD/.tools/bin" sh
+export PATH="$PWD/.tools/bin:$PATH"
+plasmate --version
+```
+
 For a manual install, choose the [release binary for your platform](quickstart#from-github-releases).
 If you have a Rust toolchain, you can also build and install the CLI with
 `cargo install plasmate`.

@@ -3,7 +3,7 @@
 # Usage: curl -fsSL https://plasmate.app/install.sh | sh
 #
 # Downloads the latest Plasmate binary for your platform.
-# Installs to /usr/local/bin (or ~/.local/bin if no sudo).
+# Set PLASMATE_INSTALL_DIR to override /usr/local/bin or ~/.local/bin.
 
 set -e
 
@@ -45,7 +45,14 @@ detect_arch() {
 
 # Find install directory
 find_install_dir() {
-    if [ -w /usr/local/bin ]; then
+    if [ -n "${PLASMATE_INSTALL_DIR:-}" ]; then
+        case "$PLASMATE_INSTALL_DIR" in
+            /*) ;;
+            *) error "PLASMATE_INSTALL_DIR must be an absolute path." ;;
+        esac
+        mkdir -p "$PLASMATE_INSTALL_DIR" || error "Cannot create $PLASMATE_INSTALL_DIR."
+        printf '%s\n' "$PLASMATE_INSTALL_DIR"
+    elif [ -w /usr/local/bin ]; then
         echo "/usr/local/bin"
     elif [ -d "$HOME/.local/bin" ]; then
         echo "$HOME/.local/bin"
@@ -83,10 +90,31 @@ main() {
 
     # Stage beside the destination so replacement stays on one filesystem.
     install_dir=$(find_install_dir)
+    if [ -d "${install_dir}/${BINARY}" ]; then
+        error "${install_dir}/${BINARY} is a directory. Set PLASMATE_INSTALL_DIR to another absolute path."
+    fi
     tmp=$(mktemp "${install_dir}/.plasmate.XXXXXX")
     trap 'rm -f "$tmp"' EXIT
     info "Downloading ${url}..."
     download "$url" "$tmp" || error "Download failed. Check for ${artifact} in the ${TAG:-latest} release at github.com/${REPO}/releases"
+
+    # Verify the release bytes before running even the version probe.
+    local manifest expected actual
+    manifest=$(mktemp "${install_dir}/.plasmate-checksums.XXXXXX")
+    trap 'rm -f "$tmp" "$manifest"' EXIT
+    download "${url%/*}/checksums.txt" "$manifest" || error "Cannot download release checksums."
+    # GitHub flattens the artifact directories used by the release workflow.
+    expected=$(awk -v name="$artifact" '$2 == name || $2 == name "/" name { print $1 }' "$manifest")
+    [ -n "$expected" ] || error "No release checksum for ${artifact}."
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual=$(sha256sum < "$tmp")
+    elif command -v shasum >/dev/null 2>&1; then
+        actual=$(shasum -a 256 < "$tmp")
+    else
+        error "Install sha256sum or shasum to verify the download."
+    fi
+    [ "${actual%% *}" = "$expected" ] || error "SHA-256 mismatch for ${artifact}. Installation aborted."
+    rm -f "$manifest"
 
     chmod +x "$tmp"
 
@@ -102,6 +130,13 @@ main() {
     case "$version" in
         "plasmate "[0-9]*.[0-9]*.[0-9]*) ;;
         *) error "Downloaded ${artifact} did not report a Plasmate version. Installation aborted." ;;
+    esac
+    # Numeric release pins must match the CLI. Moving tags such as nightly can vary.
+    case "$TAG" in
+        v[0-9]*.[0-9]*.[0-9]*)
+            [ "$version" = "plasmate ${TAG#v}" ] ||
+                error "Expected plasmate ${TAG#v}, got ${version}. Installation aborted."
+            ;;
     esac
     mv "$tmp" "${install_dir}/${BINARY}"
     trap - EXIT
