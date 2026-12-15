@@ -393,7 +393,7 @@ pub fn parse_set_cookie_header(header_value: &str, request_url: &str) -> Option<
 }
 
 /// Check if a host matches a cookie domain.
-pub(crate) fn domain_matches(host: &str, cookie_domain: &str) -> bool {
+pub fn domain_matches(host: &str, cookie_domain: &str) -> bool {
     let cookie_domain = cookie_domain.trim_start_matches('.');
 
     // Exact match
