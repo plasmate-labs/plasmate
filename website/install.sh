@@ -9,7 +9,7 @@ set -e
 
 REPO="plasmate-labs/plasmate"
 BINARY="plasmate"
-TAG="${PLASMATE_VERSION:-v0.1.1}"
+TAG="${PLASMATE_VERSION:-}"
 
 # Colors
 RED='\033[0;31m'
@@ -71,15 +71,17 @@ main() {
     artifact="${BINARY}-${arch}-${os}"
 
     info "Detected platform: ${os}/${arch}"
-    info "Installing Plasmate ${TAG}..."
-
-    url="https://github.com/${REPO}/releases/download/${TAG}/${artifact}"
+    if [ -n "$TAG" ]; then
+        url="https://github.com/${REPO}/releases/download/${TAG}/${artifact}"
+    else
+        url="https://github.com/${REPO}/releases/latest/download/${artifact}"
+    fi
 
     # Download to temp
     local tmp
     tmp=$(mktemp)
     info "Downloading ${url}..."
-    download "$url" "$tmp" || error "Download failed. Check that release ${TAG} exists at github.com/${REPO}/releases"
+    download "$url" "$tmp" || error "Download failed. Check for ${artifact} in the ${TAG:-latest} release at github.com/${REPO}/releases"
 
     # Install
     install_dir=$(find_install_dir)

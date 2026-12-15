@@ -21,6 +21,18 @@ class TestExtractLastJson:
     def test_whitespace_padding(self):
         assert _extract_last_json('  \n{"a": 1}\n  ') == {"a": 1}
 
+    def test_utf8_bom_prefix(self):
+        assert _extract_last_json('\ufeff{"a": 1}') == {"a": 1}
+
+    def test_utf8_bom_after_progress_line(self):
+        text = 'Fetching fixture...\n\ufeff{"a": 1}'
+        assert _extract_last_json(text) == {"a": 1}
+
+    @pytest.mark.parametrize("payload, expected", [("true", True), ('"ok"', "ok")])
+    def test_whitespace_before_bom_after_progress_line(self, payload, expected):
+        text = f"Fetching fixture...\n  \ufeff{payload}"
+        assert _extract_last_json(text) == expected
+
     def test_progress_line_before_json(self):
         """Plasmate may emit a status line before the JSON payload."""
         text = 'Fetching https://example.com...\n{"title": "Example", "url": "https://example.com"}'
