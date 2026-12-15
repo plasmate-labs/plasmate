@@ -114,6 +114,13 @@ main() {
         "plasmate "[0-9]*.[0-9]*.[0-9]*) ;;
         *) error "Downloaded ${artifact} did not report a Plasmate version. Installation aborted." ;;
     esac
+    # Numeric release pins must match the CLI. Moving tags such as nightly can vary.
+    case "$TAG" in
+        v[0-9]*.[0-9]*.[0-9]*)
+            [ "$version" = "plasmate ${TAG#v}" ] ||
+                error "Expected plasmate ${TAG#v}, got ${version}. Installation aborted."
+            ;;
+    esac
     mv "$tmp" "${install_dir}/${BINARY}"
     trap - EXIT
 

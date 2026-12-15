@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export work
+unset PLASMATE_VERSION
 cat > "$work/original" <<'CLI'
 #!/bin/sh
 touch "$work/executed"
@@ -41,9 +42,19 @@ SH
     test ! -e "$work/executed"
     test "$(cat "$work/plasmate")" = previous
     cp "$work/original" "$work/cli"
-    digest="$digest" sh "$work/run" > "$work/log"
-    test -e "$work/executed"
-    cmp "$work/cli" "$work/plasmate"
+    # A correctly checksummed asset may still belong to the wrong version.
+    if PLASMATE_VERSION=0.5.0 digest="$digest" sh "$work/run" > "$work/log" 2>&1; then
+        echo "$installer replaced pinned 0.5.0 with 0.5.1" >&2
+        exit 1
+    fi
+    grep -q 'Expected plasmate 0.5.0' "$work/log"
+    test "$(cat "$work/plasmate")" = previous
     rm "$work/executed"
+    for pin in 0.5.1 v0.5.1 nightly ""; do
+        PLASMATE_VERSION="$pin" digest="$digest" sh "$work/run" > "$work/log"
+        test -e "$work/executed"
+        cmp "$work/cli" "$work/plasmate"
+        rm "$work/executed"
+    done
     echo "$installer passed"
 done
