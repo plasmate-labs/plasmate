@@ -8215,8 +8215,11 @@ mod tests {
             clear_cookies_definition().input_schema["properties"]["url"]["pattern"],
             MCP_ABSOLUTE_HTTP_URL_PATTERN
         );
-        assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES))).is_ok());
-        assert!(validate_cookie_url(Some(&"x".repeat(MAX_MCP_URL_BYTES + 1))).is_err());
+        let prefix = "https://example.com/";
+        let mut url = format!("{prefix}{}", "x".repeat(MAX_MCP_URL_BYTES - prefix.len()));
+        assert!(validate_cookie_url(Some(&url)).is_ok());
+        url.push('x');
+        assert!(validate_cookie_url(Some(&url)).is_err());
         for invalid_url in [
             "example.com",
             "file:///tmp/cookies",
