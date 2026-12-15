@@ -1,23 +1,25 @@
 # Installation
 
-Get Plasmate on your machine in seconds. Pick whichever package manager you prefer -  they all install the same `plasmate` CLI.
+Install the native `plasmate` executable first. It provides both the command-line
+tool and the MCP server. The Python and Node.js packages are client SDKs and
+do not install the executable.
 
 ## Quick Install
 
-```bash
-# Python (recommended)
-pip install plasmate
+On macOS or Linux (ARM64 or x86-64), run the installer to download the latest
+release for your machine.
 
-# Rust
-cargo install plasmate
-
-# Node.js
-npm install -g plasmate
-
-# macOS (Homebrew)
-brew tap plasmate-labs/plasmate
-brew install plasmate
+```sh
+curl -fsSL https://plasmate.app/install.sh | sh
 ```
+
+The installer uses `/usr/local/bin` when writable and `$HOME/.local/bin`
+otherwise. If it prints a PATH command, run that command in your current
+shell and add it to your shell profile for future sessions.
+
+For a manual install, choose the [release binary for your platform](quickstart#from-github-releases).
+If you have a Rust toolchain, you can also build and install the CLI with
+`cargo install plasmate`.
 
 ## Verify
 
@@ -60,17 +62,15 @@ status, screenshot, stateful interaction, and validation tools through MCP
 `tools/list` instead of relying on a fixed tool count. See the [MCP setup
 guide](integration-mcp) for full details.
 
-## All Distribution Channels
+## Optional client SDKs
 
-| Channel | Command |
-|---------|---------|
-| PyPI | `pip install plasmate` |
-| crates.io | `cargo install plasmate` |
-| npm | `npm install plasmate` |
-| Homebrew | `brew tap plasmate-labs/plasmate && brew install plasmate` |
-| MCP Registry | `claude mcp add plasmate` |
-| Docker | Coming soon |
-| GitHub Releases | [Download](https://github.com/plasmate-labs/plasmate/releases) |
+Once `plasmate --version` works in your application environment, add the
+client for your language.
+
+| Client | Install in your project |
+|--------|-------------------------|
+| [Python](sdk-python) | `python3 -m pip install plasmate` |
+| [Node.js](sdk-node) | `npm install plasmate` |
 
 ## Using as a Rust Library
 
