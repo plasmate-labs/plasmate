@@ -182,7 +182,7 @@ def _extract_last_json(text: str) -> Any:
     # Phase 2: JSON on its own line (common when Plasmate emits a status line
     # such as "Fetching …" before outputting the SOM)
     for line in reversed(stripped.splitlines()):
-        line = line.strip()
+        line = line.lstrip("\ufeff").strip()
         if not line:
             continue
         try:
