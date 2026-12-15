@@ -77,14 +77,13 @@ main() {
         url="https://github.com/${REPO}/releases/latest/download/${artifact}"
     fi
 
-    # Download to temp
-    local tmp
-    tmp=$(mktemp)
+    # Stage beside the destination so replacement stays on one filesystem.
+    install_dir=$(find_install_dir)
+    tmp=$(mktemp "${install_dir}/.plasmate.XXXXXX")
+    trap 'rm -f "$tmp"' EXIT
     info "Downloading ${url}..."
     download "$url" "$tmp" || error "Download failed. Check for ${artifact} in the ${TAG:-latest} release at github.com/${REPO}/releases"
 
-    # Install
-    install_dir=$(find_install_dir)
     chmod +x "$tmp"
 
     # macOS: remove quarantine flag to prevent Gatekeeper warnings
@@ -93,7 +92,11 @@ main() {
         xattr -d com.apple.quarantine "$tmp" 2>/dev/null || true
     fi
 
+    # Check the download before replacing a working installation.
+    local version
+    version=$("$tmp" --version) || error "Downloaded ${artifact} cannot run. Installation aborted."
     mv "$tmp" "${install_dir}/${BINARY}"
+    trap - EXIT
 
     # macOS: also clear quarantine on final path (belt and suspenders)
     if [ "$os" = "macos" ]; then
@@ -102,12 +105,8 @@ main() {
 
     success "Installed ${BINARY} to ${install_dir}/${BINARY}"
 
-    # Verify
-    if command -v plasmate >/dev/null 2>&1; then
-        local version
-        version=$(plasmate --version 2>/dev/null || echo "unknown")
-        success "Version: ${version}"
-    else
+    success "Version: ${version}"
+    if [ "$(command -v plasmate || true)" != "${install_dir}/${BINARY}" ]; then
         info "Add ${install_dir} to your PATH:"
         info "  export PATH=\"${install_dir}:\$PATH\""
     fi
