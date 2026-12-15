@@ -46,6 +46,16 @@ SH
     test "$(PATH="$bin:$PATH" plasmate --version)" = 'plasmate 0.5.1'
     rm "$bin/plasmate" "$work/executed"
 
+    # mv treats an existing directory as a container, leaving no CLI on PATH.
+    mkdir "$bin/plasmate"
+    if PLASMATE_INSTALL_DIR="$bin" digest="$digest" sh "$work/run" > "$work/log" 2>&1; then
+        echo "$installer reported success with a directory at the CLI path" >&2
+        exit 1
+    fi
+    grep -Fq "$bin/plasmate is a directory" "$work/log"
+    test ! -e "$work/executed"
+    rmdir "$bin/plasmate"
+
     echo previous > "$work/plasmate"
     echo '# damage after publication' >> "$work/cli"
     if digest="$digest" sh "$work/run" > "$work/log" 2>&1; then

@@ -90,6 +90,9 @@ main() {
 
     # Stage beside the destination so replacement stays on one filesystem.
     install_dir=$(find_install_dir)
+    if [ -d "${install_dir}/${BINARY}" ]; then
+        error "${install_dir}/${BINARY} is a directory. Set PLASMATE_INSTALL_DIR to another absolute path."
+    fi
     tmp=$(mktemp "${install_dir}/.plasmate.XXXXXX")
     trap 'rm -f "$tmp"' EXIT
     info "Downloading ${url}..."
