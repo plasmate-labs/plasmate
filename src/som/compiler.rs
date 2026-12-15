@@ -861,7 +861,8 @@ fn collect_regions(
             // For non-interactive elements, also extract interactive children
             if !el.role.is_interactive() {
                 let mut child_interactive = Vec::new();
-                let disabled_context = is_disabled_fieldset(node);
+                let fieldset_disabled = is_disabled_fieldset(node);
+                let first_legend = first_legend_child(node);
                 let children = node.children.borrow();
                 for (i, child) in children.iter().enumerate() {
                     let child_path = format!("{}/{}", dom_path, i);
@@ -872,7 +873,12 @@ fn collect_regions(
                         &mut child_interactive,
                         &child_path,
                         ctx,
-                        disabled_context,
+                        disabled_context_for_child(
+                            fieldset_disabled,
+                            first_legend.as_ref(),
+                            child,
+                            false,
+                        ),
                         inert_context,
                     );
                 }
@@ -1129,7 +1135,8 @@ fn extract_elements(
     }
 
     let attr_pairs = get_attr_pairs(node);
-    let disabled_context = inherited_disabled || is_disabled_fieldset(node);
+    let fieldset_disabled = is_disabled_fieldset(node);
+    let first_legend = first_legend_child(node);
     let inert_context = inherited_inert || has_attr(&attr_pairs, "inert");
 
     // Try to convert this node into an element
@@ -1156,7 +1163,12 @@ fn extract_elements(
                     &mut child_interactive,
                     &child_path,
                     ctx,
-                    disabled_context,
+                    disabled_context_for_child(
+                        fieldset_disabled,
+                        first_legend.as_ref(),
+                        child,
+                        inherited_disabled,
+                    ),
                     inert_context,
                 );
             }
@@ -1182,7 +1194,12 @@ fn extract_elements(
             elements,
             &child_path,
             ctx,
-            disabled_context,
+            disabled_context_for_child(
+                fieldset_disabled,
+                first_legend.as_ref(),
+                child,
+                inherited_disabled,
+            ),
             inert_context,
         );
     }
@@ -1212,7 +1229,8 @@ fn extract_layout_table_elements(
         inherited_inert: bool,
     ) {
         let attr_pairs = get_attr_pairs(node);
-        let disabled_context = inherited_disabled || is_disabled_fieldset(node);
+        let fieldset_disabled = is_disabled_fieldset(node);
+        let first_legend = first_legend_child(node);
         let inert_context = inherited_inert || has_attr(&attr_pairs, "inert");
         let children = node.children.borrow();
         for (i, child) in children.iter().enumerate() {
@@ -1228,7 +1246,12 @@ fn extract_layout_table_elements(
                             elements,
                             &child_path,
                             ctx,
-                            disabled_context,
+                            disabled_context_for_child(
+                                fieldset_disabled,
+                                first_legend.as_ref(),
+                                child,
+                                inherited_disabled,
+                            ),
                             inert_context,
                         );
                     }
@@ -1240,7 +1263,12 @@ fn extract_layout_table_elements(
                             elements,
                             &child_path,
                             ctx,
-                            disabled_context,
+                            disabled_context_for_child(
+                                fieldset_disabled,
+                                first_legend.as_ref(),
+                                child,
+                                inherited_disabled,
+                            ),
                             inert_context,
                         );
                     }
@@ -1294,7 +1322,8 @@ fn extract_interactive_children(
         }
     }
 
-    let disabled_context = inherited_disabled || is_disabled_fieldset(node);
+    let fieldset_disabled = is_disabled_fieldset(node);
+    let first_legend = first_legend_child(node);
     let inert_context = inherited_inert || has_attr(&attr_pairs, "inert");
     if let NodeData::Element { name, .. } = &node.data {
         let tag = name.local.as_ref();
@@ -1325,7 +1354,12 @@ fn extract_interactive_children(
             elements,
             &child_path,
             ctx,
-            disabled_context,
+            disabled_context_for_child(
+                fieldset_disabled,
+                first_legend.as_ref(),
+                child,
+                inherited_disabled,
+            ),
             inert_context,
         );
     }
@@ -1362,7 +1396,11 @@ fn interactive_node_to_element(
         let accessible_name = label.as_deref().or(text.as_deref()).unwrap_or("");
         let raw_id = generate_element_id(origin, role.as_str(), accessible_name, dom_path);
         let id = id_tracker.register(raw_id);
-        let actions = if inherited_inert || has_attr(&attr_pairs, "inert") {
+        let actions = if inherited_inert
+            || has_attr(&attr_pairs, "inert")
+            || actions_blocked_by_disabled_state(tag, &attr_pairs, inherited_disabled)
+            || actions_blocked_by_readonly_state(&role, &attr_pairs)
+        {
             None
         } else {
             actions_for_role(&role, tag, &attr_pairs)
@@ -1479,7 +1517,11 @@ fn node_to_element(
             let accessible_name = label.as_deref().or(text.as_deref()).unwrap_or("");
             let raw_id = generate_element_id(origin, role.as_str(), accessible_name, dom_path);
             let id = id_tracker.register(raw_id);
-            let actions = if inherited_inert || has_attr(&attr_pairs, "inert") {
+            let actions = if inherited_inert
+                || has_attr(&attr_pairs, "inert")
+                || actions_blocked_by_disabled_state(tag, &attr_pairs, inherited_disabled)
+                || actions_blocked_by_readonly_state(&role, &attr_pairs)
+            {
                 None
             } else {
                 actions_for_role(&role, tag, &attr_pairs)
@@ -1999,6 +2041,24 @@ fn actions_for_role(
     }
 }
 
+fn actions_blocked_by_disabled_state(
+    tag: &str,
+    attrs: &[(String, String)],
+    inherited_disabled: bool,
+) -> bool {
+    if has_aria_true(attrs, "aria-disabled") {
+        return true;
+    }
+
+    matches!(tag, "button" | "input" | "select" | "textarea")
+        && (inherited_disabled || has_attr(attrs, "disabled"))
+}
+
+fn actions_blocked_by_readonly_state(role: &ElementRole, attrs: &[(String, String)]) -> bool {
+    matches!(role, ElementRole::TextInput | ElementRole::Textarea)
+        && (has_attr(attrs, "readonly") || has_aria_true(attrs, "aria-readonly"))
+}
+
 fn contenteditable_type_role(tag: &str, attrs: &[(String, String)]) -> Option<ElementRole> {
     if is_enabled_contenteditable(attrs) && !is_native_typed_control(tag, attrs) {
         Some(ElementRole::TextInput)
@@ -2039,6 +2099,39 @@ fn is_disabled_fieldset(node: &Handle) -> bool {
         }
     }
     false
+}
+
+fn disabled_context_for_child(
+    parent_is_disabled: bool,
+    first_legend: Option<&Handle>,
+    child: &Handle,
+    inherited_disabled: bool,
+) -> bool {
+    if inherited_disabled {
+        return true;
+    }
+
+    parent_is_disabled && !first_legend.is_some_and(|legend| Rc::ptr_eq(legend, child))
+}
+
+fn first_legend_child(fieldset: &Handle) -> Option<Handle> {
+    let NodeData::Element { name, .. } = &fieldset.data else {
+        return None;
+    };
+    if name.local.as_ref() != "fieldset" {
+        return None;
+    }
+
+    let children = fieldset.children.borrow();
+    children
+        .iter()
+        .find(|candidate| {
+            matches!(
+                &candidate.data,
+                NodeData::Element { name, .. } if name.local.as_ref() == "legend"
+            )
+        })
+        .cloned()
 }
 
 fn build_element_attrs(
@@ -2124,6 +2217,25 @@ fn build_element_attrs(
             if has_attr(attrs, "required") {
                 map.insert("required".into(), json!(true));
             }
+            if (has_attr(attrs, "readonly") || has_aria_true(attrs, "aria-readonly"))
+                && matches!(
+                    input_type.as_str(),
+                    "text"
+                        | "search"
+                        | "url"
+                        | "tel"
+                        | "email"
+                        | "password"
+                        | "date"
+                        | "month"
+                        | "week"
+                        | "time"
+                        | "datetime-local"
+                        | "number"
+                )
+            {
+                map.insert("readonly".into(), json!(true));
+            }
             if inherited_disabled || has_attr(attrs, "disabled") {
                 map.insert("disabled".into(), json!(true));
             }
@@ -2150,7 +2262,7 @@ fn build_element_attrs(
             if has_attr(attrs, "required") {
                 map.insert("required".into(), json!(true));
             }
-            if has_attr(attrs, "readonly") {
+            if has_attr(attrs, "readonly") || has_aria_true(attrs, "aria-readonly") {
                 map.insert("readonly".into(), json!(true));
             }
             if inherited_disabled || has_attr(attrs, "disabled") {
@@ -6136,6 +6248,133 @@ mod tests {
         assert_eq!(
             active.actions.as_deref(),
             Some(["click".to_string()].as_slice())
+        );
+    }
+
+    #[test]
+    fn test_disabled_controls_do_not_advertise_actions() {
+        let som = compile(
+            r#"
+                <main>
+                    <button id="direct" disabled>Direct</button>
+                    <fieldset disabled>
+                        <input id="inherited" value="blocked">
+                    </fieldset>
+                    <fieldset disabled>
+                        <legend><button id="legend-button">Enable later</button></legend>
+                        <input id="after-legend" value="blocked">
+                    </fieldset>
+                    <button id="aria" aria-disabled="true">ARIA</button>
+                    <fieldset disabled>
+                        <a id="link" href="/still-active">Link</a>
+                    </fieldset>
+                    <button id="active">Active</button>
+                </main>
+            "#,
+            "https://example.test/disabled",
+        )
+        .unwrap();
+        let elements: Vec<_> = som
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .collect();
+
+        for id in ["direct", "inherited", "aria"] {
+            let element = elements
+                .iter()
+                .find(|element| element.html_id.as_deref() == Some(id))
+                .unwrap_or_else(|| panic!("missing disabled control {id}"));
+            assert_eq!(element.actions, None, "disabled control {id}: {element:?}");
+        }
+
+        let legend_button = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("legend-button"))
+            .expect("controls in the first legend stay enabled");
+        assert_eq!(
+            legend_button.actions.as_deref(),
+            Some(["click".to_string()].as_slice())
+        );
+
+        let after_legend = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("after-legend"))
+            .expect("controls after the first legend are still present");
+        assert_eq!(after_legend.actions, None);
+
+        let link = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("link"))
+            .expect("links remain active inside disabled fieldsets");
+        assert_eq!(
+            link.actions.as_deref(),
+            Some(["click".to_string()].as_slice())
+        );
+
+        let active = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("active"))
+            .expect("active button should compile");
+        assert_eq!(
+            active.actions.as_deref(),
+            Some(["click".to_string()].as_slice())
+        );
+    }
+
+    #[test]
+    fn test_readonly_text_controls_do_not_advertise_edit_actions() {
+        let som = compile(
+            r#"
+                <main>
+                    <input id="native" readonly value="Locked">
+                    <textarea id="area" readonly>Draft</textarea>
+                    <div id="aria" role="textbox" aria-readonly="true">Rendered</div>
+                    <input id="active" value="Editable">
+                </main>
+            "#,
+            "https://example.test/readonly",
+        )
+        .unwrap();
+        let elements: Vec<_> = som
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .collect();
+
+        for id in ["native", "area", "aria"] {
+            let element = elements
+                .iter()
+                .find(|element| element.html_id.as_deref() == Some(id))
+                .unwrap_or_else(|| panic!("missing readonly control {id}"));
+            assert_eq!(element.actions, None, "readonly control {id}: {element:?}");
+        }
+
+        let native = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("native"))
+            .expect("native readonly input should compile");
+        assert_eq!(
+            native.attrs.as_ref().and_then(|attrs| attrs.get("readonly")),
+            Some(&json!(true))
+        );
+
+        let aria = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("aria"))
+            .expect("ARIA readonly textbox should compile");
+        assert_eq!(
+            aria.attrs.as_ref().and_then(|attrs| attrs.get("readonly")),
+            Some(&json!(true))
+        );
+
+        let active = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("active"))
+            .expect("active input should compile");
+        assert_eq!(
+            active.actions.as_deref(),
+            Some(["type".to_string(), "clear".to_string()].as_slice())
         );
     }
 
