@@ -2150,7 +2150,7 @@ fn build_element_attrs(
             if has_attr(attrs, "required") {
                 map.insert("required".into(), json!(true));
             }
-            if has_attr(attrs, "readonly")
+            if (has_attr(attrs, "readonly") || has_aria_true(attrs, "aria-readonly"))
                 && matches!(
                     input_type.as_str(),
                     "text"
@@ -2195,7 +2195,7 @@ fn build_element_attrs(
             if has_attr(attrs, "required") {
                 map.insert("required".into(), json!(true));
             }
-            if has_attr(attrs, "readonly") {
+            if has_attr(attrs, "readonly") || has_aria_true(attrs, "aria-readonly") {
                 map.insert("readonly".into(), json!(true));
             }
             if inherited_disabled || has_attr(attrs, "disabled") {
@@ -6270,6 +6270,15 @@ mod tests {
             .expect("native readonly input should compile");
         assert_eq!(
             native.attrs.as_ref().and_then(|attrs| attrs.get("readonly")),
+            Some(&json!(true))
+        );
+
+        let aria = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("aria"))
+            .expect("ARIA readonly textbox should compile");
+        assert_eq!(
+            aria.attrs.as_ref().and_then(|attrs| attrs.get("readonly")),
             Some(&json!(true))
         );
 
