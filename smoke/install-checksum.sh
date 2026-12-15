@@ -42,6 +42,11 @@ SH
         echo "$installer failed to install into a writable project directory" >&2
         exit 1
     fi
+    # Bare serve starts CDP, so the AWP quick start must select its protocol.
+    grep -Fq 'plasmate serve --protocol awp' "$work/log" || {
+        echo "$installer did not select AWP for the first server session" >&2
+        exit 1
+    }
     cmp "$work/cli" "$bin/plasmate"
     test "$(PATH="$bin:$PATH" plasmate --version)" = 'plasmate 0.5.1'
     rm "$bin/plasmate" "$work/executed"
