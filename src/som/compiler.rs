@@ -861,7 +861,8 @@ fn collect_regions(
             // For non-interactive elements, also extract interactive children
             if !el.role.is_interactive() {
                 let mut child_interactive = Vec::new();
-                let disabled_context = is_disabled_fieldset(node);
+                let fieldset_disabled = is_disabled_fieldset(node);
+                let first_legend = first_legend_child(node);
                 let children = node.children.borrow();
                 for (i, child) in children.iter().enumerate() {
                     let child_path = format!("{}/{}", dom_path, i);
@@ -872,7 +873,12 @@ fn collect_regions(
                         &mut child_interactive,
                         &child_path,
                         ctx,
-                        disabled_context,
+                        disabled_context_for_child(
+                            fieldset_disabled,
+                            first_legend.as_ref(),
+                            child,
+                            false,
+                        ),
                         inert_context,
                     );
                 }
@@ -1129,7 +1135,8 @@ fn extract_elements(
     }
 
     let attr_pairs = get_attr_pairs(node);
-    let disabled_context = inherited_disabled || is_disabled_fieldset(node);
+    let fieldset_disabled = is_disabled_fieldset(node);
+    let first_legend = first_legend_child(node);
     let inert_context = inherited_inert || has_attr(&attr_pairs, "inert");
 
     // Try to convert this node into an element
@@ -1156,7 +1163,12 @@ fn extract_elements(
                     &mut child_interactive,
                     &child_path,
                     ctx,
-                    disabled_context,
+                    disabled_context_for_child(
+                        fieldset_disabled,
+                        first_legend.as_ref(),
+                        child,
+                        inherited_disabled,
+                    ),
                     inert_context,
                 );
             }
@@ -1182,7 +1194,12 @@ fn extract_elements(
             elements,
             &child_path,
             ctx,
-            disabled_context,
+            disabled_context_for_child(
+                fieldset_disabled,
+                first_legend.as_ref(),
+                child,
+                inherited_disabled,
+            ),
             inert_context,
         );
     }
@@ -1212,7 +1229,8 @@ fn extract_layout_table_elements(
         inherited_inert: bool,
     ) {
         let attr_pairs = get_attr_pairs(node);
-        let disabled_context = inherited_disabled || is_disabled_fieldset(node);
+        let fieldset_disabled = is_disabled_fieldset(node);
+        let first_legend = first_legend_child(node);
         let inert_context = inherited_inert || has_attr(&attr_pairs, "inert");
         let children = node.children.borrow();
         for (i, child) in children.iter().enumerate() {
@@ -1228,7 +1246,12 @@ fn extract_layout_table_elements(
                             elements,
                             &child_path,
                             ctx,
-                            disabled_context,
+                            disabled_context_for_child(
+                                fieldset_disabled,
+                                first_legend.as_ref(),
+                                child,
+                                inherited_disabled,
+                            ),
                             inert_context,
                         );
                     }
@@ -1240,7 +1263,12 @@ fn extract_layout_table_elements(
                             elements,
                             &child_path,
                             ctx,
-                            disabled_context,
+                            disabled_context_for_child(
+                                fieldset_disabled,
+                                first_legend.as_ref(),
+                                child,
+                                inherited_disabled,
+                            ),
                             inert_context,
                         );
                     }
@@ -1294,7 +1322,8 @@ fn extract_interactive_children(
         }
     }
 
-    let disabled_context = inherited_disabled || is_disabled_fieldset(node);
+    let fieldset_disabled = is_disabled_fieldset(node);
+    let first_legend = first_legend_child(node);
     let inert_context = inherited_inert || has_attr(&attr_pairs, "inert");
     if let NodeData::Element { name, .. } = &node.data {
         let tag = name.local.as_ref();
@@ -1325,7 +1354,12 @@ fn extract_interactive_children(
             elements,
             &child_path,
             ctx,
-            disabled_context,
+            disabled_context_for_child(
+                fieldset_disabled,
+                first_legend.as_ref(),
+                child,
+                inherited_disabled,
+            ),
             inert_context,
         );
     }
@@ -2065,6 +2099,39 @@ fn is_disabled_fieldset(node: &Handle) -> bool {
         }
     }
     false
+}
+
+fn disabled_context_for_child(
+    parent_is_disabled: bool,
+    first_legend: Option<&Handle>,
+    child: &Handle,
+    inherited_disabled: bool,
+) -> bool {
+    if inherited_disabled {
+        return true;
+    }
+
+    parent_is_disabled && !first_legend.is_some_and(|legend| Rc::ptr_eq(legend, child))
+}
+
+fn first_legend_child(fieldset: &Handle) -> Option<Handle> {
+    let NodeData::Element { name, .. } = &fieldset.data else {
+        return None;
+    };
+    if name.local.as_ref() != "fieldset" {
+        return None;
+    }
+
+    let children = fieldset.children.borrow();
+    children
+        .iter()
+        .find(|candidate| {
+            matches!(
+                &candidate.data,
+                NodeData::Element { name, .. } if name.local.as_ref() == "legend"
+            )
+        })
+        .cloned()
 }
 
 fn build_element_attrs(
@@ -6193,6 +6260,10 @@ mod tests {
                     <fieldset disabled>
                         <input id="inherited" value="blocked">
                     </fieldset>
+                    <fieldset disabled>
+                        <legend><button id="legend-button">Enable later</button></legend>
+                        <input id="after-legend" value="blocked">
+                    </fieldset>
                     <button id="aria" aria-disabled="true">ARIA</button>
                     <fieldset disabled>
                         <a id="link" href="/still-active">Link</a>
@@ -6216,6 +6287,21 @@ mod tests {
                 .unwrap_or_else(|| panic!("missing disabled control {id}"));
             assert_eq!(element.actions, None, "disabled control {id}: {element:?}");
         }
+
+        let legend_button = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("legend-button"))
+            .expect("controls in the first legend stay enabled");
+        assert_eq!(
+            legend_button.actions.as_deref(),
+            Some(["click".to_string()].as_slice())
+        );
+
+        let after_legend = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("after-legend"))
+            .expect("controls after the first legend are still present");
+        assert_eq!(after_legend.actions, None);
 
         let link = elements
             .iter()
