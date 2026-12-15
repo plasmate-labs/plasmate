@@ -1283,6 +1283,10 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "not-loading:false"
             | "not_loading=false"
             | "not_loading:false"
+            | "not-loading=true"
+            | "not-loading:true"
+            | "not_loading=true"
+            | "not_loading:true"
             | "loading=false"
             | "loading:false"
             | "busy=false"
@@ -1325,6 +1329,10 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "not-loading:false"
                 | "not_loading=false"
                 | "not_loading:false"
+                | "not-loading=true"
+                | "not-loading:true"
+                | "not_loading=true"
+                | "not_loading:true"
                 | "busy=false"
                 | "busy:false"
                 | "aria-busy=false"
@@ -10291,6 +10299,10 @@ mod tests {
             "not_loaded:true",
             "not loaded=true",
             "not loaded:true",
+            "not-loading=true",
+            "not-loading:true",
+            "not_loading=true",
+            "not_loading:true",
         ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
@@ -10315,6 +10327,10 @@ mod tests {
             "not_loaded:false",
             "not loaded=false",
             "not loaded:false",
+            "not-loading=false",
+            "not-loading:false",
+            "not_loading=false",
+            "not_loading:false",
         ] {
             let filtered = apply_selector(&som, selector);
             let ids: Vec<_> = filtered
