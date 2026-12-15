@@ -3,7 +3,7 @@
 # Usage: curl -fsSL https://plasmate.app/install.sh | sh
 #
 # Downloads the latest Plasmate binary for your platform.
-# Installs to /usr/local/bin (or ~/.local/bin if no sudo).
+# Set PLASMATE_INSTALL_DIR to override /usr/local/bin or ~/.local/bin.
 
 set -e
 
@@ -45,7 +45,14 @@ detect_arch() {
 
 # Find install directory
 find_install_dir() {
-    if [ -w /usr/local/bin ]; then
+    if [ -n "${PLASMATE_INSTALL_DIR:-}" ]; then
+        case "$PLASMATE_INSTALL_DIR" in
+            /*) ;;
+            *) error "PLASMATE_INSTALL_DIR must be an absolute path." ;;
+        esac
+        mkdir -p "$PLASMATE_INSTALL_DIR" || error "Cannot create $PLASMATE_INSTALL_DIR."
+        printf '%s\n' "$PLASMATE_INSTALL_DIR"
+    elif [ -w /usr/local/bin ]; then
         echo "/usr/local/bin"
     elif [ -d "$HOME/.local/bin" ]; then
         echo "$HOME/.local/bin"

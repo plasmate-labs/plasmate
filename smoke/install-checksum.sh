@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export work
-unset PLASMATE_VERSION
+unset PLASMATE_VERSION PLASMATE_INSTALL_DIR
 cat > "$work/original" <<'CLI'
 #!/bin/sh
 touch "$work/executed"
@@ -21,9 +21,8 @@ digest=${digest%% *}
 for installer in install.sh website/install.sh; do
     # Substitute local fixtures for the network and destination.
     test "$(tail -1 "$installer")" = 'main "$@"'
-    sed '/^main "\$@"$/d' "$installer" > "$work/run"
+    sed -e '/^main "\$@"$/d' -e 's|/usr/local/bin|$work/unavailable/bin|g' "$installer" > "$work/run"
     cat >> "$work/run" <<'SH'
-find_install_dir() { echo "$work"; }
 download() {
     case "$1" in
         */checksums.txt) printf '%s  %s/%s\n' "$digest" "$artifact" "$artifact" > "$2" ;;
@@ -32,8 +31,22 @@ download() {
 }
 main
 SH
-    echo previous > "$work/plasmate"
+    # Keep both default locations unavailable, as on a restricted runner.
+    touch "$work/unavailable"
+    export HOME="$work/unavailable" PLASMATE_INSTALL_DIR="$work"
     cp "$work/original" "$work/cli"
+    # Create a new destination and run the installed CLI via PATH.
+    bin="$work/project tools/bin"
+    if ! PLASMATE_INSTALL_DIR="$bin" digest="$digest" sh "$work/run" > "$work/log" 2>&1; then
+        cat "$work/log" >&2
+        echo "$installer failed to install into a writable project directory" >&2
+        exit 1
+    fi
+    cmp "$work/cli" "$bin/plasmate"
+    test "$(PATH="$bin:$PATH" plasmate --version)" = 'plasmate 0.5.1'
+    rm "$bin/plasmate" "$work/executed"
+
+    echo previous > "$work/plasmate"
     echo '# damage after publication' >> "$work/cli"
     if digest="$digest" sh "$work/run" > "$work/log" 2>&1; then
         echo "$installer accepted a modified CLI" >&2
