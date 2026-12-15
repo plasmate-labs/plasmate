@@ -1252,6 +1252,18 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
             | "aria busy:true"
             | "loading=true"
             | "loading:true"
+            | "not-busy=true"
+            | "not-busy:true"
+            | "not_busy=true"
+            | "not_busy:true"
+            | "loaded=true"
+            | "loaded:true"
+            | "not-busy=false"
+            | "not-busy:false"
+            | "not_busy=false"
+            | "not_busy:false"
+            | "loaded=false"
+            | "loaded:false"
             | "not-loading=false"
             | "not-loading:false"
             | "not_loading=false"
@@ -1277,6 +1289,12 @@ pub fn apply_selector(som: &Som, selector: &str) -> Som {
                 | "not-loading"
                 | "not_loading"
                 | "idle"
+                | "not-busy=true"
+                | "not-busy:true"
+                | "not_busy=true"
+                | "not_busy:true"
+                | "loaded=true"
+                | "loaded:true"
                 | "loading=false"
                 | "loading:false"
                 | "not-loading=false"
@@ -10219,6 +10237,49 @@ mod tests {
                 .map(|element| element.id.as_str())
                 .collect();
             assert_eq!(ids, ["e2"], "selector: {selector}");
+        }
+    }
+
+    #[test]
+    fn test_selector_inverse_busy_aliases_accept_explicit_boolean_values() {
+        let mut som = make_test_som();
+        som.regions[0].elements[0].attrs = Some(serde_json::json!({"aria-busy": "true"}));
+        som.regions[1].elements[0].attrs = Some(serde_json::json!({"aria": {"busy": false}}));
+
+        for selector in [
+            "not-busy=true",
+            "not-busy:true",
+            "not_busy=true",
+            "not_busy:true",
+            "loaded=true",
+            "loaded:true",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e2"], "selector: {selector}");
+        }
+
+        for selector in [
+            "not-busy=false",
+            "not-busy:false",
+            "not_busy=false",
+            "not_busy:false",
+            "loaded=false",
+            "loaded:false",
+        ] {
+            let filtered = apply_selector(&som, selector);
+            let ids: Vec<_> = filtered
+                .regions
+                .iter()
+                .flat_map(|region| region.elements.iter())
+                .map(|element| element.id.as_str())
+                .collect();
+            assert_eq!(ids, ["e1"], "selector: {selector}");
         }
     }
 
