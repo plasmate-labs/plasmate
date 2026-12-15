@@ -1365,6 +1365,7 @@ fn interactive_node_to_element(
         let actions = if inherited_inert
             || has_attr(&attr_pairs, "inert")
             || actions_blocked_by_disabled_state(tag, &attr_pairs, inherited_disabled)
+            || actions_blocked_by_readonly_state(&role, &attr_pairs)
         {
             None
         } else {
@@ -1485,6 +1486,7 @@ fn node_to_element(
             let actions = if inherited_inert
                 || has_attr(&attr_pairs, "inert")
                 || actions_blocked_by_disabled_state(tag, &attr_pairs, inherited_disabled)
+                || actions_blocked_by_readonly_state(&role, &attr_pairs)
             {
                 None
             } else {
@@ -2018,6 +2020,11 @@ fn actions_blocked_by_disabled_state(
         && (inherited_disabled || has_attr(attrs, "disabled"))
 }
 
+fn actions_blocked_by_readonly_state(role: &ElementRole, attrs: &[(String, String)]) -> bool {
+    matches!(role, ElementRole::TextInput | ElementRole::Textarea)
+        && (has_attr(attrs, "readonly") || has_aria_true(attrs, "aria-readonly"))
+}
+
 fn contenteditable_type_role(tag: &str, attrs: &[(String, String)]) -> Option<ElementRole> {
     if is_enabled_contenteditable(attrs) && !is_native_typed_control(tag, attrs) {
         Some(ElementRole::TextInput)
@@ -2142,6 +2149,25 @@ fn build_element_attrs(
             }
             if has_attr(attrs, "required") {
                 map.insert("required".into(), json!(true));
+            }
+            if has_attr(attrs, "readonly")
+                && matches!(
+                    input_type.as_str(),
+                    "text"
+                        | "search"
+                        | "url"
+                        | "tel"
+                        | "email"
+                        | "password"
+                        | "date"
+                        | "month"
+                        | "week"
+                        | "time"
+                        | "datetime-local"
+                        | "number"
+                )
+            {
+                map.insert("readonly".into(), json!(true));
             }
             if inherited_disabled || has_attr(attrs, "disabled") {
                 map.insert("disabled".into(), json!(true));
@@ -6207,6 +6233,53 @@ mod tests {
         assert_eq!(
             active.actions.as_deref(),
             Some(["click".to_string()].as_slice())
+        );
+    }
+
+    #[test]
+    fn test_readonly_text_controls_do_not_advertise_edit_actions() {
+        let som = compile(
+            r#"
+                <main>
+                    <input id="native" readonly value="Locked">
+                    <textarea id="area" readonly>Draft</textarea>
+                    <div id="aria" role="textbox" aria-readonly="true">Rendered</div>
+                    <input id="active" value="Editable">
+                </main>
+            "#,
+            "https://example.test/readonly",
+        )
+        .unwrap();
+        let elements: Vec<_> = som
+            .regions
+            .iter()
+            .flat_map(|region| region.elements.iter())
+            .collect();
+
+        for id in ["native", "area", "aria"] {
+            let element = elements
+                .iter()
+                .find(|element| element.html_id.as_deref() == Some(id))
+                .unwrap_or_else(|| panic!("missing readonly control {id}"));
+            assert_eq!(element.actions, None, "readonly control {id}: {element:?}");
+        }
+
+        let native = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("native"))
+            .expect("native readonly input should compile");
+        assert_eq!(
+            native.attrs.as_ref().and_then(|attrs| attrs.get("readonly")),
+            Some(&json!(true))
+        );
+
+        let active = elements
+            .iter()
+            .find(|element| element.html_id.as_deref() == Some("active"))
+            .expect("active input should compile");
+        assert_eq!(
+            active.actions.as_deref(),
+            Some(["type".to_string(), "clear".to_string()].as_slice())
         );
     }
 
