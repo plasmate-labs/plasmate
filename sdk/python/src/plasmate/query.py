@@ -959,7 +959,11 @@ def get_action_plan_index(
                 value = _normalize_label_text(value)
             elif bucket_key == "by_test_id" and isinstance(value, str):
                 value = _normalize_test_id(value)
-            if isinstance(value, str) and value not in index[bucket_key]:
+            if (
+                isinstance(value, str)
+                and value
+                and value not in index[bucket_key]
+            ):
                 index[bucket_key][value] = item
         access_key = item.get("accesskey")
         if isinstance(access_key, str):

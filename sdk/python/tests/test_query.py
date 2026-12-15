@@ -484,6 +484,10 @@ class TestFindByTestId:
         assert element is not None
         assert element.id == "e5"
 
+    def test_ignores_whitespace_only_test_id_in_action_index(self, sample_som: Som) -> None:
+        sample_som.regions[1].elements[2].attrs = ElementAttrs(test_id="   ")
+        assert find_action_target(sample_som, "   ") is None
+
     def test_returns_none_for_missing_test_id(self, sample_som: Som) -> None:
         assert find_by_test_id(sample_som, "missing-test-id") is None
 
