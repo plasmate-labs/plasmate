@@ -974,22 +974,24 @@ export function formatPlasmateActionPlan(
  * Spawns `plasmate mcp` as a stdio MCP server and returns the tool set
  * ready for use with `generateText`, `streamText`, etc.
  *
- * @example
+ * @example AI SDK 6 with @ai-sdk/openai 3 and OPENAI_API_KEY configured
  * ```ts
  * import { createPlasmateTools } from '@plasmate/ai'
- * import { generateText } from 'ai'
+ * import { generateText, stepCountIs } from 'ai'
  * import { openai } from '@ai-sdk/openai'
  *
  * const { tools, close } = await createPlasmateTools()
- *
- * const { text } = await generateText({
- *   model: openai('gpt-4o'),
- *   tools,
- *   maxSteps: 5,
- *   prompt: 'Summarize the top 3 stories on news.ycombinator.com',
- * })
- *
- * await close()
+ * try {
+ *   const { text } = await generateText({
+ *     model: openai('gpt-4o'),
+ *     tools,
+ *     stopWhen: stepCountIs(5),
+ *     prompt: 'Use fetch_page to summarize https://plasmate.app',
+ *   })
+ *   console.log(text)
+ * } finally {
+ *   await close()
+ * }
  * ```
  */
 export async function createPlasmateTools(
