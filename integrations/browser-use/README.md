@@ -12,26 +12,17 @@ snapshots measured serialized bytes, not Browser Use token usage; see the
 
 ## Install
 
-```bash
-pip install plasmate-browser-use
-```
-
-## Prerequisites
-
-You need the `plasmate` binary installed:
-
-```bash
-# Via cargo
-cargo install plasmate
-
-# Or via install script
-curl -fsSL https://plasmate.app/install.sh | sh
-```
-
-Verify it works:
+[Install the native engine](https://docs.plasmate.app/install) first. Use
+Python 3.11 or newer in a virtual environment. Install the parser and
+extractor together from the same checkout. The PyPI release of
+`plasmate-browser-use` 0.5.0 rejects `selector`, and the PyPI release of
+`som-parser` 0.3.0 lacks `find_action_target`, which the source extractor imports.
 
 ```bash
 plasmate --version
+git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+cd plasmate
+python -m pip install ./packages/som-parser-python ./integrations/browser-use
 ```
 
 ## Quick Start

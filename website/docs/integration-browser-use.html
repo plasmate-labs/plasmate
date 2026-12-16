@@ -460,10 +460,15 @@
       <h1 id="browser-use-integration">Browser Use Integration</h1><p>Use Plasmate&#39;s shipped extractor to give <a href="https://github.com/browser-use/browser-use">Browser Use</a> agents structured SOM page context instead of raw HTML. Output size and token use depend on the page and model tokenizer.</p>
 <p>This repository ships <code>plasmate_browser_use.PlasmateExtractor</code>. It does not ship <code>PlasmateBrowser</code>, session <code>navigate()</code> / <code>click()</code> / <code>type_text()</code>, or a Playwright replacement.</p>
 <p>Source: <a href="https://github.com/plasmate-labs/plasmate/tree/master/integrations/browser-use"><code>integrations/browser-use/</code></a></p>
-<h2 id="installation">Installation</h2><pre><code class="language-bash">pip install plasmate-browser-use
-</code></pre>
-<p>Requires the <code>plasmate</code> binary on your PATH:</p>
-<pre><code class="language-bash">curl -fsSL https://plasmate.app/install.sh | sh
+<h2 id="installation">Installation</h2><p><a href="https://docs.plasmate.app/install">Install the native engine</a> first. Use
+Python 3.11 or newer in a virtual environment. Install the parser and
+extractor together from the same checkout. The PyPI release of
+<code>plasmate-browser-use</code> 0.5.0 rejects <code>selector</code>, and the PyPI release of
+<code>som-parser</code> 0.3.0 lacks <code>find_action_target</code>, which the source extractor imports.</p>
+<pre><code class="language-bash">plasmate --version
+git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+cd plasmate
+python -m pip install ./packages/som-parser-python ./integrations/browser-use
 </code></pre>
 <h2 id="quick-start">Quick Start</h2><pre><code class="language-python">from plasmate_browser_use import PlasmateExtractor
 
