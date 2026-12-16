@@ -199,13 +199,20 @@ describe('transport lifecycle', () => {
 
   it('rejects promptly when the MCP binary cannot be spawned', async () => {
     const browser = new Plasmate({ binary: '/definitely/missing/plasmate', timeout: 500 });
-    browser.on('error', () => {});
+    let emitted: Error | undefined;
+    browser.once('error', error => { emitted = error; });
     const client = browser as unknown as { process: unknown; readline: unknown };
     const startedAt = Date.now();
 
     await assert.rejects(browser.start(), /ENOENT|spawn/);
-
+    assert.ok(emitted);
     assert.ok(Date.now() - startedAt < 400);
+
+    // The once listener is gone. A first fetch must still give a catchable install error.
+    await assert.rejects(browser.fetchPage('fixture'), {
+      code: 'ENOENT',
+      message: /Install the native Plasmate engine/,
+    });
     assert.equal(client.process, null);
     assert.equal(client.readline, null);
     browser.close();
