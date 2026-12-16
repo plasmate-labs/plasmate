@@ -151,7 +151,10 @@ main() {
     success "Version: ${version}"
     if [ "$(command -v plasmate || true)" != "${install_dir}/${BINARY}" ]; then
         info "Add ${install_dir} to your PATH:"
-        info "  export PATH=\"${install_dir}:\$PATH\""
+        # Quote the directory literally while leaving PATH for the user's shell.
+        local quoted_dir
+        quoted_dir=$(printf '%s' "$install_dir" | sed "s/'/'\\\\''/g")
+        info "  export PATH='$quoted_dir':\"\$PATH\""
     fi
 
     echo ""
