@@ -4,26 +4,46 @@ The official Node.js SDK for Plasmate, with full TypeScript types and SOM query 
 
 ## Installation
 
+Use Node.js 18 or later. [Install the native engine](install) first.
+The npm package supplies the client, which starts the engine over MCP.
+Check that your shell can find the executable, then install the client in your project.
+
 ```sh
+plasmate --version
 npm install plasmate
 ```
 
-Requires Node.js 18+ and the `plasmate` binary on your PATH.
-
 ## Quick Start
 
-```typescript
-import { Plasmate } from 'plasmate';
+Save this as `first-som.cjs`. The `.cjs` extension selects the CommonJS entry
+point even in a project with `"type": "module"`. In `plasmate@0.4.0`, the ES
+module entry point fails to resolve `dist/esm/query` in Node.js.
 
-const client = new Plasmate();
+```javascript
+const { Plasmate } = require('plasmate');
 
-// Fetch a page and get SOM
-const som = await client.som('https://example.com');
-console.log(som.title);       // "Example Domain"
-console.log(som.regions);     // semantic regions
-console.log(som.meta);        // compression stats
+async function main() {
+  const client = new Plasmate();
+  try {
+    const som = await client.fetchPage('https://plasmate.app/');
+    console.log(som.title);
+    console.log('Regions:', som.regions.length);
+  } finally {
+    client.close();
+  }
+}
 
-client.close();
+main().catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});
+```
+
+Run it from the same project directory. You should see the page title and
+the number of semantic regions.
+
+```sh
+node first-som.cjs
 ```
 
 ## TypeScript Types
