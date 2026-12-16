@@ -558,8 +558,12 @@ export class Plasmate extends EventEmitter {
       if (!this.clearTransport(child)) return;
       this.initialized = false;
       this.initPromise = null;
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+        err.message += '. Install the native Plasmate engine and check PATH or set the binary option.';
+      }
       this.rejectPending(err);
-      this.emit('error', err);
+      // An unhandled EventEmitter error would crash before callers can catch the rejection.
+      if (this.listenerCount('error') > 0) this.emit('error', err);
     });
 
     child.on('exit', (code) => {
