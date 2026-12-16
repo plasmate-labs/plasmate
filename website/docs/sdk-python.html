@@ -458,16 +458,30 @@
     </nav>
     <main class="content">
       <h1 id="python-sdk">Python SDK</h1><p>The official Python SDK for Plasmate, with Pydantic models and SOM query helpers.</p>
-<h2 id="installation">Installation</h2><pre><code class="language-sh">pip install plasmate
+<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. The Python package starts the
+<code>plasmate</code> executable over MCP, so check that it is on your PATH before
+installing the SDK in your Python 3.9+ environment.</p>
+<pre><code class="language-sh">plasmate --version
+python -m pip install plasmate
 </code></pre>
-<p>Requires Python 3.9+, Pydantic 2.0+, and the <code>plasmate</code> binary on your PATH.</p>
-<h2 id="quick-start">Quick Start</h2><pre><code class="language-python">from plasmate import Plasmate
+<h2 id="quick-start">Quick Start</h2><p><code>fetch_page()</code> returns a dictionary. Pass it to <code>Som.model_validate()</code> once
+so the query helpers can read the model&#39;s regions and elements.</p>
+<pre><code class="language-python">from plasmate import Plasmate, Som
+from plasmate.query import find_by_role
 
 with Plasmate() as client:
-    som = client.fetch_page(&quot;https://example.com&quot;)
-    print(som[&quot;title&quot;])
-    print(som[&quot;meta&quot;])
+    page = client.fetch_page(&quot;https://example.com&quot;)
+
+som = Som.model_validate(page)
+print(som.title)
+content = find_by_role(som, &quot;content&quot;)
+for region in content:
+    for element in region.elements:
+        if element.text:
+            print(element.text)
 </code></pre>
+<p>For Example Domain, look for the page title followed by the paragraph
+about using the domain in documentation. Reuse <code>som</code> in the query examples below.</p>
 <h2 id="pydantic-models">Pydantic Models</h2><p>All SOM types are fully typed Pydantic models, making them easy to validate and serialize.</p>
 <h3 id="som">`Som`</h3><pre><code class="language-python">class Som(BaseModel):
     som_version: str
@@ -525,7 +539,10 @@ links = find_by_tag(som, &quot;link&quot;)
 interactive = find_interactive(som)
 print(f&quot;{len(interactive)} interactive elements&quot;)
 </code></pre>
-<h3 id="getactionplansom">`get_action_plan(som)`</h3><p>Return compact action targets with stable ids, deterministic <code>cache_key</code> values, labels, action lists, and availability state.</p>
+<h3 id="getactionplansom">`get_action_plan(som)`</h3><p>The five action plan and target helpers below are available in the
+<a href="https://github.com/plasmate-labs/plasmate/tree/master/sdk/python">SDK source</a>.
+If you installed <code>plasmate==0.4.1</code> from PyPI, skip to <a href="#findbytextsom-text">find_by_text</a>.</p>
+<p>Return compact action targets with stable ids, deterministic <code>cache_key</code> values, labels, action lists, and availability state.</p>
 <pre><code class="language-python">from plasmate.query import get_action_plan
 
 for target in get_action_plan(som):
@@ -571,46 +588,41 @@ all_elements = flat_elements(som)
 tokens = get_token_estimate(som)
 print(f&quot;~{tokens} tokens&quot;)
 </code></pre>
-<h2 id="client-api">Client API</h2><h3 id="synchronous-client">Synchronous Client</h3><pre><code class="language-python">from plasmate import Plasmate
+<h2 id="client-api">Client API</h2><h3 id="synchronous-client">Synchronous Client</h3><p>Use <code>open_page()</code> when you need to run JavaScript on the page you just
+loaded. Both scripts below print <code>Example Domain</code>. The <code>finally</code> block
+releases the session even if evaluation fails, and the context manager
+shuts down the engine.</p>
+<pre><code class="language-python">from plasmate import Plasmate
 
-client = Plasmate(
-    binary=&quot;plasmate&quot;,  # path to plasmate binary (default: &quot;plasmate&quot;)
-    timeout=30,         # timeout in seconds (default: 30)
-)
-
-# Fetch a page and return SOM
-som = client.fetch_page(&quot;https://example.com&quot;)
-
-# Extract plain text
-text = client.extract_text(&quot;https://example.com&quot;)
-
-# Stateful sessions
-session = client.open_page(&quot;https://example.com&quot;)
-session_id = session[&quot;session_id&quot;]
-
-result = client.evaluate(session_id, &quot;document.title&quot;)
-updated = client.click(session_id, &quot;login-btn&quot;)
-client.close_page(session_id)
-
-client.close()
-</code></pre>
-<p>Supports context manager:</p>
-<pre><code class="language-python">with Plasmate() as client:
-    som = client.fetch_page(&quot;https://example.com&quot;)
-</code></pre>
-<h2 id="async-support">Async Support</h2><p>The <code>AsyncPlasmate</code> client provides the same API with <code>async</code>/<code>await</code>.</p>
-<pre><code class="language-python">from plasmate import AsyncPlasmate
-
-async with AsyncPlasmate() as client:
-    som = await client.fetch_page(&quot;https://example.com&quot;)
-    text = await client.extract_text(&quot;https://example.com&quot;)
-
-    session = await client.open_page(&quot;https://example.com&quot;)
+with Plasmate(binary=&quot;plasmate&quot;, timeout=30) as client:
+    session = client.open_page(&quot;https://example.com&quot;)
     session_id = session[&quot;session_id&quot;]
+    try:
+        result = client.evaluate(session_id, &quot;document.title&quot;)
+        print(result[&quot;result&quot;])
+    finally:
+        client.close_page(session_id)
+</code></pre>
+<p>For plain text without a persistent session, use
+<code>client.extract_text(&quot;https://example.com&quot;)</code> inside the context manager.</p>
+<h2 id="async-support">Async Support</h2><p>Save this example as a Python script. In a notebook with a running event
+loop, replace <code>asyncio.run(main())</code> with <code>await main()</code>.</p>
+<pre><code class="language-python">import asyncio
+from plasmate import AsyncPlasmate
 
-    result = await client.evaluate(session_id, &quot;document.title&quot;)
-    updated = await client.click(session_id, &quot;login-btn&quot;)
-    await client.close_page(session_id)
+
+async def main():
+    async with AsyncPlasmate() as client:
+        session = await client.open_page(&quot;https://example.com&quot;)
+        session_id = session[&quot;session_id&quot;]
+        try:
+            result = await client.evaluate(session_id, &quot;document.title&quot;)
+            print(result[&quot;result&quot;])
+        finally:
+            await client.close_page(session_id)
+
+
+asyncio.run(main())
 </code></pre>
 <p>Both clients communicate with the <code>plasmate mcp</code> subprocess over JSON-RPC 2.0 on stdio.</p>
 

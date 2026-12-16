@@ -15,65 +15,49 @@ Requires the `plasmate` binary in your PATH:
 curl -fsSL https://plasmate.app/install.sh | sh
 ```
 
-The package exports `SDK_VERSION` (the version sent during MCP initialization)
-and `__version__` (the installed Python package version) for runtime metadata.
-
 ## Quick Start
 
+Run this script after checking that `plasmate --version` works in the same shell.
+
 ```python
-from plasmate import Plasmate
+from plasmate import Plasmate, Som, find_by_role
 
-browser = Plasmate()
+with Plasmate() as browser:
+    page = browser.fetch_page("https://example.com")
 
-# Fetch a page as a structured Semantic Object Model
-som = browser.fetch_page("https://news.ycombinator.com")
-print(f"{som['title']}: {len(som['regions'])} regions")
-
-# Extract clean text only
-text = browser.extract_text("https://example.com")
-print(text)
-
-# Inspect structured content with an optional bounded visual fallback
-report = browser.inspect_page("https://example.com", selector="main")
-print(report["som"]["title"])
-
-# Interactive browsing
-session = browser.open_page("https://example.com", trace=True)
-print(session["session_id"], session["som"]["title"])
-
-# Keep tracing enabled when navigating within the same session
-session = browser.navigate_to(session["session_id"], "/about", trace=True)
-
-# Inspect bounded trace retention without exporting page-derived events
-trace = browser.trace_status(session["session_id"])
-print(trace["enabled"], trace["retained_events"])
-
-title = browser.evaluate(session["session_id"], "document.title")
-print(title)
-
-browser.close_page(session["session_id"])
-browser.close()
+som = Som.model_validate(page)
+print(som.title)
+for region in find_by_role(som, "content"):
+    for element in region.elements:
+        if element.text:
+            print(element.text)
 ```
+
+You should see `Example Domain` followed by the documentation paragraph.
+The context manager closes the engine after the fetch. You can keep querying
+the saved response without another request.
 
 ### Async
 
 ```python
+import asyncio
 from plasmate import AsyncPlasmate
 
-async with AsyncPlasmate() as browser:
-    som = await browser.fetch_page("https://example.com")
-    print(som["title"])
-```
 
-### Context Manager
+async def main():
+    async with AsyncPlasmate() as browser:
+        page = await browser.fetch_page("https://example.com")
+        print(page["title"])
 
-```python
-with Plasmate() as browser:
-    som = browser.fetch_page("https://example.com")
-    # Process closes automatically
+
+asyncio.run(main())
 ```
 
 ## API
+
+This reference covers the repository source. The PyPI 0.4.1 release supports
+both quick starts above, but omits newer APIs such as `inspect_page`,
+`navigate_to` and session tracing.
 
 ### `Plasmate(binary="plasmate", timeout=30)`
 
@@ -102,9 +86,39 @@ with Plasmate() as browser:
 
 ### Lifecycle
 
+The package exports `SDK_VERSION` (the version sent during MCP initialization)
+and `__version__` (the installed Python package version) for runtime metadata.
+
 - **`close()`** - Shut down the plasmate process
 - **`start()`** - Eagerly start the process; otherwise startup happens on the first tool call
 - **`is_started`** - Read-only boolean showing whether the MCP transport is initialized
+
+### Session tracing (source checkout)
+
+```python
+from plasmate import Plasmate
+
+with Plasmate() as browser:
+    # Inspect structured content with an optional bounded visual fallback
+    report = browser.inspect_page("https://example.com", selector="main")
+    print(report["som"]["title"])
+
+    # Interactive browsing
+    session = browser.open_page("https://example.com", trace=True)
+    print(session["session_id"], session["som"]["title"])
+
+    # Keep tracing enabled when navigating within the same session
+    session = browser.navigate_to(session["session_id"], "/about", trace=True)
+
+    # Inspect bounded trace retention without exporting page-derived events
+    trace = browser.trace_status(session["session_id"])
+    print(trace["enabled"], trace["retained_events"])
+
+    title = browser.evaluate(session["session_id"], "document.title")
+    print(title)
+
+    browser.close_page(session["session_id"])
+```
 
 ### Pydantic Models
 
