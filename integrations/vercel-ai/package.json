@@ -47,7 +47,7 @@
     "dev": "tsup src/index.ts --format esm,cjs --dts --watch",
     "test": "npm run build && node tests/discovery.mjs && node tests/action-plan.test.mjs",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run build"
+    "prepack": "npm run build"
   },
   "peerDependencies": {
     "@ai-sdk/mcp": ">=1.0.0",
