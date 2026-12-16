@@ -45,7 +45,7 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "@ai-sdk/mcp": ">=0.0.1",
+    "@ai-sdk/mcp": ">=1.0.0",
     "ai": ">=4.0.0"
   },
   "devDependencies": {

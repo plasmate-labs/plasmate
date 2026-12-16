@@ -66,7 +66,10 @@ try {
 ### Action availability guidance
 
 The published 0.5.1 package exports only `createPlasmateTools`. The action
-helpers below require a build from this repository.
+helpers below require a build from this repository. For a source build,
+use `@ai-sdk/mcp@1.0.0` or newer in your app. The source adapter imports
+`createMCPClient` from that package, which the 0.x version pinned for the
+published example does not export.
 
 `plasmateActionGuidance` tells the model to honor SOM action targets with
 `cache_key`, `html_id`, `enabled`, `blocked_reason`, `required`, `description`,
