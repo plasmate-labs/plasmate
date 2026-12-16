@@ -490,7 +490,10 @@ cargo build --release
 workflow:</p>
 <pre><code class="language-sh">plasmate serve --protocol cdp
 </code></pre>
-<p>Connect with Puppeteer:</p>
+<p>Leave the server running. In a second terminal, install Puppeteer Core in your project with Node.js 22.12 or later.</p>
+<pre><code class="language-sh">npm install puppeteer-core@25.7.0
+</code></pre>
+<p>Save the following as <code>first-page.mjs</code> and run <code>node first-page.mjs</code>. It prints the page title and region count from the SOM, then disconnects from the server.</p>
 <pre><code class="language-js">import puppeteer from &#39;puppeteer-core&#39;;
 
 const browser = await puppeteer.connect({
@@ -498,9 +501,15 @@ const browser = await puppeteer.connect({
   protocolTimeout: 10000,
 });
 
-const page = await browser.newPage();
-await page.goto(&#39;https://news.ycombinator.com&#39;);
-console.log(await page.title());
+try {
+  const page = await browser.newPage();
+  await page.goto(&#39;https://news.ycombinator.com&#39;);
+  const cdp = await page.createCDPSession();
+  const { som } = await cdp.send(&#39;Plasmate.getSom&#39;);
+  console.log(som.title, som.regions.length);
+} finally {
+  await browser.disconnect();
+}
 </code></pre>
 <h3 id="benchmark-mode">Benchmark mode</h3><p>Run the built-in throughput benchmark against a set of local pages:</p>
 <pre><code class="language-sh">plasmate throughput-bench --base-url http://localhost:8765 --pages 100

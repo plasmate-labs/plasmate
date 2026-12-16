@@ -72,7 +72,13 @@ workflow:
 plasmate serve --protocol cdp
 ```
 
-Connect with Puppeteer:
+Leave the server running. In a second terminal, install Puppeteer Core in your project with Node.js 22.12 or later.
+
+```sh
+npm install puppeteer-core@25.7.0
+```
+
+Save the following as `first-page.mjs` and run `node first-page.mjs`. It prints the page title and region count from the SOM, then disconnects from the server.
 
 ```js
 import puppeteer from 'puppeteer-core';
@@ -82,9 +88,15 @@ const browser = await puppeteer.connect({
   protocolTimeout: 10000,
 });
 
-const page = await browser.newPage();
-await page.goto('https://news.ycombinator.com');
-console.log(await page.title());
+try {
+  const page = await browser.newPage();
+  await page.goto('https://news.ycombinator.com');
+  const cdp = await page.createCDPSession();
+  const { som } = await cdp.send('Plasmate.getSom');
+  console.log(som.title, som.regions.length);
+} finally {
+  await browser.disconnect();
+}
 ```
 
 ### Benchmark mode
