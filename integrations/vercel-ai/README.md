@@ -4,58 +4,69 @@
 
 Plasmate is a headless browser MCP server that gives AI models structured access to the web via a [Semantic Object Model (SOM)](https://docs.plasmate.app/som) representation. This package is a thin wrapper that connects Plasmate to the Vercel AI SDK in one function call.
 
-## Install
+## Install the published adapter
+
+Install the [native Plasmate engine](https://docs.plasmate.app/install) first.
+The npm package named `plasmate` is a client SDK and supplies no executable.
+Check that Node can find the engine by running `plasmate --version` in the
+same shell you'll use for the example.
+
+In an empty directory with Node.js 22, run:
 
 ```bash
-npm install @plasmate/ai ai
+npm init -y
+npm install @plasmate/ai@0.5.1 ai@4.3.19 @ai-sdk/mcp@0.0.13 zod@3.25.76
 ```
 
-You also need [Plasmate](https://docs.plasmate.app/install) installed locally:
-
-```bash
-npm install -g plasmate
-# or
-brew install plasmate-labs/tap/plasmate
-```
+Keep these versions together for this example. The published adapter imports
+`experimental_createMCPClient` from `ai`. AI SDK 5 and 6 no longer export it.
 
 ## Quick Start
 
-```ts
+Save this as `check.mjs` and run `node check.mjs`. It starts the local engine
+and checks for the page tool without a model account or a network request.
+
+```js
+import { createPlasmateTools } from '@plasmate/ai'
+
+const { tools, close } = await createPlasmateTools()
+try {
+  if (!tools.fetch_page) throw new Error('Missing fetch_page tool')
+  console.log('Ready to use fetch_page')
+} finally {
+  await close()
+}
+```
+
+### Use the tools with a model
+
+For the optional OpenAI example, run `npm install @ai-sdk/openai@1.3.24`
+and configure `OPENAI_API_KEY` in your environment. Save this as
+`research.mjs` and run `node research.mjs`. This makes paid API calls.
+
+```js
 import { createPlasmateTools } from '@plasmate/ai'
 import { generateText } from 'ai'
 import { openai } from '@ai-sdk/openai'
 
 const { tools, close } = await createPlasmateTools()
-
-const { text } = await generateText({
-  model: openai('gpt-4o'),
-  tools,
-  maxSteps: 5,
-  prompt: 'Summarize the top 3 stories on news.ycombinator.com',
-})
-
-console.log(text)
-
-await close()
+try {
+  const { text } = await generateText({
+    model: openai('gpt-4o'),
+    tools,
+    maxSteps: 5,
+    prompt: 'Use fetch_page to summarize https://plasmate.app',
+  })
+  console.log(text)
+} finally {
+  await close()
+}
 ```
 
 ### Action availability guidance
 
-```ts
-import { createPlasmateTools, plasmateActionGuidance } from '@plasmate/ai'
-import { generateText } from 'ai'
-import { openai } from '@ai-sdk/openai'
-
-const { tools, close } = await createPlasmateTools()
-
-const { text } = await generateText({
-  model: openai('gpt-4o'),
-  tools,
-  system: plasmateActionGuidance,
-  maxSteps: 5,
-  prompt: 'Open the settings page and update the required fields only.',
-})
-```
+The published 0.5.1 package exports only `createPlasmateTools`. The action
+helpers below require a build from this repository.
 
 `plasmateActionGuidance` tells the model to honor SOM action targets with
 `cache_key`, `html_id`, `enabled`, `blocked_reason`, `required`, `description`,
@@ -285,7 +296,7 @@ generateText ──► CoreTool ──► MCP Client ──► plasmate mcp (std
 
 - Node.js 18+
 - `plasmate` CLI installed and in PATH (or specify via `binary` option)
-- `ai` >= 4.0.0 (peer dependency)
+- For the published adapter, use the AI SDK versions in the install section.
 
 ## License
 
