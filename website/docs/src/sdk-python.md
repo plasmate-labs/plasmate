@@ -4,22 +4,38 @@ The official Python SDK for Plasmate, with Pydantic models and SOM query helpers
 
 ## Installation
 
-```sh
-pip install plasmate
-```
+[Install the native engine](install) first. The Python package starts the
+`plasmate` executable over MCP, so check that it is on your PATH before
+installing the SDK in your Python 3.9+ environment.
 
-Requires Python 3.9+, Pydantic 2.0+, and the `plasmate` binary on your PATH.
+```sh
+plasmate --version
+python -m pip install plasmate
+```
 
 ## Quick Start
 
+`fetch_page()` returns a dictionary. Pass it to `Som.model_validate()` once
+so the query helpers can read the model's regions and elements.
+
 ```python
-from plasmate import Plasmate
+from plasmate import Plasmate, Som
+from plasmate.query import find_by_role
 
 with Plasmate() as client:
-    som = client.fetch_page("https://example.com")
-    print(som["title"])
-    print(som["meta"])
+    page = client.fetch_page("https://example.com")
+
+som = Som.model_validate(page)
+print(som.title)
+content = find_by_role(som, "content")
+for region in content:
+    for element in region.elements:
+        if element.text:
+            print(element.text)
 ```
+
+For Example Domain, look for the page title followed by the paragraph
+about using the domain in documentation. Reuse `som` in the query examples below.
 
 ## Pydantic Models
 
@@ -120,6 +136,10 @@ print(f"{len(interactive)} interactive elements")
 ```
 
 ### `get_action_plan(som)`
+
+The five action plan and target helpers below are available in the
+[SDK source](https://github.com/plasmate-labs/plasmate/tree/master/sdk/python).
+If you installed `plasmate==0.4.1` from PyPI, skip to [find_by_text](#findbytextsom-text).
 
 Return compact action targets with stable ids, deterministic `cache_key` values, labels, action lists, and availability state.
 
@@ -223,9 +243,6 @@ som = client.fetch_page("https://example.com")
 # Extract plain text
 text = client.extract_text("https://example.com")
 
-# Extract deduplicated outbound URLs (plain text, one per line)
-links = client.extract_links("https://example.com", selector="nav")
-
 # Stateful sessions
 session = client.open_page("https://example.com")
 session_id = session["session_id"]
@@ -254,7 +271,6 @@ from plasmate import AsyncPlasmate
 async with AsyncPlasmate() as client:
     som = await client.fetch_page("https://example.com")
     text = await client.extract_text("https://example.com")
-    links = await client.extract_links("https://example.com", selector="nav")
 
     session = await client.open_page("https://example.com")
     session_id = session["session_id"]

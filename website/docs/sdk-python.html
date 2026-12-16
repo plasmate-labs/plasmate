@@ -458,16 +458,30 @@
     </nav>
     <main class="content">
       <h1 id="python-sdk">Python SDK</h1><p>The official Python SDK for Plasmate, with Pydantic models and SOM query helpers.</p>
-<h2 id="installation">Installation</h2><pre><code class="language-sh">pip install plasmate
+<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. The Python package starts the
+<code>plasmate</code> executable over MCP, so check that it is on your PATH before
+installing the SDK in your Python 3.9+ environment.</p>
+<pre><code class="language-sh">plasmate --version
+python -m pip install plasmate
 </code></pre>
-<p>Requires Python 3.9+, Pydantic 2.0+, and the <code>plasmate</code> binary on your PATH.</p>
-<h2 id="quick-start">Quick Start</h2><pre><code class="language-python">from plasmate import Plasmate
+<h2 id="quick-start">Quick Start</h2><p><code>fetch_page()</code> returns a dictionary. Pass it to <code>Som.model_validate()</code> once
+so the query helpers can read the model&#39;s regions and elements.</p>
+<pre><code class="language-python">from plasmate import Plasmate, Som
+from plasmate.query import find_by_role
 
 with Plasmate() as client:
-    som = client.fetch_page(&quot;https://example.com&quot;)
-    print(som[&quot;title&quot;])
-    print(som[&quot;meta&quot;])
+    page = client.fetch_page(&quot;https://example.com&quot;)
+
+som = Som.model_validate(page)
+print(som.title)
+content = find_by_role(som, &quot;content&quot;)
+for region in content:
+    for element in region.elements:
+        if element.text:
+            print(element.text)
 </code></pre>
+<p>For Example Domain, look for the page title followed by the paragraph
+about using the domain in documentation. Reuse <code>som</code> in the query examples below.</p>
 <h2 id="pydantic-models">Pydantic Models</h2><p>All SOM types are fully typed Pydantic models, making them easy to validate and serialize.</p>
 <h3 id="som">`Som`</h3><pre><code class="language-python">class Som(BaseModel):
     som_version: str
@@ -525,7 +539,10 @@ links = find_by_tag(som, &quot;link&quot;)
 interactive = find_interactive(som)
 print(f&quot;{len(interactive)} interactive elements&quot;)
 </code></pre>
-<h3 id="getactionplansom">`get_action_plan(som)`</h3><p>Return compact action targets with stable ids, deterministic <code>cache_key</code> values, labels, action lists, and availability state.</p>
+<h3 id="getactionplansom">`get_action_plan(som)`</h3><p>The five action plan and target helpers below are available in the
+<a href="https://github.com/plasmate-labs/plasmate/tree/master/sdk/python">SDK source</a>.
+If you installed <code>plasmate==0.4.1</code> from PyPI, skip to <a href="#findbytextsom-text">find_by_text</a>.</p>
+<p>Return compact action targets with stable ids, deterministic <code>cache_key</code> values, labels, action lists, and availability state.</p>
 <pre><code class="language-python">from plasmate.query import get_action_plan
 
 for target in get_action_plan(som):
