@@ -20,7 +20,7 @@ class PlasmateSOMLoader(BaseLoader):
     ``metadata`` contains the full SOM statistics and structured data.
 
     Args:
-        urls: One or more URLs to load.
+        urls: A single URL string or a sequence of URLs to load in order.
         client: An existing Plasmate client. If ``None``, one is created.
         budget: Optional per-page SOM token budget.
         javascript: Whether to execute JavaScript (default ``True``).
@@ -28,7 +28,7 @@ class PlasmateSOMLoader(BaseLoader):
 
     Example::
 
-        loader = PlasmateSOMLoader(["https://example.com"])
+        loader = PlasmateSOMLoader("https://example.com")
         docs = loader.load()
         print(docs[0].page_content)  # concise SOM text
         print(docs[0].metadata["url"])
@@ -43,7 +43,7 @@ class PlasmateSOMLoader(BaseLoader):
         javascript: bool = True,
         selector: Optional[str] = None,
     ):
-        self.urls = list(urls)
+        self.urls = [urls] if isinstance(urls, str) else list(urls)
         self.client = client or Plasmate()
         self.budget = budget
         self.javascript = javascript

@@ -22,3 +22,14 @@ def test_loader_forwards_selector() -> None:
 
     assert len(documents) == 1
     client.fetch_page.assert_called_once_with("fixture", selector="main")
+
+
+def test_loader_fetches_single_url_string_once() -> None:
+    url = "https://docs.plasmate.app/integration-langchain"
+    client = Mock()
+    client.fetch_page.return_value = {"regions": []}
+
+    documents = PlasmateSOMLoader(url, client=client).load()
+
+    client.fetch_page.assert_called_once_with(url)
+    assert [doc.metadata["url"] for doc in documents] == [url]

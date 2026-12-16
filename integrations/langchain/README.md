@@ -13,53 +13,38 @@ token use; see the [benchmark policy](../../docs/BENCHMARKING.md).
 
 ## Installation
 
-```bash
-pip install langchain-plasmate
-```
+[Install the native engine](https://docs.plasmate.app/install) first. Use Python 3.10+ in a virtual
+environment. Install the SDK and adapter together from the same checkout.
+The published `plasmate` 0.4.1 client can read the initialization reply as
+the first page, and `langchain-plasmate` 0.5.0 lacks the action helpers below.
 
-Requires the `plasmate` binary on your PATH. See the [main Plasmate README](../../README.md) for installation.
+```sh
+plasmate --version
+git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+cd plasmate
+python -m pip install ./sdk/python ./integrations/langchain
+```
 
 ## Quick Start
 
-### Fetch a page (stateless)
+### Fetch a page without a model or API key
 
 ```python
 from langchain_plasmate import PlasmateFetchTool
+from plasmate import Plasmate
 
-fetch = PlasmateFetchTool()
-result = fetch.invoke("https://news.ycombinator.com")
-print(result)
-
-# Ask the agent for only the interactive action surface when it does not need
-# the rest of the page.
-result = fetch.invoke({
-    "url": "https://news.ycombinator.com",
-    "budget": 2000,
-    "javascript": False,
-    "selector": "interactive",
-})
+with Plasmate() as client:
+    fetch = PlasmateFetchTool(client=client)
+    url = "https://docs.plasmate.app/integration-langchain"
+    result = fetch.invoke(url)
+    print(result[:500])
 ```
 
-Example output (values are illustrative; actual values vary by page, options, and serializer):
-```
-Page: Hacker News
-URL: https://news.ycombinator.com
+Look for a `Page:` line containing “LangChain” and a `URL:` line.
+The tool returns text. For a structured SOM dictionary, call
+`client.fetch_page(url)` inside the same block.
 
-## navigation "Main menu"
-  [e_a1b2c3d4e5f6] link "Hacker News" -> /
-  [e_b2c3d4e5f6a7] link "new" -> /newest
-  [e_c3d4e5f6a7b8] link "past" -> /front
-  ...
-
-## main
-  h1: Hacker News
-  [e_d4e5f6a7b8c9] link "Show HN: Something Cool" -> https://example.com
-  [e_e5f6a7b8c9d0] link "42 comments" -> /item?id=12345
-  ...
-
----
-87,234 → 4,521 bytes (19.3x) | 156 elements, 89 interactive
-```
+## Find interactive elements
 
 Interactive form controls include action-state cues such as `[enabled]`,
 `[disabled]`, `[readonly]`, `[inert]`, `[blocked_reason=disabled]`,
@@ -105,37 +90,36 @@ from langchain_plasmate import (
     find_action_targets_by_role,
 )
 
+from plasmate import Plasmate
+
+with Plasmate() as client:
+    som = client.fetch_page("https://docs.plasmate.app/integration-langchain")
+
 index = action_target_index(som)
-save = find_action_target(som, "plasmate-action:v1:...", enabled_only=True)
-buttons = find_action_targets_by_role(som, "button")
+links = find_action_targets_by_role(som, "link", enabled_only=True)
 enabled_clicks = find_action_targets_by_action(som, "click", enabled_only=True)
-print(save["id"], index["by_html_id"].get("save-button"), len(enabled_clicks))
+print(len(links), len(enabled_clicks))
+if links:
+    print(find_action_target(som, links[0]["id"]))
 ```
 
-### Agent with browsing tools
+## Agent with browsing tools
 
-```python
-from langchain.agents import AgentExecutor, create_tool_calling_agent
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
-from langchain_plasmate import get_plasmate_tools
+From the repository root, run the companion example in the same virtual
+environment to check the fetch tool and document loader without a model.
 
-tools = get_plasmate_tools()
-llm = ChatOpenAI(model="gpt-4o")
+```sh
+python integrations/langchain/example.py
+```
 
-prompt = ChatPromptTemplate.from_messages([
-    ("system", "You can browse the web using Plasmate tools."),
-    ("human", "{input}"),
-    ("placeholder", "{agent_scratchpad}"),
-])
+To have a LangChain 1.x agent summarize the installation steps, configure
+`OPENAI_API_KEY` in your environment and run the following commands. This
+sends page content to OpenAI and may incur API charges. The agent has access
+to the read-only `plasmate_fetch` tool.
 
-agent = create_tool_calling_agent(llm, tools, prompt)
-executor = AgentExecutor(agent=agent, tools=tools)
-
-result = executor.invoke({
-    "input": "Go to Hacker News and tell me the top 3 stories"
-})
-print(result["output"])
+```sh
+python -m pip install "langchain>=1,<2" langchain-openai
+python integrations/langchain/example.py --agent
 ```
 
 ### Document loader
