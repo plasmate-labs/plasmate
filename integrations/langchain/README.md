@@ -105,31 +105,21 @@ if links:
 
 ## Agent with browsing tools
 
-This optional example uses the legacy LangChain 0.3 agent API,
-`langchain-openai` and an OpenAI API key.
+From the repository root, run the companion example in the same virtual
+environment to check the fetch tool and document loader without a model.
 
-```python
-from langchain.agents import AgentExecutor, create_tool_calling_agent
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
-from langchain_plasmate import get_plasmate_tools
+```sh
+python integrations/langchain/example.py
+```
 
-tools = get_plasmate_tools()
-llm = ChatOpenAI(model="gpt-4o")
+To have a LangChain 1.x agent summarize the installation steps, configure
+`OPENAI_API_KEY` in your environment and run the following commands. This
+sends page content to OpenAI and may incur API charges. The agent has access
+to the read-only `plasmate_fetch` tool.
 
-prompt = ChatPromptTemplate.from_messages([
-    ("system", "You can browse the web using Plasmate tools."),
-    ("human", "{input}"),
-    ("placeholder", "{agent_scratchpad}"),
-])
-
-agent = create_tool_calling_agent(llm, tools, prompt)
-executor = AgentExecutor(agent=agent, tools=tools)
-
-result = executor.invoke({
-    "input": "Go to Hacker News and tell me the top 3 stories"
-})
-print(result["output"])
+```sh
+python -m pip install "langchain>=1,<2" langchain-openai
+python integrations/langchain/example.py --agent
 ```
 
 ### Document loader
