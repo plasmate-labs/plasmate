@@ -1,91 +1,51 @@
 #!/usr/bin/env python3
-"""Example: LangChain agent browsing Hacker News with Plasmate.
+"""Read the LangChain guide with Plasmate, optionally using a model.
 
-Demonstrates how to measure raw HTML and Plasmate SOM with a simple estimate.
-while giving the agent everything it needs to understand and interact with pages.
+From the repository root with the native plasmate executable on PATH:
+    python -m pip install ./sdk/python ./integrations/langchain
+    python integrations/langchain/example.py
 
-Prerequisites:
-    pip install langchain-plasmate langchain-openai langchain
-    # Ensure `plasmate` binary is on PATH
-
-Usage:
-    export OPENAI_API_KEY=sk-...
-    python example.py
+For the optional agent, configure OPENAI_API_KEY and run:
+    python -m pip install "langchain>=1,<2" langchain-openai
+    python integrations/langchain/example.py --agent
 """
 
-from langchain.agents import AgentExecutor, create_tool_calling_agent
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
+import argparse
 
-from langchain_plasmate import PlasmateFetchTool, PlasmateSOMLoader, get_plasmate_tools
+from langchain_plasmate import PlasmateFetchTool, PlasmateSOMLoader
+from plasmate import Plasmate
+
+GUIDE = "https://docs.plasmate.app/integration-langchain"
 
 
 def main() -> None:
-    # --- 1. Input-specific size estimate ------------------------------------
-    print("=" * 60)
-    print("Input-specific estimate: PlasmateSOMLoader vs raw HTML")
-    print("=" * 60)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--agent", action="store_true", help="Use a paid OpenAI model")
+    args = parser.parse_args()
 
-    loader = PlasmateSOMLoader(["https://news.ycombinator.com"])
-    docs = loader.load()
-    doc = docs[0]
+    with Plasmate() as client:
+        fetch = PlasmateFetchTool(client=client)
+        if args.agent:
+            from langchain.agents import create_agent
+            from langchain_openai import ChatOpenAI
 
-    html_bytes = doc.metadata["html_bytes"]
-    som_bytes = doc.metadata["som_bytes"]
-    som_tokens = len(doc.page_content) // 4  # ~4 chars/token estimate
-    html_tokens = html_bytes // 4
+            agent = create_agent(ChatOpenAI(model="gpt-4o"), tools=[fetch])
+            result = agent.invoke({
+                "messages": [{
+                    "role": "user",
+                    "content": f"Fetch {GUIDE} and summarize the installation steps.",
+                }]
+            })
+            print(result["messages"][-1].content)
+            return
 
-    print(f"  HTML size:  {html_bytes:>8,} bytes  (~{html_tokens:,} tokens)")
-    print(f"  SOM size:   {som_bytes:>8,} bytes")
-    print(f"  SOM text:   {len(doc.page_content):>8,} chars  (~{som_tokens:,} tokens)")
-    print(f"  Est. ratio: ~{html_tokens / max(som_tokens, 1):.0f}x for this page")
-    print(f"  Elements:   {doc.metadata['element_count']} total, "
-          f"{doc.metadata['interactive_count']} interactive")
-    print()
+        print(fetch.invoke(GUIDE)[:500])
 
-    # --- 2. Agent with browsing tools ----------------------------------------
-    print("=" * 60)
-    print("Agent: 'Go to Hacker News and tell me the top 3 stories'")
-    print("=" * 60)
-
-    tools = get_plasmate_tools()
-    llm = ChatOpenAI(model="gpt-4o")
-    prompt = ChatPromptTemplate.from_messages([
-        (
-            "system",
-            "You are a helpful assistant that can browse the web using Plasmate. "
-            "When you fetch a page, you receive a compact semantic structure with "
-            "element IDs. Use these IDs with click/type tools to interact with pages.",
-        ),
-        ("human", "{input}"),
-        ("placeholder", "{agent_scratchpad}"),
-    ])
-
-    agent = create_tool_calling_agent(llm, tools, prompt)
-    executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
-
-    result = executor.invoke({
-        "input": "Go to Hacker News and tell me the top 3 stories"
-    })
-
-    print()
-    print("Agent response:")
-    print(result["output"])
-
-    # --- 3. Standalone fetch tool -------------------------------------------
-    print()
-    print("=" * 60)
-    print("Standalone PlasmateFetchTool")
-    print("=" * 60)
-
-    fetch = PlasmateFetchTool()
-    som_text = fetch.invoke("https://news.ycombinator.com")
-    # Show first 40 lines
-    lines = som_text.split("\n")
-    for line in lines[:40]:
-        print(f"  {line}")
-    if len(lines) > 40:
-        print(f"  ... ({len(lines) - 40} more lines)")
+        doc = PlasmateSOMLoader([GUIDE], client=client).load()[0]
+        print(f"Document: {doc.metadata['title']}")
+        print(f"HTML: {doc.metadata['html_bytes']:,} bytes")
+        print(f"SOM: {doc.metadata['som_bytes']:,} bytes")
+        print(f"Interactive elements: {doc.metadata['interactive_count']}")
 
 
 if __name__ == "__main__":
