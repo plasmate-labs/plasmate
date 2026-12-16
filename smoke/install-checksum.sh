@@ -36,7 +36,7 @@ SH
     export HOME="$work/unavailable" PLASMATE_INSTALL_DIR="$work"
     cp "$work/original" "$work/cli"
     # Create a new destination and run the installed CLI via PATH.
-    bin="$work/project tools/bin"
+    bin="$work/team's \$tools/bin"
     if ! PLASMATE_INSTALL_DIR="$bin" digest="$digest" sh "$work/run" > "$work/log" 2>&1; then
         cat "$work/log" >&2
         echo "$installer failed to install into a writable project directory" >&2
@@ -48,7 +48,13 @@ SH
         exit 1
     }
     cmp "$work/cli" "$bin/plasmate"
-    test "$(PATH="$bin:$PATH" plasmate --version)" = 'plasmate 0.5.1'
+    # Follow the printed setup command exactly, including literal shell characters.
+    sed -n 's/^.*  export PATH=/export PATH=/p' "$work/log" > "$work/activate"
+    (
+        . "$work/activate"
+        test "$(command -v plasmate)" = "$bin/plasmate"
+        test "$(plasmate --version)" = 'plasmate 0.5.1'
+    )
     rm "$bin/plasmate" "$work/executed"
 
     # mv treats an existing directory as a container, leaving no CLI on PATH.
