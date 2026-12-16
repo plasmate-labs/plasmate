@@ -84,24 +84,27 @@ client for your language.
 
 ## Using as a Rust Library
 
-Plasmate is a Rust crate. Add it to your `Cargo.toml`:
+Compile HTML you already have into a SOM. The compiler records the page URL in the snapshot without fetching it.
 
-```toml
-[dependencies]
-plasmate = "0.4"
+```sh
+cargo new catalog-demo
+cd catalog-demo
+cargo add plasmate@0.5.1
 ```
+
+Replace the contents of `src/main.rs` with the following code.
 
 ```rust
-use plasmate::Plasmate;
+use plasmate::som::compiler::compile;
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let p = Plasmate::new()?;
-    let som = p.fetch("https://example.com").await?;
-    println!("{}", som.text());
-    Ok(())
+fn main() {
+    let html = "<title>Catalog</title><main><a href='/books'>Books</a></main>";
+    let som = compile(html, "https://example.com/").expect("compile catalog");
+    println!("{} | regions = {}", som.title, som.regions.len());
 }
 ```
+
+Run `cargo run` from the project directory. You should see `Catalog` followed by the region count.
 
 ## Next Steps
 

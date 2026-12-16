@@ -525,20 +525,21 @@ plasmate fetch https://example.com
 <td><a href="https://github.com/plasmate-labs/plasmate/releases">Download</a></td>
 </tr>
 </tbody></table>
-<h2 id="using-as-a-rust-library">Using as a Rust Library</h2><p>Plasmate is a Rust crate. Add it to your <code>Cargo.toml</code>:</p>
-<pre><code class="language-toml">[dependencies]
-plasmate = &quot;0.4&quot;
+<h2 id="using-as-a-rust-library">Using as a Rust Library</h2><p>Compile HTML you already have into a SOM. The compiler records the page URL in the snapshot without fetching it.</p>
+<pre><code class="language-sh">cargo new catalog-demo
+cd catalog-demo
+cargo add plasmate@0.5.1
 </code></pre>
-<pre><code class="language-rust">use plasmate::Plasmate;
+<p>Replace the contents of <code>src/main.rs</code> with the following code.</p>
+<pre><code class="language-rust">use plasmate::som::compiler::compile;
 
-#[tokio::main]
-async fn main() -&gt; anyhow::Result&lt;()&gt; {
-    let p = Plasmate::new()?;
-    let som = p.fetch(&quot;https://example.com&quot;).await?;
-    println!(&quot;{}&quot;, som.text());
-    Ok(())
+fn main() {
+    let html = &quot;&lt;title&gt;Catalog&lt;/title&gt;&lt;main&gt;&lt;a href=&#39;/books&#39;&gt;Books&lt;/a&gt;&lt;/main&gt;&quot;;
+    let som = compile(html, &quot;https://example.com/&quot;).expect(&quot;compile catalog&quot;);
+    println!(&quot;{} | regions = {}&quot;, som.title, som.regions.len());
 }
 </code></pre>
+<p>Run <code>cargo run</code> from the project directory. You should see <code>Catalog</code> followed by the region count.</p>
 <h2 id="next-steps">Next Steps</h2><ul>
 <li><a href="quickstart">Quick Start</a> -  fetch your first page</li>
 <li><a href="integration-mcp">MCP Setup</a> -  connect to Claude, Cursor, or Windsurf</li>
