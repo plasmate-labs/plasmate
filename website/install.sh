@@ -157,7 +157,7 @@ main() {
     echo ""
     info "Quick start:"
     info "  plasmate fetch https://plasmate.app      # One-shot SOM output"
-    info "  plasmate serve                            # Start AWP server on :9222"
+    info "  plasmate serve --protocol awp             # Start AWP server on :9222"
     info "  docker run -p 9222:9222 plasmate/browser  # Docker"
     echo ""
     success "Done! Docs: https://github.com/plasmate-labs/plasmate"

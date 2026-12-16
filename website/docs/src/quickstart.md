@@ -72,7 +72,13 @@ workflow:
 plasmate serve --protocol cdp
 ```
 
-Connect with Puppeteer:
+Leave the server running. In a second terminal, install Puppeteer Core in your project with Node.js 22.12 or later.
+
+```sh
+npm install puppeteer-core@25.7.0
+```
+
+Save the following as `first-page.mjs` and run `node first-page.mjs`. It prints the page title and region count from the SOM, then disconnects from the server.
 
 ```js
 import puppeteer from 'puppeteer-core';
@@ -82,9 +88,15 @@ const browser = await puppeteer.connect({
   protocolTimeout: 10000,
 });
 
-const page = await browser.newPage();
-await page.goto('https://news.ycombinator.com');
-console.log(await page.title());
+try {
+  const page = await browser.newPage();
+  await page.goto('https://news.ycombinator.com');
+  const cdp = await page.createCDPSession();
+  const { som } = await cdp.send('Plasmate.getSom');
+  console.log(som.title, som.regions.length);
+} finally {
+  await browser.disconnect();
+}
 ```
 
 ### Benchmark mode
@@ -114,39 +126,45 @@ extensions:
 Click, type, select, scroll, toggle, and clear are actions carried by
 `page.act`, not separate AWP wire methods.
 
-### Example AWP session (Python pseudocode)
+### Example AWP session (Python)
+
+Leave `plasmate serve --protocol awp` running. In a second terminal, install
+`websockets` with `python3 -m pip install websockets` in your virtual environment.
+Save this example as `first_session.py` and run `python3 first_session.py`.
+
+AWP uses string request IDs. Navigation returns the page title and status.
+Call `page.observe` in the same session to read the SOM regions.
 
 ```python
-import asyncio, websockets, json
+import asyncio
+import json
+
+import websockets
+
 
 async def main():
     async with websockets.connect("ws://127.0.0.1:9222") as ws:
-        # Handshake
-        await ws.send(json.dumps({
-            "id": 1,
-            "method": "awp.hello",
-            "params": {"client": "my-agent", "version": "0.1"}
-        }))
-        print(await ws.recv())
+        async def call(request_id, method, **params):
+            await ws.send(json.dumps({
+                "id": request_id, "method": method, "params": params
+            }))
+            reply = json.loads(await ws.recv())
+            if "error" in reply:
+                raise RuntimeError(reply["error"]["message"])
+            return reply["result"]
 
-        # Create session
-        await ws.send(json.dumps({
-            "id": 2,
-            "method": "session.create",
-            "params": {"user_agent": "MyAgent/1.0"}
-        }))
-        resp = json.loads(await ws.recv())
-        session_id = resp["result"]["session_id"]
+        await call("1", "awp.hello", client_name="my-agent", awp_version="0.1")
+        session = await call("2", "session.create")
+        sid = session["session_id"]
+        try:
+            page = await call("3", "page.navigate", session_id=sid,
+                              url="https://news.ycombinator.com")
+            print(f"Title: {page['title']}")
+            snapshot = await call("4", "page.observe", session_id=sid)
+            print(f"Regions: {len(snapshot['som']['regions'])}")
+        finally:
+            await call("5", "session.close", session_id=sid)
 
-        # Navigate
-        await ws.send(json.dumps({
-            "id": 3,
-            "method": "page.navigate",
-            "params": {"session_id": session_id, "url": "https://news.ycombinator.com"}
-        }))
-        nav = json.loads(await ws.recv())
-        print(f"Title: {nav['result']['title']}")
-        print(f"Regions: {len(nav['result']['som']['regions'])}")
 
 asyncio.run(main())
 ```
