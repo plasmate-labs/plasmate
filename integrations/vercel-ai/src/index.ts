@@ -1024,7 +1024,11 @@ export async function createPlasmateTools(
     )
   }
 
-  const tools = await client.tools()
+  const tools = await client.tools().catch(async error => {
+    // Discovery failed before the caller received a close handle.
+    await client.close().catch(() => {})
+    throw error
+  })
 
   return {
     tools,
