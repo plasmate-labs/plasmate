@@ -4,54 +4,43 @@ LangChain tools and a document loader for Plasmate, returning structured SOM ins
 
 Plasmate's SOM output compiles web pages into compact, structured representations that preserve interactive elements and content hierarchy. This integration provides LangChain-native tools for stateless fetching, persistent browsing, and batch document loading.
 
-Interactive form controls include action-state cues such as `[disabled]`,
-`[enabled]`, `[required]`, `[group="Billing"]`, `[current="page"]`,
-`[controls="panel-id"]`, `[haspopup="menu"]`, and `[description="..."]`
-when Plasmate emits those SOM attrs. Agents should use those cues before
-calling `plasmate_click` or `plasmate_type`.
-
-For agent prompts that need a compact action menu, use the shared action-plan
-helpers before constructing messages:
-
-```python
-from langchain_plasmate import (
-    action_target_index,
-    find_action_targets_by_action,
-    find_action_targets_by_role,
-)
-
-index = action_target_index(som, enabled_only=True)
-buttons = find_action_targets_by_role(som, "button", enabled_only=True)
-clicks = find_action_targets_by_action(som, "click", enabled_only=True)
-```
-
-Source: [`integrations/langchain/`](https://github.com/plasmate-labs/plasmate/tree/master/integrations/langchain)
-
 ## Installation
 
-```bash
-pip install langchain-plasmate
-```
+[Install the native engine](install) first. Use Python 3.10+ in a virtual
+environment. Install the SDK and adapter together from the same checkout.
+The published `plasmate` 0.4.1 client can read the initialization reply as
+the first page, and `langchain-plasmate` 0.5.0 lacks the action helpers below.
 
-Requires the `plasmate` binary on your PATH:
-
-```bash
-curl -fsSL https://plasmate.app/install.sh | sh
+```sh
+plasmate --version
+git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+cd plasmate
+python -m pip install ./sdk/python ./integrations/langchain
 ```
 
 ## Quick Start
 
-### Fetch a page (stateless)
+### Fetch a page without a model or API key
 
 ```python
 from langchain_plasmate import PlasmateFetchTool
+from plasmate import Plasmate
 
-fetch = PlasmateFetchTool()
-result = fetch.invoke("https://news.ycombinator.com")
-print(result)
+with Plasmate() as client:
+    fetch = PlasmateFetchTool(client=client)
+    url = "https://docs.plasmate.app/integration-langchain"
+    result = fetch.invoke(url)
+    print(result[:500])
 ```
 
-### Agent with browsing tools
+Look for a `Page:` line containing “LangChain” and a `URL:` line.
+The tool returns text. For a structured SOM dictionary, call
+`client.fetch_page(url)` inside the same block.
+
+## Agent with browsing tools
+
+This optional example uses the legacy LangChain 0.3 agent API,
+`langchain-openai` and an OpenAI API key.
 
 ```python
 from langchain.agents import AgentExecutor, create_tool_calling_agent
@@ -115,7 +104,7 @@ Opens a URL in a persistent browser session. Use with `PlasmateClickTool` and `P
 from langchain_plasmate import get_plasmate_tools
 
 tools = get_plasmate_tools()
-navigate, click, type_tool, fetch = tools
+fetch, navigate, click, type_tool = tools
 ```
 
 ### `PlasmateClickTool`
@@ -156,6 +145,34 @@ PlasmateSOMLoader(
 ```
 
 Document metadata includes: `url`, `title`, `lang`, `html_bytes`, `som_bytes`, `element_count`, `interactive_count`, and optionally `description`, `open_graph`, `json_ld`.
+
+## Find interactive elements
+
+Interactive form controls include action-state cues such as `[disabled]`,
+`[enabled]`, `[required]`, `[group="Billing"]`, `[current="page"]`,
+`[controls="panel-id"]`, `[haspopup="menu"]`, and `[description="..."]`
+when Plasmate emits those SOM attrs. Agents should use those cues before
+calling `plasmate_click` or `plasmate_type`.
+
+For agent prompts that need a compact action menu, use the shared action-plan
+helpers before constructing messages:
+
+```python
+from langchain_plasmate import (
+    action_target_index,
+    find_action_targets_by_action,
+    find_action_targets_by_role,
+)
+
+from plasmate import Plasmate
+
+with Plasmate() as client:
+    som = client.fetch_page("https://docs.plasmate.app/integration-langchain")
+
+index = action_target_index(som, enabled_only=True)
+buttons = find_action_targets_by_role(som, "button", enabled_only=True)
+clicks = find_action_targets_by_action(som, "click", enabled_only=True)
+```
 
 ## Output size
 

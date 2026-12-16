@@ -459,36 +459,30 @@
     <main class="content">
       <h1 id="langchain-integration">LangChain Integration</h1><p>LangChain tools and a document loader for Plasmate, returning structured SOM instead of raw HTML. Output size and token use depend on the source page and model tokenizer.</p>
 <p>Plasmate&#39;s SOM output compiles web pages into compact, structured representations that preserve interactive elements and content hierarchy. This integration provides LangChain-native tools for stateless fetching, persistent browsing, and batch document loading.</p>
-<p>Interactive form controls include action-state cues such as <code>[disabled]</code>,
-<code>[enabled]</code>, <code>[required]</code>, <code>[group=&quot;Billing&quot;]</code>, <code>[current=&quot;page&quot;]</code>,
-<code>[controls=&quot;panel-id&quot;]</code>, <code>[haspopup=&quot;menu&quot;]</code>, and <code>[description=&quot;...&quot;]</code>
-when Plasmate emits those SOM attrs. Agents should use those cues before
-calling <code>plasmate_click</code> or <code>plasmate_type</code>.</p>
-<p>For agent prompts that need a compact action menu, use the shared action-plan
-helpers before constructing messages:</p>
-<pre><code class="language-python">from langchain_plasmate import (
-    action_target_index,
-    find_action_targets_by_action,
-    find_action_targets_by_role,
-)
+<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. Use Python 3.10+ in a virtual
+environment. Install the SDK and adapter together from the same checkout.
+The published <code>plasmate</code> 0.4.1 client can read the initialization reply as
+the first page, and <code>langchain-plasmate</code> 0.5.0 lacks the action helpers below.</p>
+<pre><code class="language-sh">plasmate --version
+git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+cd plasmate
+python -m pip install ./sdk/python ./integrations/langchain
+</code></pre>
+<h2 id="quick-start">Quick Start</h2><h3 id="fetch-a-page-without-a-model-or-api-key">Fetch a page without a model or API key</h3><pre><code class="language-python">from langchain_plasmate import PlasmateFetchTool
+from plasmate import Plasmate
 
-index = action_target_index(som, enabled_only=True)
-buttons = find_action_targets_by_role(som, &quot;button&quot;, enabled_only=True)
-clicks = find_action_targets_by_action(som, &quot;click&quot;, enabled_only=True)
+with Plasmate() as client:
+    fetch = PlasmateFetchTool(client=client)
+    url = &quot;https://docs.plasmate.app/integration-langchain&quot;
+    result = fetch.invoke(url)
+    print(result[:500])
 </code></pre>
-<p>Source: <a href="https://github.com/plasmate-labs/plasmate/tree/master/integrations/langchain"><code>integrations/langchain/</code></a></p>
-<h2 id="installation">Installation</h2><pre><code class="language-bash">pip install langchain-plasmate
-</code></pre>
-<p>Requires the <code>plasmate</code> binary on your PATH:</p>
-<pre><code class="language-bash">curl -fsSL https://plasmate.app/install.sh | sh
-</code></pre>
-<h2 id="quick-start">Quick Start</h2><h3 id="fetch-a-page-stateless">Fetch a page (stateless)</h3><pre><code class="language-python">from langchain_plasmate import PlasmateFetchTool
-
-fetch = PlasmateFetchTool()
-result = fetch.invoke(&quot;https://news.ycombinator.com&quot;)
-print(result)
-</code></pre>
-<h3 id="agent-with-browsing-tools">Agent with browsing tools</h3><pre><code class="language-python">from langchain.agents import AgentExecutor, create_tool_calling_agent
+<p>Look for a <code>Page:</code> line containing “LangChain” and a <code>URL:</code> line.
+The tool returns text. For a structured SOM dictionary, call
+<code>client.fetch_page(url)</code> inside the same block.</p>
+<h2 id="agent-with-browsing-tools">Agent with browsing tools</h2><p>This optional example uses the legacy LangChain 0.3 agent API,
+<code>langchain-openai</code> and an OpenAI API key.</p>
+<pre><code class="language-python">from langchain.agents import AgentExecutor, create_tool_calling_agent
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
 from langchain_plasmate import get_plasmate_tools
@@ -533,7 +527,7 @@ result = fetch.invoke(&quot;https://example.com&quot;)
 <pre><code class="language-python">from langchain_plasmate import get_plasmate_tools
 
 tools = get_plasmate_tools()
-navigate, click, type_tool, fetch = tools
+fetch, navigate, click, type_tool = tools
 </code></pre>
 <h3 id="plasmateclicktool">`PlasmateClickTool`</h3><p>Clicks an interactive element by its SOM element ID (e.g., <code>e_a1b2c3d4e5f6</code>). Requires an active session from <code>PlasmateNavigateTool</code>.</p>
 <h3 id="plasmatetypetool">`PlasmateTypeTool`</h3><p>Types text into a form input or textarea by SOM element ID. Takes <code>element_id</code> and <code>text</code> as input.</p>
@@ -557,6 +551,28 @@ tools = get_plasmate_tools(client=client)
 )
 </code></pre>
 <p>Document metadata includes: <code>url</code>, <code>title</code>, <code>lang</code>, <code>html_bytes</code>, <code>som_bytes</code>, <code>element_count</code>, <code>interactive_count</code>, and optionally <code>description</code>, <code>open_graph</code>, <code>json_ld</code>.</p>
+<h2 id="find-interactive-elements">Find interactive elements</h2><p>Interactive form controls include action-state cues such as <code>[disabled]</code>,
+<code>[enabled]</code>, <code>[required]</code>, <code>[group=&quot;Billing&quot;]</code>, <code>[current=&quot;page&quot;]</code>,
+<code>[controls=&quot;panel-id&quot;]</code>, <code>[haspopup=&quot;menu&quot;]</code>, and <code>[description=&quot;...&quot;]</code>
+when Plasmate emits those SOM attrs. Agents should use those cues before
+calling <code>plasmate_click</code> or <code>plasmate_type</code>.</p>
+<p>For agent prompts that need a compact action menu, use the shared action-plan
+helpers before constructing messages:</p>
+<pre><code class="language-python">from langchain_plasmate import (
+    action_target_index,
+    find_action_targets_by_action,
+    find_action_targets_by_role,
+)
+
+from plasmate import Plasmate
+
+with Plasmate() as client:
+    som = client.fetch_page(&quot;https://docs.plasmate.app/integration-langchain&quot;)
+
+index = action_target_index(som, enabled_only=True)
+buttons = find_action_targets_by_role(som, &quot;button&quot;, enabled_only=True)
+clicks = find_action_targets_by_action(som, &quot;click&quot;, enabled_only=True)
+</code></pre>
 <h2 id="output-size">Output size</h2><p>SOM is designed to retain semantic regions and supported interactive elements
 while removing scripts, styles, hidden elements, and layout-only markup. The
 result is page-dependent. In the v0.5.1 observational snapshots, the median
