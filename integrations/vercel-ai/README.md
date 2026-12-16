@@ -67,7 +67,9 @@ try {
 
 The published 0.5.1 package exports only `createPlasmateTools`. The action
 helpers below require a build from this repository. For a source build,
-use `@ai-sdk/mcp@1.0.0` or newer in your app. The source adapter imports
+use `ai@5.0.0` or newer and `@ai-sdk/mcp@1.0.0` or newer in your app. AI SDK 4
+rejects the dynamic tools returned by the source adapter before the first
+model call. The source adapter imports
 `createMCPClient` from that package, which the 0.x version pinned for the
 published example does not export.
 

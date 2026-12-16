@@ -51,7 +51,7 @@
   },
   "peerDependencies": {
     "@ai-sdk/mcp": ">=1.0.0",
-    "ai": ">=4.0.0"
+    "ai": ">=5.0.0"
   },
   "devDependencies": {
     "@ai-sdk/mcp": "^1.0.63",
