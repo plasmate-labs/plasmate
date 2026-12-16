@@ -1,45 +1,58 @@
 # Scrapy Integration
 
-Use the shipped [Python SDK](sdk-python) inside Scrapy spiders when you need structured SOM instead of raw HTML. Output size and token use depend on the page and model tokenizer.
-
-This repository does not ship a `scrapy_plasmate` package or downloader middleware. Call `Plasmate.fetch_page` from spider code.
+Export a page title and its structured regions to a JSON Lines file with
+Scrapy and the [Python SDK](sdk-python). Plasmate fetches the page once.
+Scrapy handles the resulting item and file export.
 
 ## Installation
 
-```bash
-pip install plasmate scrapy
-```
+[Install the native engine](install) first. In a Python virtual environment, run
 
-Requires the `plasmate` binary on your PATH.
+```bash
+plasmate --version
+python -m pip install plasmate scrapy==2.20.0
+```
 
 ## Quick Start
 
+Save this as `example_spider.py`. The asynchronous
+`start()` method can yield items directly. Leave out `start_urls`
+so Scrapy does not download a second copy of the page.
+
 ```python
 import scrapy
-from plasmate import Plasmate
+from plasmate import AsyncPlasmate
 
 
 class ExampleSpider(scrapy.Spider):
     name = "example"
-    start_urls = ["https://example.com"]
 
-    def parse(self, response):
-        with Plasmate() as client:
-            som = client.fetch_page(response.url, selector="main")
+    async def start(self):
+        async with AsyncPlasmate() as client:
+            som = await client.fetch_page("https://example.com")
         yield {
-            "url": response.url,
-            "title": som.get("title", ""),
-            "regions": som.get("regions"),
+            "url": som["url"],
+            "title": som["title"],
+            "regions": som["regions"],
         }
 ```
 
-When the spider only needs readable text or outbound URLs, use `extract_text` or `extract_links` on the same client instead of a second HTML parse.
+Run the spider in the same environment and print the first exported title.
+
+```bash
+python -m scrapy runspider example_spider.py -O example.jl
+python -c 'import json; print(json.loads(open("example.jl").readline())["title"])'
+```
+
+Look for `Example Domain`. The `regions` array in `example.jl` contains the
+page paragraph. Use a fresh output filename if you want to keep a previous
+run because `-O` overwrites the file.
 
 ## Fetch vs middleware
 
-There is no shipped downloader middleware, `response.meta` SOM hook, or automatic Scrapy fallback. Persistent click/type flows use `open_page` on the same client; see the Python SDK.
-
-SOM removes non-semantic markup, but token and cost differences vary with the pages and model tokenizer. Benchmark the full crawl before planning context or spend.
+This example calls the SDK directly. Plasmate does not ship Scrapy downloader
+middleware, so Scrapy request settings such as retries do not apply to the
+SDK fetch.
 
 ## Links
 
