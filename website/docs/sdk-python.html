@@ -588,46 +588,41 @@ all_elements = flat_elements(som)
 tokens = get_token_estimate(som)
 print(f&quot;~{tokens} tokens&quot;)
 </code></pre>
-<h2 id="client-api">Client API</h2><h3 id="synchronous-client">Synchronous Client</h3><pre><code class="language-python">from plasmate import Plasmate
+<h2 id="client-api">Client API</h2><h3 id="synchronous-client">Synchronous Client</h3><p>Use <code>open_page()</code> when you need to run JavaScript on the page you just
+loaded. Both scripts below print <code>Example Domain</code>. The <code>finally</code> block
+releases the session even if evaluation fails, and the context manager
+shuts down the engine.</p>
+<pre><code class="language-python">from plasmate import Plasmate
 
-client = Plasmate(
-    binary=&quot;plasmate&quot;,  # path to plasmate binary (default: &quot;plasmate&quot;)
-    timeout=30,         # timeout in seconds (default: 30)
-)
-
-# Fetch a page and return SOM
-som = client.fetch_page(&quot;https://example.com&quot;)
-
-# Extract plain text
-text = client.extract_text(&quot;https://example.com&quot;)
-
-# Stateful sessions
-session = client.open_page(&quot;https://example.com&quot;)
-session_id = session[&quot;session_id&quot;]
-
-result = client.evaluate(session_id, &quot;document.title&quot;)
-updated = client.click(session_id, &quot;login-btn&quot;)
-client.close_page(session_id)
-
-client.close()
-</code></pre>
-<p>Supports context manager:</p>
-<pre><code class="language-python">with Plasmate() as client:
-    som = client.fetch_page(&quot;https://example.com&quot;)
-</code></pre>
-<h2 id="async-support">Async Support</h2><p>The <code>AsyncPlasmate</code> client provides the same API with <code>async</code>/<code>await</code>.</p>
-<pre><code class="language-python">from plasmate import AsyncPlasmate
-
-async with AsyncPlasmate() as client:
-    som = await client.fetch_page(&quot;https://example.com&quot;)
-    text = await client.extract_text(&quot;https://example.com&quot;)
-
-    session = await client.open_page(&quot;https://example.com&quot;)
+with Plasmate(binary=&quot;plasmate&quot;, timeout=30) as client:
+    session = client.open_page(&quot;https://example.com&quot;)
     session_id = session[&quot;session_id&quot;]
+    try:
+        result = client.evaluate(session_id, &quot;document.title&quot;)
+        print(result[&quot;result&quot;])
+    finally:
+        client.close_page(session_id)
+</code></pre>
+<p>For plain text without a persistent session, use
+<code>client.extract_text(&quot;https://example.com&quot;)</code> inside the context manager.</p>
+<h2 id="async-support">Async Support</h2><p>Save this example as a Python script. In a notebook with a running event
+loop, replace <code>asyncio.run(main())</code> with <code>await main()</code>.</p>
+<pre><code class="language-python">import asyncio
+from plasmate import AsyncPlasmate
 
-    result = await client.evaluate(session_id, &quot;document.title&quot;)
-    updated = await client.click(session_id, &quot;login-btn&quot;)
-    await client.close_page(session_id)
+
+async def main():
+    async with AsyncPlasmate() as client:
+        session = await client.open_page(&quot;https://example.com&quot;)
+        session_id = session[&quot;session_id&quot;]
+        try:
+            result = await client.evaluate(session_id, &quot;document.title&quot;)
+            print(result[&quot;result&quot;])
+        finally:
+            await client.close_page(session_id)
+
+
+asyncio.run(main())
 </code></pre>
 <p>Both clients communicate with the <code>plasmate mcp</code> subprocess over JSON-RPC 2.0 on stdio.</p>
 
