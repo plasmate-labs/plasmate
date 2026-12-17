@@ -87,9 +87,15 @@ Returns SOM JSON: structured regions, interactive elements with stable IDs, and 
 plasmate serve --protocol cdp --host 127.0.0.1 --port 9222
 ```
 
-Then connect with Puppeteer:
+Leave the server running. In a second terminal with Node.js 22 and npm,
+run this connection check in a new directory. It opens a blank page without
+fetching a website.
 
-```javascript
+```bash
+mkdir plasmate-demo && cd plasmate-demo
+npm init -y
+npm install puppeteer-core@25.7.0
+node --input-type=module <<'JS'
 import puppeteer from 'puppeteer-core';
 
 const browser = await puppeteer.connect({
@@ -97,14 +103,20 @@ const browser = await puppeteer.connect({
   protocolTimeout: 10000,
 });
 
-const page = await browser.newPage();
-await page.goto('https://example.com');
-
-const title = await page.evaluate(() => document.title);
-console.log(title);
-
-await browser.close();
+try {
+  console.log(await browser.version());
+  const page = await browser.newPage();
+  console.log(page.url());
+} finally {
+  await browser.disconnect();
+}
+JS
 ```
+
+Look for `Plasmate/` followed by the engine version, then `about:blank`.
+To try a real page, insert `await page.goto('https://example.com');`
+before `console.log(page.url());`. The script disconnects from the server.
+Stop it with Ctrl+C in the first terminal when you're done.
 
 ### Start an AWP server (native protocol)
 
