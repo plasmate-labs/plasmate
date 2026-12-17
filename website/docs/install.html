@@ -457,25 +457,33 @@
       </div>
     </nav>
     <main class="content">
-      <h1 id="installation">Installation</h1><p>Get Plasmate on your machine in seconds. Pick whichever package manager you prefer -  they all install the same <code>plasmate</code> CLI.</p>
-<h2 id="quick-install">Quick Install</h2><pre><code class="language-bash"># Python (recommended)
-pip install plasmate
-
-# Rust
-cargo install plasmate
-
-# Node.js
-npm install -g plasmate
-
-# macOS (Homebrew)
-brew tap plasmate-labs/plasmate
-brew install plasmate
+      <h1 id="installation">Installation</h1><p>Install the native <code>plasmate</code> executable first. It provides both the command-line
+tool and the MCP server. The Python and Node.js packages are client SDKs and
+do not install the executable.</p>
+<h2 id="quick-install">Quick Install</h2><p>On macOS or Linux (ARM64 or x86-64), run the installer to download the latest
+release for your machine.</p>
+<pre><code class="language-sh">curl -fsSL https://plasmate.app/install.sh | sh
 </code></pre>
+<p>The installer uses <code>/usr/local/bin</code> when writable and <code>$HOME/.local/bin</code>
+otherwise. If it prints a PATH command, run that command in your current
+shell and add it to your shell profile for future sessions.</p>
+<p>If your CI runner has a read-only home directory, set <code>PLASMATE_INSTALL_DIR</code>
+to an absolute path in a writable workspace. The installer creates the directory.
+Pass the variable to <code>sh</code> on the receiving side of the pipe. Run the binary
+directly so the job uses the version it just installed, even when the workspace
+path contains a colon that would split a <code>PATH</code> entry.</p>
+<pre><code class="language-sh">curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR=&quot;$PWD/.tools/bin&quot; sh
+&quot;$PWD/.tools/bin/plasmate&quot; --version
+</code></pre>
+<p>For a manual install, choose the <a href="quickstart#from-github-releases">release binary for your platform</a>.
+If you have a Rust toolchain, you can also build and install the CLI with
+<code>cargo install plasmate</code>.</p>
 <h2 id="verify">Verify</h2><pre><code class="language-bash">plasmate --version
 plasmate fetch https://example.com
 </code></pre>
 <p>If you see SOM output, you&#39;re good to go.</p>
-<h2 id="mcp-server-claude-code-cursor-windsurf">MCP Server (Claude Code / Cursor / Windsurf)</h2><p>Plasmate ships a native MCP server for any MCP-compatible AI client. Install the native <code>plasmate</code> executable first, then start <code>plasmate mcp</code>.</p>
+<h2 id="mcp-server-claude-code-cursor-windsurf">MCP Server (Claude Code / Cursor / Windsurf)</h2><p>Plasmate ships a native MCP server for any MCP-compatible AI client. Install the
+native <code>plasmate</code> executable first, then start <code>plasmate mcp</code>.</p>
 <h3 id="claude-code-one-liner">Claude Code (one-liner)</h3><pre><code class="language-bash">claude mcp add plasmate -- plasmate mcp
 </code></pre>
 <h3 id="claude-desktop-cursor-windsurf">Claude Desktop / Cursor / Windsurf</h3><p>Add to your MCP config (e.g. <code>~/.claude/settings.json</code> or the app&#39;s MCP settings):</p>
@@ -488,41 +496,27 @@ plasmate fetch https://example.com
   }
 }
 </code></pre>
-<p>Works with Claude Code, Claude Desktop, Cursor, Windsurf, and any MCP client. Discover the current stateless fetch/extraction, inspection, cache/session status, screenshot, stateful interaction, and validation tools through MCP <code>tools/list</code> instead of relying on a fixed tool count. See the <a href="integration-mcp">MCP setup guide</a> for full details.</p>
-<h2 id="all-distribution-channels">All Distribution Channels</h2><table>
+<p>Works with Claude Code, Claude Desktop, Cursor, Windsurf, and any MCP client.
+Discover the current stateless fetch/extraction, inspection, cache/session
+status, screenshot, stateful interaction, and validation tools through MCP
+<code>tools/list</code> instead of relying on a fixed tool count. See the <a href="integration-mcp">MCP setup
+guide</a> for full details.</p>
+<h2 id="optional-client-sdks">Optional client SDKs</h2><p>Once <code>plasmate --version</code> works in your application environment, add the
+client for your language.</p>
+<table>
 <thead>
 <tr>
-<th>Channel</th>
-<th>Command</th>
+<th>Client</th>
+<th>Install in your project</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>PyPI</td>
-<td><code>pip install plasmate</code></td>
+<td><a href="sdk-python">Python</a></td>
+<td><code>python3 -m pip install plasmate</code></td>
 </tr>
 <tr>
-<td>crates.io</td>
-<td><code>cargo install plasmate</code></td>
-</tr>
-<tr>
-<td>npm</td>
+<td><a href="sdk-node">Node.js</a></td>
 <td><code>npm install plasmate</code></td>
-</tr>
-<tr>
-<td>Homebrew</td>
-<td><code>brew tap plasmate-labs/plasmate &amp;&amp; brew install plasmate</code></td>
-</tr>
-<tr>
-<td>MCP Registry</td>
-<td><code>claude mcp add plasmate</code></td>
-</tr>
-<tr>
-<td>Docker</td>
-<td>Coming soon</td>
-</tr>
-<tr>
-<td>GitHub Releases</td>
-<td><a href="https://github.com/plasmate-labs/plasmate/releases">Download</a></td>
 </tr>
 </tbody></table>
 <h2 id="using-as-a-rust-library">Using as a Rust Library</h2><p>Compile HTML you already have into a SOM. The compiler records the page URL in the snapshot without fetching it.</p>
