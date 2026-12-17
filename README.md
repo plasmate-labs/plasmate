@@ -47,9 +47,18 @@ page-, configuration-, serialization-, and tokenizer-dependent.
 
 ## Install
 
+On macOS or Linux, install the native engine in your home directory and
+compile a local HTML snippet in the same shell.
+
 ```bash
-curl -fsSL https://plasmate.app/install.sh | sh
+curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR="$HOME/.local/bin" sh
+export PATH="$HOME/.local/bin:$PATH"
+printf '%s\n' '<main><a href="https://plasmate.app/">Plasmate</a></main>' | plasmate compile
 ```
+
+Look for a `main` region containing a `link` with the text `Plasmate` in the
+JSON. The compiler reads stdin without visiting the link. To use `plasmate`
+in new terminals, add the `export PATH` line to your shell startup file.
 
 Or install the native engine with Cargo:
 
@@ -78,9 +87,15 @@ Returns SOM JSON: structured regions, interactive elements with stable IDs, and 
 plasmate serve --protocol cdp --host 127.0.0.1 --port 9222
 ```
 
-Then connect with Puppeteer:
+Leave the server running. In a second terminal with Node.js 22 and npm,
+run this connection check in a new directory. It opens a blank page without
+fetching a website.
 
-```javascript
+```bash
+mkdir plasmate-demo && cd plasmate-demo
+npm init -y
+npm install puppeteer-core@25.7.0
+node --input-type=module <<'JS'
 import puppeteer from 'puppeteer-core';
 
 const browser = await puppeteer.connect({
@@ -88,14 +103,20 @@ const browser = await puppeteer.connect({
   protocolTimeout: 10000,
 });
 
-const page = await browser.newPage();
-await page.goto('https://example.com');
-
-const title = await page.evaluate(() => document.title);
-console.log(title);
-
-await browser.close();
+try {
+  console.log(await browser.version());
+  const page = await browser.newPage();
+  console.log(page.url());
+} finally {
+  await browser.disconnect();
+}
+JS
 ```
+
+Look for `Plasmate/` followed by the engine version, then `about:blank`.
+To try a real page, insert `await page.goto('https://example.com');`
+before `console.log(page.url());`. The script disconnects from the server.
+Stop it with Ctrl+C in the first terminal when you're done.
 
 ### Start an AWP server (native protocol)
 
@@ -110,12 +131,22 @@ network-interception, plugin, cookie, and proxy-pool extensions. Click, type,
 select, scroll, toggle, and clear are `page.act` actions, not separate wire
 methods.
 
-### Run a supervised stateful workflow
+### Validate a supervised workflow from source
+
+The v0.5.1 binary lacks `agent-run`. With Git and Rust 1.88+ installed,
+clone the source to get both the example plan and the CLI that reads it.
+If you already have a current checkout, run the Cargo command from its root.
 
 ```bash
-plasmate agent-run --plan examples/agent-workflow.json \
-  --report agent-workflow-report.json --dry-run
+git clone https://github.com/plasmate-labs/plasmate.git
+cd plasmate
+cargo run --locked -- agent-run --plan examples/agent-workflow.json \
+  --report target/agent-workflow-report.json --dry-run
 ```
+
+Look for `status=Validated succeeded=0/2`. The dry run checks the plan
+without opening a page, so both steps appear as skipped in
+`target/agent-workflow-report.json`.
 
 Plans are versioned and bounded; mutating steps require separate
 `--confirm-step <id>` approvals, while JavaScript evaluation and cookie writes
@@ -175,26 +206,33 @@ SSE notification stream it does not implement. See
 [`docs/mcp-streamable-http.md`](docs/mcp-streamable-http.md) for lifecycle,
 headers, and browser-Origin policy.
 
-Example Claude Desktop config:
-
-```json
-{
-  "mcpServers": {
-    "plasmate": {
-      "command": "plasmate",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
 ## For AI Agents
-
-Plasmate is purpose-built for AI agent pipelines. Several ways to wire it in:
 
 ### MCP (Claude Desktop, Cursor, VS Code Copilot, Windsurf)
 
-Add to your MCP config and every tool call automatically uses Plasmate:
+Desktop apps may start without the shell PATH you set during [installation](#install).
+For Claude Desktop on macOS, run this in the terminal where `plasmate` works
+to print a config with the absolute executable path (requires Python 3):
+
+```bash
+python3 - <<'PYTHON'
+import json, os, shutil, sys
+
+binary = shutil.which("plasmate")
+if not binary:
+    sys.exit("Install Plasmate and check that plasmate --version works first.")
+server = {"command": os.path.abspath(binary), "args": ["mcp"]}
+print(json.dumps({"mcpServers": {"plasmate": server}}, indent=2))
+PYTHON
+```
+
+Use the output for a new config file. If you already have an `mcpServers`
+object, copy just the `plasmate` entry into it. Restart the client and look
+for `fetch_page` in its tool list. The client starts the server itself.
+
+Without Python, run `command -v plasmate` and use the full path it prints
+in place of `plasmate` in the `command` field below. For clients with a
+different config format, use the same command and `mcp` argument.
 
 ```json
 {
