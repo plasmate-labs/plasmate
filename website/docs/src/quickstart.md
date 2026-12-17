@@ -1,6 +1,6 @@
 # Quick Start
 
-Get Plasmate running and produce your first SOM output in under 60 seconds.
+Choose one installation method, then use Plasmate to turn HTML into a Semantic Object Model (SOM).
 
 ## Install
 
@@ -49,12 +49,20 @@ docker run -p 9222:9222 plasmate/browser
 
 ### From Source
 
+With Git, Rust 1.88 or later and a C linker, build the CLI and put it on
+your current shell’s PATH. The last command compiles a local HTML sample
+so you can verify the build without fetching a page.
+
 ```sh
 git clone https://github.com/plasmate-labs/plasmate.git
 cd plasmate
-cargo build --release
-./target/release/plasmate --help
+cargo build --locked --bin plasmate --target-dir target &&
+  export PATH="$PWD/target/debug:$PATH" &&
+  printf '%s\n' '<main><h1>First page</h1></main>' | plasmate compile
 ```
+
+Look for a `main` region containing a `heading` with the text `First page`.
+You can now run the CLI examples below in the same terminal.
 
 ## Usage
 
