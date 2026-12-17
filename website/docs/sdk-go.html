@@ -458,10 +458,14 @@
     </nav>
     <main class="content">
       <h1 id="go-sdk">Go SDK</h1><p>The official Go SDK for Plasmate, with typed structs and SOM query functions.</p>
-<h2 id="installation">Installation</h2><pre><code class="language-sh">go get github.com/plasmate-labs/plasmate/sdk/go
+<h2 id="installation">Installation</h2><p>With Go 1.21 or later, start in an empty directory. If your project already
+has a <code>go.mod</code> file, skip the first command.</p>
+<pre><code class="language-sh">go mod init example.com/plasmate-demo
+go get github.com/plasmate-labs/plasmate/sdk/go@latest
 </code></pre>
-<p>Requires Go 1.21+ and the <code>plasmate</code> binary on your PATH.</p>
-<h2 id="quick-start">Quick Start</h2><pre><code class="language-go">package main
+<p>Keep <code>go.mod</code> and <code>go.sum</code> so subsequent builds use the same SDK version.</p>
+<h2 id="quick-start">Quick Start</h2><p>Save this program as <code>main.go</code> in the module directory.</p>
+<pre><code class="language-go">package main
 
 import (
     &quot;fmt&quot;
@@ -483,6 +487,52 @@ func main() {
     fmt.Printf(&quot;Regions: %d, Elements: %d\n&quot;, len(som.Regions), som.Meta.ElementCount)
 }
 </code></pre>
+<p>Run <code>go build .</code> to check that the SDK compiles with your project.
+To fetch a page, <a href="https://plasmate.app/docs/install">install the native Plasmate engine</a>
+and run these commands in the same shell:</p>
+<pre><code class="language-sh">plasmate --version
+go run .
+</code></pre>
+<p>The program prints the page title and the region and element counts.</p>
+<h2 id="extract-a-link-from-local-html">Extract a link from local HTML</h2><p>To check the engine and SDK without fetching a page, start in the module
+directory with the native engine installed. Compile a small HTML sample to
+SOM JSON and create a separate directory for the Go program.</p>
+<pre><code class="language-sh">mkdir -p links
+printf &#39;%s&#39; &#39;&lt;main&gt;&lt;a href=&quot;/plans&quot;&gt;Plans&lt;/a&gt;&lt;/main&gt;&#39; | plasmate compile &gt; links/page.json
+</code></pre>
+<p>Save this as <code>links/main.go</code>. The program reads the saved SOM and prints
+the destination of each link.</p>
+<pre><code class="language-go">package main
+
+import (
+    &quot;fmt&quot;
+    &quot;log&quot;
+    &quot;os&quot;
+
+    plasmate &quot;github.com/plasmate-labs/plasmate/sdk/go&quot;
+)
+
+func main() {
+    data, err := os.ReadFile(&quot;links/page.json&quot;)
+    if err != nil {
+        log.Fatal(err)
+    }
+    som, err := plasmate.Parse(data)
+    if err != nil {
+        log.Fatal(err)
+    }
+    for _, link := range plasmate.FindByTag(som, &quot;link&quot;) {
+        if link.Attrs != nil &amp;&amp; link.Attrs.Href != nil {
+            fmt.Println(*link.Attrs.Href)
+        }
+    }
+}
+</code></pre>
+<p>Run the program from the module directory.</p>
+<pre><code class="language-sh">go run ./links
+</code></pre>
+<p>The sample prints <code>/plans</code>. To try your own file, run
+<code>plasmate compile --file index.html &gt; links/page.json</code> and repeat the Go command.</p>
 <h2 id="go-structs">Go Structs</h2><h3 id="som">`Som`</h3><pre><code class="language-go">type Som struct {
     SOMVersion     string          `json:&quot;som_version&quot;`
     URL            string          `json:&quot;url&quot;`

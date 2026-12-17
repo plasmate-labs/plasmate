@@ -4,13 +4,19 @@ The official Go SDK for Plasmate, with typed structs and SOM query functions.
 
 ## Installation
 
+With Go 1.21 or later, start in an empty directory. If your project already
+has a `go.mod` file, skip the first command.
+
 ```sh
-go get github.com/plasmate-labs/plasmate/sdk/go
+go mod init example.com/plasmate-demo
+go get github.com/plasmate-labs/plasmate/sdk/go@latest
 ```
 
-Requires Go 1.21+ and the `plasmate` binary on your PATH.
+Keep `go.mod` and `go.sum` so subsequent builds use the same SDK version.
 
 ## Quick Start
+
+Save this program as `main.go` in the module directory.
 
 ```go
 package main
@@ -35,6 +41,68 @@ func main() {
     fmt.Printf("Regions: %d, Elements: %d\n", len(som.Regions), som.Meta.ElementCount)
 }
 ```
+
+Run `go build .` to check that the SDK compiles with your project.
+To fetch a page, [install the native Plasmate engine](https://plasmate.app/docs/install)
+and run these commands in the same shell:
+
+```sh
+plasmate --version
+go run .
+```
+
+The program prints the page title and the region and element counts.
+
+## Extract a link from local HTML
+
+To check the engine and SDK without fetching a page, start in the module
+directory with the native engine installed. Compile a small HTML sample to
+SOM JSON and create a separate directory for the Go program.
+
+```sh
+mkdir -p links
+printf '%s' '<main><a href="/plans">Plans</a></main>' | plasmate compile > links/page.json
+```
+
+Save this as `links/main.go`. The program reads the saved SOM and prints
+the destination of each link.
+
+```go
+package main
+
+import (
+    "fmt"
+    "log"
+    "os"
+
+    plasmate "github.com/plasmate-labs/plasmate/sdk/go"
+)
+
+func main() {
+    data, err := os.ReadFile("links/page.json")
+    if err != nil {
+        log.Fatal(err)
+    }
+    som, err := plasmate.Parse(data)
+    if err != nil {
+        log.Fatal(err)
+    }
+    for _, link := range plasmate.FindByTag(som, "link") {
+        if link.Attrs != nil && link.Attrs.Href != nil {
+            fmt.Println(*link.Attrs.Href)
+        }
+    }
+}
+```
+
+Run the program from the module directory.
+
+```sh
+go run ./links
+```
+
+The sample prints `/plans`. To try your own file, run
+`plasmate compile --file index.html > links/page.json` and repeat the Go command.
 
 ## Go Structs
 
