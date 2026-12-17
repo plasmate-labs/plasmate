@@ -131,12 +131,22 @@ network-interception, plugin, cookie, and proxy-pool extensions. Click, type,
 select, scroll, toggle, and clear are `page.act` actions, not separate wire
 methods.
 
-### Run a supervised stateful workflow
+### Validate a supervised workflow from source
+
+The v0.5.1 binary lacks `agent-run`. With Git and Rust 1.88+ installed,
+clone the source to get both the example plan and the CLI that reads it.
+If you already have a current checkout, run the Cargo command from its root.
 
 ```bash
-plasmate agent-run --plan examples/agent-workflow.json \
-  --report agent-workflow-report.json --dry-run
+git clone https://github.com/plasmate-labs/plasmate.git
+cd plasmate
+cargo run --locked -- agent-run --plan examples/agent-workflow.json \
+  --report target/agent-workflow-report.json --dry-run
 ```
+
+Look for `status=Validated succeeded=0/2`. The dry run checks the plan
+without opening a page, so both steps appear as skipped in
+`target/agent-workflow-report.json`.
 
 Plans are versioned and bounded; mutating steps require separate
 `--confirm-step <id>` approvals, while JavaScript evaluation and cookie writes
