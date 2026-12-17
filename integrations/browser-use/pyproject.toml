@@ -13,6 +13,9 @@ dependencies = [
     "som-parser>=0.3.0",
 ]
 
+[tool.uv.sources]
+som-parser = { path = "../../packages/som-parser-python" }
+
 [project.urls]
 Homepage = "https://plasmate.app"
 Documentation = "https://plasmate.app/docs/integration-browser-use"

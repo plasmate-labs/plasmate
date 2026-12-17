@@ -36,6 +36,14 @@ two Python packages installed above.
 python integrations/browser-use/examples/offline_context.py
 ```
 
+If you use uv, you can skip the pip install and run this from the checkout
+root after installing the native engine. uv uses the parser in this checkout
+and creates the project environment automatically.
+
+```bash
+uv run --project integrations/browser-use python integrations/browser-use/examples/offline_context.py
+```
+
 Look for `Widget Pro` in the page context. The `main` selector excludes
 the navigation link `Cart (3)`. To use HTML from your own browser session,
 pass the markup to `extractor.get_page_context_from_html(html, url=page_url)`.
