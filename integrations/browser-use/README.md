@@ -173,7 +173,20 @@ JavaScript during the fetch.
 
 ### Async support
 
-All methods have async variants:
+For an async browser session, pass the HTML you already captured to
+`get_page_context_from_html_async`. This keeps the compile step off the
+event loop and avoids fetching the URL again.
+
+```python
+from plasmate_browser_use import PlasmateExtractor
+
+async def snapshot_context(extractor: PlasmateExtractor, html: str, page_url: str):
+    return await extractor.get_page_context_from_html_async(
+        html, url=page_url, selector="main"
+    )
+```
+
+To fetch a fresh page instead:
 
 ```python
 import asyncio

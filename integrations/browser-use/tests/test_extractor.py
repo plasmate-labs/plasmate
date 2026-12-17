@@ -52,6 +52,26 @@ def test_saved_html_context_compiles_stdin_without_fetching():
     )
 
 
+def test_saved_html_context_async_runs_off_event_loop():
+    import threading
+
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    loop_thread = threading.get_ident()
+
+    def compile_html(html, *, url, selector):
+        assert threading.get_ident() != loop_thread
+        assert html == "<main>Café</main>"
+        assert url == "https://store.example/products"
+        assert selector == "main"
+        return "Café"
+
+    with patch.object(extractor, "get_page_context_from_html", side_effect=compile_html):
+        context = asyncio.run(extractor.get_page_context_from_html_async(
+            "<main>Café</main>", url="https://store.example/products", selector="main"
+        ))
+    assert context == "Café"
+
+
 def test_page_context_forwards_selector_to_cli():
     extractor = PlasmateExtractor.__new__(PlasmateExtractor)
     extractor.plasmate_bin = "plasmate"

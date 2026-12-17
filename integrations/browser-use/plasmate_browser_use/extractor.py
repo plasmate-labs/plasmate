@@ -614,6 +614,18 @@ class PlasmateExtractor:
             raise RuntimeError("plasmate compile returned no valid SOM")
         return self._build_context(som)
 
+    async def get_page_context_from_html_async(
+        self,
+        html: str,
+        *,
+        url: str = "https://localhost",
+        selector: Optional[str] = None,
+    ) -> str:
+        """Compile a browser snapshot without blocking the event loop."""
+        return await asyncio.to_thread(
+            self.get_page_context_from_html, html, url=url, selector=selector
+        )
+
     async def get_page_context_async(
         self,
         url: str,
