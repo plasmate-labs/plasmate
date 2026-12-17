@@ -82,6 +82,10 @@ client for your language.
 |--------|-------------------------|
 | [Python](sdk-python) | `python3 -m pip install plasmate` |
 | [Node.js](sdk-node) | `npm install plasmate` |
+| [Go 1.21+](sdk-go#installation) | `go get github.com/plasmate-labs/plasmate/sdk/go@latest` inside a Go module |
+
+If you don’t have a Go module yet, [extract links from local HTML](sdk-go#try-the-sdk-before-creating-a-project)
+with the standalone example before setting up a project.
 
 ## Using as a Rust Library
 
