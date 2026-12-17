@@ -2,6 +2,20 @@
 
 The official Go SDK for Plasmate, with typed structs and SOM query functions.
 
+## Try the SDK before creating a project
+
+With Go 1.21 or later and the [native engine](https://plasmate.app/docs/install)
+on your PATH, run this in an empty directory. Go downloads the pinned example
+and runs it without creating a `go.mod` file.
+
+```sh
+printf '%s' '<main><a href="/plans">Plans</a></main>' | plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
+```
+
+You should see `/plans`. The engine compiles the HTML locally and the Go
+example reads the resulting SOM from standard input. To try your own page,
+replace the part before `| go run` with `plasmate compile --file index.html`.
+
 ## Installation
 
 With Go 1.21 or later, start in an empty directory. If your project already
