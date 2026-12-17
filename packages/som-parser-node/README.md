@@ -10,28 +10,66 @@ npm install som-parser
 
 ## Quick Start
 
-### Parse Plasmate output
+### Extract a link from saved SOM
 
-```typescript
-import { fromPlasmate, parseSom } from 'som-parser';
+Save this as `links.mjs` alongside your `node_modules` directory and run
+`node links.mjs`. It prints `View cart /cart` with just the npm package.
 
-// From Plasmate CLI output
-const som = fromPlasmate(plasmateJsonOutput);
+```javascript
+import { parseSom, getLinks } from 'som-parser';
 
-// From a JSON string or object
-const som2 = parseSom('{"som_version": "0.1", ...}');
+const som = parseSom({
+  som_version: '0.1',
+  url: 'https://example.com/',
+  title: 'Store',
+  lang: 'en',
+  regions: [{
+    id: 'r_main',
+    role: 'main',
+    elements: [{
+      id: 'e_c067e4c51adb',
+      role: 'link',
+      text: 'View cart',
+      actions: ['click'],
+      attrs: { href: '/cart' },
+    }],
+  }],
+  meta: { html_bytes: 62, som_bytes: 314, element_count: 1, interactive_count: 1 },
+});
+
+for (const link of getLinks(som)) {
+  console.log(link.text, link.href);
+}
 ```
 
-### Find all links on a page
+To query your own SOM file, pass `readFileSync('page.json', 'utf8')` to
+`parseSom` in place of the object above. Import `readFileSync` from `node:fs`.
 
-```typescript
-import { getLinks } from 'som-parser';
+### Start from saved HTML
 
-const links = getLinks(som);
-// [{ text: 'Home', href: '/', id: 'e_1' }, ...]
+[Install the native Plasmate engine](https://github.com/plasmate-labs/plasmate#install)
+and check `plasmate --version`. Save this second example as `compile.mjs`
+and run `node compile.mjs`. It compiles the HTML offline and prints the
+same link. Replace the HTML and original page URL to try your own page.
+
+```javascript
+import { execFileSync } from 'node:child_process';
+import { fromPlasmate, getLinks } from 'som-parser';
+
+const input = '<title>Store</title><main><a href="/cart">View cart</a></main>';
+const output = execFileSync('plasmate', ['compile', '--url', 'https://example.com/'], {
+  input, encoding: 'utf8',
+});
+const som = fromPlasmate(output);
+for (const link of getLinks(som)) {
+  console.log(link.text, link.href);
+}
 ```
 
-### Plan agent actions
+### Plan agent actions (source checkout only)
+
+The npm 0.3.0 release lacks the action helpers below and `getTokenEstimate`.
+The remaining snippets assume an existing `som` from either example above.
 
 ```typescript
 import {
