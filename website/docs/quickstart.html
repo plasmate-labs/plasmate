@@ -458,8 +458,15 @@
     </nav>
     <main class="content">
       <h1 id="quick-start">Quick Start</h1><p>Choose one installation method, then use Plasmate to turn HTML into a Semantic Object Model (SOM).</p>
-<h2 id="install">Install</h2><h3 id="from-the-install-script">From the install script</h3><pre><code class="language-sh">curl -fsSL https://plasmate.app/install.sh | sh
+<h2 id="install">Install</h2><h3 id="from-the-install-script">From the install script</h3><p>On macOS or Linux, install the CLI for your user and verify it in the same
+terminal. This puts the new binary first on your PATH for the examples below.</p>
+<pre><code class="language-sh">(
+  installer=$(curl -fsSL https://plasmate.app/install.sh) &amp;&amp;
+    PLASMATE_INSTALL_DIR=&quot;$HOME/.local/bin&quot; sh -c &quot;$installer&quot;
+) &amp;&amp; export PATH=&quot;$HOME/.local/bin:$PATH&quot; &amp;&amp; plasmate --version
 </code></pre>
+<p>To keep the CLI available in new terminals, add <code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;</code>
+to your shell profile.</p>
 <h3 id="from-github-releases">From GitHub Releases</h3><p>Download the binary for your platform from <a href="https://github.com/plasmate-labs/plasmate/releases">GitHub Releases</a>:</p>
 <ul>
 <li><code>plasmate-aarch64-macos</code> (Apple Silicon)</li>

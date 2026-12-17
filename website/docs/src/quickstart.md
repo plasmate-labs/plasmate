@@ -6,9 +6,18 @@ Choose one installation method, then use Plasmate to turn HTML into a Semantic O
 
 ### From the install script
 
+On macOS or Linux, install the CLI for your user and verify it in the same
+terminal. This puts the new binary first on your PATH for the examples below.
+
 ```sh
-curl -fsSL https://plasmate.app/install.sh | sh
+(
+  installer=$(curl -fsSL https://plasmate.app/install.sh) &&
+    PLASMATE_INSTALL_DIR="$HOME/.local/bin" sh -c "$installer"
+) && export PATH="$HOME/.local/bin:$PATH" && plasmate --version
 ```
+
+To keep the CLI available in new terminals, add `export PATH="$HOME/.local/bin:$PATH"`
+to your shell profile.
 
 ### From GitHub Releases
 
