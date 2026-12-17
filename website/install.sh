@@ -149,18 +149,28 @@ main() {
     success "Installed ${BINARY} to ${install_dir}/${BINARY}"
 
     success "Version: ${version}"
+    local cli="$BINARY"
     if [ "$(command -v plasmate || true)" != "${install_dir}/${BINARY}" ]; then
-        info "Add ${install_dir} to your PATH:"
         # Quote the directory literally while leaving PATH for the user's shell.
         local quoted_dir
         quoted_dir=$(printf '%s' "$install_dir" | sed "s/'/'\\\\''/g")
-        info "  export PATH='$quoted_dir':\"\$PATH\""
+        case "$install_dir" in
+            *:*)
+                # PATH splits on colons even inside a shell-quoted directory.
+                cli="'$quoted_dir/$BINARY'"
+                info "This directory contains a colon. Run Plasmate by its full path."
+                ;;
+            *)
+                info "Add ${install_dir} to your PATH:"
+                info "  export PATH='$quoted_dir':\"\$PATH\""
+                ;;
+        esac
     fi
 
     echo ""
     info "Quick start:"
-    info "  plasmate fetch https://plasmate.app      # One-shot SOM output"
-    info "  plasmate serve --protocol awp             # Start AWP server on :9222"
+    info "  $cli fetch https://plasmate.app      # One-shot SOM output"
+    info "  $cli serve --protocol awp             # Start AWP server on :9222"
     info "  docker run -p 9222:9222 plasmate/browser  # Docker"
     echo ""
     success "Done! Docs: https://github.com/plasmate-labs/plasmate"

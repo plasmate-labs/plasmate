@@ -19,12 +19,13 @@ shell and add it to your shell profile for future sessions.
 
 If your CI runner has a read-only home directory, set `PLASMATE_INSTALL_DIR`
 to an absolute path in a writable workspace. The installer creates the directory.
-Pass the variable to `sh` on the receiving side of the pipe.
+Pass the variable to `sh` on the receiving side of the pipe. Run the binary
+directly so the job uses the version it just installed, even when the workspace
+path contains a colon that would split a `PATH` entry.
 
 ```sh
 curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR="$PWD/.tools/bin" sh
-export PATH="$PWD/.tools/bin:$PATH"
-plasmate --version
+"$PWD/.tools/bin/plasmate" --version
 ```
 
 For a manual install, choose the [release binary for your platform](quickstart#from-github-releases).

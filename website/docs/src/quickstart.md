@@ -1,6 +1,6 @@
 # Quick Start
 
-Get Plasmate running and produce your first SOM output in under 60 seconds.
+Choose one installation method, then use Plasmate to turn HTML into a Semantic Object Model (SOM).
 
 ## Install
 
@@ -19,12 +19,27 @@ Download the binary for your platform from [GitHub Releases](https://github.com/
 - `plasmate-x86_64-linux` (Linux x86_64)
 - `plasmate-aarch64-linux` (Linux ARM64)
 
-Make it executable and move it to your PATH:
+In the directory where you saved the release binary, run this block to install
+it for your user and verify the version. It selects the filename for your
+machine and puts the new executable first on your current shell’s PATH.
 
 ```sh
-chmod +x plasmate-aarch64-macos
-mv plasmate-aarch64-macos /usr/local/bin/plasmate
+(
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) asset=plasmate-aarch64-macos ;;
+    Darwin-x86_64) asset=plasmate-x86_64-macos ;;
+    Linux-x86_64) asset=plasmate-x86_64-linux ;;
+    Linux-aarch64|Linux-arm64) asset=plasmate-aarch64-linux ;;
+    *) echo "No release binary for this platform" >&2; exit 1 ;;
+  esac
+  mkdir -p "$HOME/.local/bin" &&
+    install -m 755 "$asset" "$HOME/.local/bin/plasmate" &&
+    "$HOME/.local/bin/plasmate" --version
+) && export PATH="$HOME/.local/bin:$PATH"
 ```
+
+To use `plasmate` in new terminals, add `export PATH="$HOME/.local/bin:$PATH"`
+to your shell profile if that directory isn’t already on PATH.
 
 ### From Docker
 
@@ -34,12 +49,20 @@ docker run -p 9222:9222 plasmate/browser
 
 ### From Source
 
+With Git, Rust 1.88 or later and a C linker, build the CLI and put it on
+your current shell’s PATH. The last command compiles a local HTML sample
+so you can verify the build without fetching a page.
+
 ```sh
 git clone https://github.com/plasmate-labs/plasmate.git
 cd plasmate
-cargo build --release
-./target/release/plasmate --help
+cargo build --locked --bin plasmate --target-dir target &&
+  export PATH="$PWD/target/debug:$PATH" &&
+  printf '%s\n' '<main><h1>First page</h1></main>' | plasmate compile
 ```
+
+Look for a `main` region containing a `heading` with the text `First page`.
+You can now run the CLI examples below in the same terminal.
 
 ## Usage
 

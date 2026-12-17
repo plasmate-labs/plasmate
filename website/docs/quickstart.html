@@ -457,7 +457,7 @@
       </div>
     </nav>
     <main class="content">
-      <h1 id="quick-start">Quick Start</h1><p>Get Plasmate running and produce your first SOM output in under 60 seconds.</p>
+      <h1 id="quick-start">Quick Start</h1><p>Choose one installation method, then use Plasmate to turn HTML into a Semantic Object Model (SOM).</p>
 <h2 id="install">Install</h2><h3 id="from-the-install-script">From the install script</h3><pre><code class="language-sh">curl -fsSL https://plasmate.app/install.sh | sh
 </code></pre>
 <h3 id="from-github-releases">From GitHub Releases</h3><p>Download the binary for your platform from <a href="https://github.com/plasmate-labs/plasmate/releases">GitHub Releases</a>:</p>
@@ -467,17 +467,37 @@
 <li><code>plasmate-x86_64-linux</code> (Linux x86_64)</li>
 <li><code>plasmate-aarch64-linux</code> (Linux ARM64)</li>
 </ul>
-<p>Make it executable and move it to your PATH:</p>
-<pre><code class="language-sh">chmod +x plasmate-aarch64-macos
-mv plasmate-aarch64-macos /usr/local/bin/plasmate
+<p>In the directory where you saved the release binary, run this block to install
+it for your user and verify the version. It selects the filename for your
+machine and puts the new executable first on your current shell’s PATH.</p>
+<pre><code class="language-sh">(
+  case &quot;$(uname -s)-$(uname -m)&quot; in
+    Darwin-arm64) asset=plasmate-aarch64-macos ;;
+    Darwin-x86_64) asset=plasmate-x86_64-macos ;;
+    Linux-x86_64) asset=plasmate-x86_64-linux ;;
+    Linux-aarch64|Linux-arm64) asset=plasmate-aarch64-linux ;;
+    *) echo &quot;No release binary for this platform&quot; &gt;&amp;2; exit 1 ;;
+  esac
+  mkdir -p &quot;$HOME/.local/bin&quot; &amp;&amp;
+    install -m 755 &quot;$asset&quot; &quot;$HOME/.local/bin/plasmate&quot; &amp;&amp;
+    &quot;$HOME/.local/bin/plasmate&quot; --version
+) &amp;&amp; export PATH=&quot;$HOME/.local/bin:$PATH&quot;
 </code></pre>
+<p>To use <code>plasmate</code> in new terminals, add <code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;</code>
+to your shell profile if that directory isn’t already on PATH.</p>
 <h3 id="from-docker">From Docker</h3><pre><code class="language-sh">docker run -p 9222:9222 plasmate/browser
 </code></pre>
-<h3 id="from-source">From Source</h3><pre><code class="language-sh">git clone https://github.com/plasmate-labs/plasmate.git
+<h3 id="from-source">From Source</h3><p>With Git, Rust 1.88 or later and a C linker, build the CLI and put it on
+your current shell’s PATH. The last command compiles a local HTML sample
+so you can verify the build without fetching a page.</p>
+<pre><code class="language-sh">git clone https://github.com/plasmate-labs/plasmate.git
 cd plasmate
-cargo build --release
-./target/release/plasmate --help
+cargo build --locked --bin plasmate --target-dir target &amp;&amp;
+  export PATH=&quot;$PWD/target/debug:$PATH&quot; &amp;&amp;
+  printf &#39;%s\n&#39; &#39;&lt;main&gt;&lt;h1&gt;First page&lt;/h1&gt;&lt;/main&gt;&#39; | plasmate compile
 </code></pre>
+<p>Look for a <code>main</code> region containing a <code>heading</code> with the text <code>First page</code>.
+You can now run the CLI examples below in the same terminal.</p>
 <h2 id="usage">Usage</h2><h3 id="one-shot-fetch-cli">One-shot fetch (CLI)</h3><p>Fetch a page and output its SOM representation:</p>
 <pre><code class="language-sh">plasmate fetch https://news.ycombinator.com
 </code></pre>
