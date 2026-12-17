@@ -6,9 +6,18 @@ Choose one installation method, then use Plasmate to turn HTML into a Semantic O
 
 ### From the install script
 
+On macOS or Linux, install the CLI for your user and verify it in the same
+terminal. This puts the new binary first on your PATH for the examples below.
+
 ```sh
-curl -fsSL https://plasmate.app/install.sh | sh
+(
+  installer=$(curl -fsSL https://plasmate.app/install.sh) &&
+    PLASMATE_INSTALL_DIR="$HOME/.local/bin" sh -c "$installer"
+) && export PATH="$HOME/.local/bin:$PATH" && plasmate --version
 ```
+
+To keep the CLI available in new terminals, add `export PATH="$HOME/.local/bin:$PATH"`
+to your shell profile.
 
 ### From GitHub Releases
 
@@ -194,42 +203,58 @@ asyncio.run(main())
 
 ## SOM Output Structure
 
-A SOM snapshot contains:
+Compile a single link locally to see where Plasmate stores its destination.
+
+```sh
+printf '%s' '<main><a href="/plans">Plans</a></main>' | plasmate compile
+```
+
+Plasmate 0.6.0 produced this snapshot. You can save the JSON as `page.json`
+to try a parser without installing the engine.
 
 ```json
 {
-  "version": "0.1",
-  "url": "https://news.ycombinator.com",
-  "title": "Hacker News",
-  "meta": {
-    "html_bytes": 34430,
-    "som_bytes": 5200,
-    "element_count": 45,
-    "compression_ratio": 6.6
-  },
+  "som_version": "0.1",
+  "url": "https://localhost",
+  "title": "",
+  "lang": "en",
   "regions": [
     {
-      "id": "r_navigation",
-      "role": "Navigation",
+      "id": "r_main",
+      "role": "main",
       "elements": [
         {
-          "id": "e_a1b2c3d4e5f6",
+          "id": "e_226bb575d4e5",
           "role": "link",
-          "name": "Hacker News",
-          "href": "https://news.ycombinator.com"
+          "text": "Plans",
+          "actions": [
+            "click"
+          ],
+          "attrs": {
+            "href": "/plans"
+          }
         }
       ]
-    },
-    {
-      "id": "r_main",
-      "role": "Main",
-      "elements": [...]
     }
-  ]
+  ],
+  "meta": {
+    "html_bytes": 39,
+    "som_bytes": 303,
+    "element_count": 1,
+    "interactive_count": 1
+  }
 }
 ```
 
-Element IDs are deterministic: `e_` + first 12 hex chars of `sha256(origin|role|name|dom_path)`.
+The first link’s label is in `regions[0].elements[0].text`. Its destination
+is in `regions[0].elements[0].attrs.href`. To extract it with Go 1.21 or
+later, run the following command in the directory containing `page.json`.
+It downloads the [Go SDK example](sdk-go#try-the-sdk-before-creating-a-project)
+and prints `/plans` without creating a Go module.
+
+```sh
+go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77 < page.json
+```
 
 ## What's Next
 

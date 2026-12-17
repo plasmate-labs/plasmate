@@ -11,10 +11,10 @@ available as a compatibility layer.
 
 | Document | Description |
 |----------|-------------|
-| [MCP Registry](https://registry.modelcontextprotocol.io/)
-Listed on the official MCP Registry. Install in Claude or Cursor with one click.
-
-[Quick Start](quickstart) | Install Plasmate and run your first fetch in 60 seconds |
+| [Installation](install) | Install the native engine and verify that your shell can run it. |
+| [Quick Start](quickstart) | Fetch a page and inspect its Semantic Object Model. |
+| [Try the Go SDK](sdk-go#try-the-sdk-before-creating-a-project) | Extract links from local HTML without creating a Go module. |
+| [MCP Registry](https://registry.modelcontextprotocol.io/) | Search the registry for MCP servers. |
 | [Product Spec](spec) | Full architecture, market analysis, and technical vision |
 | [AWP Protocol](awp) | Agent Web Protocol draft specification |
 | [AWP MVP v0.1](awp-mvp) | The seven-method foundational core; the current wire handler adds extension groups |
