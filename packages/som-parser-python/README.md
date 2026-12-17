@@ -4,77 +4,126 @@ Parse and query [SOM (Semantic Object Model)](https://plasmate.app/docs/som-spec
 
 ## Install
 
+To query existing SOM JSON, install the Python parser alone:
+
 ```bash
-pip install som-parser
+python -m pip install som-parser
 ```
 
 ## Quick Start
 
-### Parse Plasmate output
+### Query saved SOM with Python alone
+
+Try this sample from the Store page below with just the pip package.
+For a saved JSON string, use `Som.model_validate_json(text)` instead of
+`Som.model_validate(data)`.
+
+```python
+from som_parser import ElementRole, Som
+
+data = {
+    "som_version": "0.1",
+    "url": "https://example.com/",
+    "title": "Store",
+    "lang": "en",
+    "regions": [{
+        "id": "r_main",
+        "role": "main",
+        "elements": [{
+            "id": "e_c067e4c51adb",
+            "role": "link",
+            "html_id": "cart",
+            "text": "View cart",
+            "actions": ["click"],
+            "attrs": {"href": "/cart", "test_id": "cart-link"},
+        }],
+    }],
+    "meta": {
+        "html_bytes": 96, "som_bytes": 353,
+        "element_count": 1, "interactive_count": 1,
+    },
+}
+
+som = Som.model_validate(data)
+for region in som.regions:
+    for element in region.elements:
+        if element.role == ElementRole.LINK and element.attrs:
+            print(element.attrs.href)  # /cart
+```
+
+### Compile HTML and find links offline
+
+To generate SOM from HTML, [install the native Plasmate engine](https://github.com/plasmate-labs/plasmate#install)
+and check that `plasmate --version` works in the same terminal.
+
+This example sends HTML to Plasmate on standard input. The URL identifies
+the page for stable IDs. Plasmate does not request it.
 
 ```python
 import subprocess
-from som_parser import parse_som, from_plasmate
+from som_parser import from_plasmate, get_links
 
-# Parse a SOM JSON string or dict
-som = parse_som('{"som_version": "0.1", ...}')
-
-# Or parse raw Plasmate CLI output directly
-result = subprocess.run(["plasmate", "https://example.com"], capture_output=True, text=True)
+html = '<title>Store</title><main><a id="cart" data-testid="cart-link" href="/cart">View cart</a></main>'
+result = subprocess.run(
+    ["plasmate", "compile", "--url", "https://example.com/"],
+    input=html, text=True, stdout=subprocess.PIPE, check=True,
+)
 som = from_plasmate(result.stdout)
-
-print(som.title)       # "Example Domain"
-print(som.url)         # "https://example.com/"
-print(som.som_version) # "0.1"
-```
-
-### Find links
-
-```python
-from som_parser import parse_som, get_links, find_by_role
-
-som = parse_som(data)
-
-# Get all links as simple dicts
+print(som.title)
 for link in get_links(som):
-    print(f"{link['text']} -> {link['href']}")
-
-# Or find by role for full SomElement objects
-for el in find_by_role(som, "link"):
-    print(el.id, el.text, el.attrs.href)
+    print(link["text"], link["href"])
 ```
+
+Expected output:
+
+```text
+Store
+View cart /cart
+```
+
+To try your own page, replace `html` with the contents of a saved HTML file
+and set `--url` to its original address. For full link elements, import
+`find_by_role` from `som_parser` and call `find_by_role(som, "link")`.
+
+### Parse newer roles and use action helpers
+
+If your own HTML contains a `<details>` disclosure, PyPI 0.3.0 can reject
+the whole page with a validation error on the `details` role. The source
+package supports this role and includes `find_action_target` for the next
+example.
+
+After the pip install above, run this with Git installed. Both packages
+report version 0.3.0, so force pip to replace the parser while keeping
+the dependencies you already installed.
+
+```bash
+python -m pip install --force-reinstall --no-deps 'som-parser @ git+https://github.com/plasmate-labs/plasmate.git@master#subdirectory=packages/som-parser-python'
+```
+
+Restart Python and rerun the saved SOM example to define `data`, or rerun
+the compile example and set `data = result.stdout`.
 
 ### Plan agent actions
 
 ```python
-from som_parser import parse_som, find_action_target, find_action_targets_by_label
-from som_parser import find_action_targets_by_action, find_action_targets_by_role
-from som_parser import find_by_action, find_by_label, get_action_plan
+from som_parser import find_action_target, parse_som
 
 som = parse_som(data)
-for item in get_action_plan(som):
-    if item["enabled"]:
-        print(item["id"], item["cache_key"], item["role"], item["actions"], item.get("label"))
-    else:
-        print(item["id"], "blocked:", item.get("blocked_reason"))
-
-for button in find_by_action(som, "click"):
-    print(button.id, button.text or button.label)
-
-save = find_action_target(som, "Save", by="label", enabled_only=True)
-matches = find_action_targets_by_label(som, "save")
-buttons = find_action_targets_by_role(som, "button", enabled_only=True)
-clicks = find_action_targets_by_action(som, "click", enabled_only=True)
-fields = find_by_label(som, "email")
+cart = find_action_target(som, "View cart", by="label", enabled_only=True)
+if cart and "click" in cart["actions"]:
+    print(cart["role"], cart["label"])  # link View cart
 ```
 
-For stable DOM or test hooks, use the direct locator helpers:
+If the link text changes, you can still look up the same element by its
+HTML `id` or `data-testid`. Both lookups return the SOM element whose ID
+identifies the action target.
 
 ```python
 from som_parser import find_by_html_id, find_by_test_id
 
-element = find_by_html_id(som, "account-email")
-save_button = find_by_test_id(som, "settings-save")
+by_id = find_by_html_id(som, "cart")
+by_test = find_by_test_id(som, "cart-link")
+assert by_id.id == by_test.id == cart["id"]
 ```
 
 ### Convert to markdown
@@ -84,24 +133,6 @@ from som_parser import parse_som, to_markdown
 
 som = parse_som(data)
 print(to_markdown(som))
-```
-
-### Use Pydantic models directly
-
-```python
-from som_parser import Som, SomElement, ElementRole
-
-# Validate and construct from a dict
-som = Som.model_validate(my_dict)
-
-# Access typed fields
-for region in som.regions:
-    for element in region.elements:
-        if element.role == ElementRole.LINK:
-            print(element.attrs.href)
-
-# Serialize back to JSON
-print(som.model_dump_json(indent=2))
 ```
 
 ## API Reference
