@@ -27,10 +27,12 @@ defer client.Close()
 ## Extract links from local HTML
 
 With the native engine on your PATH, run this pipeline from the module
-directory. It passes SOM JSON directly to the SDK's [links example](examples/links/main.go).
+directory. It passes SOM JSON to the [links example](examples/links/main.go).
+The version suffix runs a revision that includes the example even if your
+project uses an older SDK. It leaves your module dependencies unchanged.
 
 ```bash
-printf '%s' '<main><a href="/plans">Plans</a></main>' | plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links
+printf '%s' '<main><a href="/plans">Plans</a></main>' | plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
 ```
 
 The sample prints `/plans`. To inspect your own page, replace everything
