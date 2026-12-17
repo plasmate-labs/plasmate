@@ -85,18 +85,25 @@ To try your own page, replace `html` with the contents of a saved HTML file
 and set `--url` to its original address. For full link elements, import
 `find_by_role` from `som_parser` and call `find_by_role(som, "link")`.
 
-### Plan agent actions
+### Parse newer roles and use action helpers
 
-The action helpers below require the checkout version of the parser.
-PyPI version 0.3.0 lacks `find_action_target`. From the Plasmate repository
-root, install the local package:
+If your own HTML contains a `<details>` disclosure, PyPI 0.3.0 can reject
+the whole page with a validation error on the `details` role. The source
+package supports this role and includes `find_action_target` for the next
+example.
+
+After the pip install above, run this with Git installed. Both packages
+report version 0.3.0, so force pip to replace the parser while keeping
+the dependencies you already installed.
 
 ```bash
-python -m pip install ./packages/som-parser-python
+python -m pip install --force-reinstall --no-deps 'som-parser @ git+https://github.com/plasmate-labs/plasmate.git@master#subdirectory=packages/som-parser-python'
 ```
 
-In a fresh Python session, run the saved SOM example above to define `data`.
-If you compiled HTML instead, set `data = result.stdout`.
+Restart Python and rerun the saved SOM example to define `data`, or rerun
+the compile example and set `data = result.stdout`.
+
+### Plan agent actions
 
 ```python
 from som_parser import find_action_target, parse_som
