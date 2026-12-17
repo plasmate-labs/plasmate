@@ -10,14 +10,50 @@ To query existing SOM JSON, install the Python parser alone:
 python -m pip install som-parser
 ```
 
-If you already have a SOM JSON string or dictionary named `data`, pass it to
-`som_parser.parse_som(data)`. To generate SOM from HTML in the example below,
-also [install the native Plasmate engine](https://github.com/plasmate-labs/plasmate#install)
-and check that `plasmate --version` works in the same terminal.
-
 ## Quick Start
 
+### Query saved SOM with Python alone
+
+Try this sample from the Store page below with just the pip package.
+For a saved JSON string, use `Som.model_validate_json(text)` instead of
+`Som.model_validate(data)`.
+
+```python
+from som_parser import ElementRole, Som
+
+data = {
+    "som_version": "0.1",
+    "url": "https://example.com/",
+    "title": "Store",
+    "lang": "en",
+    "regions": [{
+        "id": "r_main",
+        "role": "main",
+        "elements": [{
+            "id": "e_c067e4c51adb",
+            "role": "link",
+            "text": "View cart",
+            "actions": ["click"],
+            "attrs": {"href": "/cart"},
+        }],
+    }],
+    "meta": {
+        "html_bytes": 62, "som_bytes": 314,
+        "element_count": 1, "interactive_count": 1,
+    },
+}
+
+som = Som.model_validate(data)
+for region in som.regions:
+    for element in region.elements:
+        if element.role == ElementRole.LINK and element.attrs:
+            print(element.attrs.href)  # /cart
+```
+
 ### Compile HTML and find links offline
+
+To generate SOM from HTML, [install the native Plasmate engine](https://github.com/plasmate-labs/plasmate#install)
+and check that `plasmate --version` works in the same terminal.
 
 This example sends HTML to Plasmate on standard input. The URL identifies
 the page for stable IDs. Plasmate does not request it.
@@ -58,8 +94,8 @@ root, install the local package:
 python -m pip install ./packages/som-parser-python
 ```
 
-In a fresh Python session, run the quick start above and set
-`data = result.stdout` for the examples below.
+In a fresh Python session, run the saved SOM example above to define `data`.
+If you compiled HTML instead, set `data = result.stdout`.
 
 ```python
 from som_parser import parse_som, find_action_target, find_action_targets_by_label
@@ -99,24 +135,6 @@ from som_parser import parse_som, to_markdown
 
 som = parse_som(data)
 print(to_markdown(som))
-```
-
-### Use Pydantic models directly
-
-```python
-from som_parser import Som, SomElement, ElementRole
-
-# Validate and construct from a dict
-som = Som.model_validate(my_dict)
-
-# Access typed fields
-for region in som.regions:
-    for element in region.elements:
-        if element.role == ElementRole.LINK:
-            print(element.attrs.href)
-
-# Serialize back to JSON
-print(som.model_dump_json(indent=2))
 ```
 
 ## API Reference
