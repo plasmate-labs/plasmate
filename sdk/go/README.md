@@ -4,12 +4,20 @@ Go SDK for the [Plasmate](https://plasmate.app) agent-native headless browser.
 
 ## Install
 
+Use Go 1.21 or later. For a new project, run these commands in an empty
+directory. In an existing Go module, skip the first line.
+
 ```bash
-go get github.com/plasmate-labs/plasmate/sdk/go@v0.1.0
+go mod init example.com/plasmate-demo
+go get github.com/plasmate-labs/plasmate/sdk/go@latest
 ```
 
-Requires the `plasmate` binary in your PATH. If the binary is installed
-elsewhere, pass its path with `plasmate.WithBinary`:
+The SDK is a separate Go module. Keep the version recorded in `go.mod`
+and the checksums in `go.sum` to reproduce the build.
+
+To fetch pages, [install the native engine](https://plasmate.app/docs/install)
+and check that `plasmate --version` works in the same shell. If the binary
+is outside your PATH, pass its path with `plasmate.WithBinary`:
 
 ```go
 client := plasmate.NewClient(plasmate.WithBinary("/path/to/plasmate"))
@@ -17,6 +25,9 @@ defer client.Close()
 ```
 
 ## Quick Start
+
+Save the following program as `main.go`. Run `go build .` to verify the SDK
+installation, then `go run .` to fetch Example Domain and inspect its SOM.
 
 ```go
 package main
