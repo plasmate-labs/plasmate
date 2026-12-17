@@ -35,6 +35,20 @@ SH
     touch "$work/unavailable"
     export HOME="$work/unavailable" PLASMATE_INSTALL_DIR="$work"
     cp "$work/original" "$work/cli"
+    # A colon splits one directory into multiple PATH entries even when quoted.
+    split_bin="$work/team's ci:build/bin"
+    PLASMATE_INSTALL_DIR="$split_bin" digest="$digest" sh "$work/run" > "$work/log"
+    if grep -Fq 'export PATH=' "$work/log"; then
+        echo "$installer suggested a split PATH for a colon-containing directory" >&2
+        exit 1
+    fi
+    # Probe the exact executable from the quick start without accessing the network.
+    sed -n 's|^.*  \(.*\) fetch https://plasmate.app.*|\1 --version|p' "$work/log" > "$work/probe"
+    rm "$work/executed"
+    test "$(sh "$work/probe")" = 'plasmate 0.5.1'
+    test -e "$work/executed"
+    rm "$work/executed"
+
     # Create a new destination and run the installed CLI via PATH.
     bin="$work/team's \$tools/bin"
     if ! PLASMATE_INSTALL_DIR="$bin" digest="$digest" sh "$work/run" > "$work/log" 2>&1; then
