@@ -4,47 +4,62 @@ Parse and query [SOM (Semantic Object Model)](https://plasmate.app/docs/som-spec
 
 ## Install
 
+To query existing SOM JSON, install the Python parser alone:
+
 ```bash
-pip install som-parser
+python -m pip install som-parser
 ```
+
+If you already have a SOM JSON string or dictionary named `data`, pass it to
+`som_parser.parse_som(data)`. To generate SOM from HTML in the example below,
+also [install the native Plasmate engine](https://github.com/plasmate-labs/plasmate#install)
+and check that `plasmate --version` works in the same terminal.
 
 ## Quick Start
 
-### Parse Plasmate output
+### Compile HTML and find links offline
+
+This example sends HTML to Plasmate on standard input. The URL identifies
+the page for stable IDs. Plasmate does not request it.
 
 ```python
 import subprocess
-from som_parser import parse_som, from_plasmate
+from som_parser import from_plasmate, get_links
 
-# Parse a SOM JSON string or dict
-som = parse_som('{"som_version": "0.1", ...}')
-
-# Or parse raw Plasmate CLI output directly
-result = subprocess.run(["plasmate", "https://example.com"], capture_output=True, text=True)
+html = '<title>Store</title><main><a href="/cart">View cart</a></main>'
+result = subprocess.run(
+    ["plasmate", "compile", "--url", "https://example.com/"],
+    input=html, text=True, stdout=subprocess.PIPE, check=True,
+)
 som = from_plasmate(result.stdout)
-
-print(som.title)       # "Example Domain"
-print(som.url)         # "https://example.com/"
-print(som.som_version) # "0.1"
-```
-
-### Find links
-
-```python
-from som_parser import parse_som, get_links, find_by_role
-
-som = parse_som(data)
-
-# Get all links as simple dicts
+print(som.title)
 for link in get_links(som):
-    print(f"{link['text']} -> {link['href']}")
-
-# Or find by role for full SomElement objects
-for el in find_by_role(som, "link"):
-    print(el.id, el.text, el.attrs.href)
+    print(link["text"], link["href"])
 ```
+
+Expected output:
+
+```text
+Store
+View cart /cart
+```
+
+To try your own page, replace `html` with the contents of a saved HTML file
+and set `--url` to its original address. For full link elements, import
+`find_by_role` from `som_parser` and call `find_by_role(som, "link")`.
 
 ### Plan agent actions
+
+The action helpers below require the checkout version of the parser.
+PyPI version 0.3.0 lacks `find_action_target`. From the Plasmate repository
+root, install the local package:
+
+```bash
+python -m pip install ./packages/som-parser-python
+```
+
+In a fresh Python session, run the quick start above and set
+`data = result.stdout` for the examples below.
 
 ```python
 from som_parser import parse_som, find_action_target, find_action_targets_by_label
