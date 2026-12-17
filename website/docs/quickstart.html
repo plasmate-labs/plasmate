@@ -612,39 +612,50 @@ async def main():
 
 asyncio.run(main())
 </code></pre>
-<h2 id="som-output-structure">SOM Output Structure</h2><p>A SOM snapshot contains:</p>
+<h2 id="som-output-structure">SOM Output Structure</h2><p>Compile a single link locally to see where Plasmate stores its destination.</p>
+<pre><code class="language-sh">printf &#39;%s&#39; &#39;&lt;main&gt;&lt;a href=&quot;/plans&quot;&gt;Plans&lt;/a&gt;&lt;/main&gt;&#39; | plasmate compile
+</code></pre>
+<p>Plasmate 0.6.0 produced this snapshot. You can save the JSON as <code>page.json</code>
+to try a parser without installing the engine.</p>
 <pre><code class="language-json">{
-  &quot;version&quot;: &quot;0.1&quot;,
-  &quot;url&quot;: &quot;https://news.ycombinator.com&quot;,
-  &quot;title&quot;: &quot;Hacker News&quot;,
-  &quot;meta&quot;: {
-    &quot;html_bytes&quot;: 34430,
-    &quot;som_bytes&quot;: 5200,
-    &quot;element_count&quot;: 45,
-    &quot;compression_ratio&quot;: 6.6
-  },
+  &quot;som_version&quot;: &quot;0.1&quot;,
+  &quot;url&quot;: &quot;https://localhost&quot;,
+  &quot;title&quot;: &quot;&quot;,
+  &quot;lang&quot;: &quot;en&quot;,
   &quot;regions&quot;: [
     {
-      &quot;id&quot;: &quot;r_navigation&quot;,
-      &quot;role&quot;: &quot;Navigation&quot;,
+      &quot;id&quot;: &quot;r_main&quot;,
+      &quot;role&quot;: &quot;main&quot;,
       &quot;elements&quot;: [
         {
-          &quot;id&quot;: &quot;e_a1b2c3d4e5f6&quot;,
+          &quot;id&quot;: &quot;e_226bb575d4e5&quot;,
           &quot;role&quot;: &quot;link&quot;,
-          &quot;name&quot;: &quot;Hacker News&quot;,
-          &quot;href&quot;: &quot;https://news.ycombinator.com&quot;
+          &quot;text&quot;: &quot;Plans&quot;,
+          &quot;actions&quot;: [
+            &quot;click&quot;
+          ],
+          &quot;attrs&quot;: {
+            &quot;href&quot;: &quot;/plans&quot;
+          }
         }
       ]
-    },
-    {
-      &quot;id&quot;: &quot;r_main&quot;,
-      &quot;role&quot;: &quot;Main&quot;,
-      &quot;elements&quot;: [...]
     }
-  ]
+  ],
+  &quot;meta&quot;: {
+    &quot;html_bytes&quot;: 39,
+    &quot;som_bytes&quot;: 303,
+    &quot;element_count&quot;: 1,
+    &quot;interactive_count&quot;: 1
+  }
 }
 </code></pre>
-<p>Element IDs are deterministic: <code>e_</code> + first 12 hex chars of <code>sha256(origin|role|name|dom_path)</code>.</p>
+<p>The first link’s label is in <code>regions[0].elements[0].text</code>. Its destination
+is in <code>regions[0].elements[0].attrs.href</code>. To extract it with Go 1.21 or
+later, run the following command in the directory containing <code>page.json</code>.
+It downloads the <a href="sdk-go#try-the-sdk-before-creating-a-project">Go SDK example</a>
+and prints <code>/plans</code> without creating a Go module.</p>
+<pre><code class="language-sh">go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77 &lt; page.json
+</code></pre>
 <h2 id="whats-next">What's Next</h2><ul>
 <li>Read the full <a href="spec">Product Spec</a> for architecture details</li>
 <li>Read the <a href="awp">AWP Protocol</a> specification</li>
