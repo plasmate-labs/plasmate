@@ -32,13 +32,14 @@ data = {
         "elements": [{
             "id": "e_c067e4c51adb",
             "role": "link",
+            "html_id": "cart",
             "text": "View cart",
             "actions": ["click"],
-            "attrs": {"href": "/cart"},
+            "attrs": {"href": "/cart", "test_id": "cart-link"},
         }],
     }],
     "meta": {
-        "html_bytes": 62, "som_bytes": 314,
+        "html_bytes": 96, "som_bytes": 353,
         "element_count": 1, "interactive_count": 1,
     },
 }
@@ -62,7 +63,7 @@ the page for stable IDs. Plasmate does not request it.
 import subprocess
 from som_parser import from_plasmate, get_links
 
-html = '<title>Store</title><main><a href="/cart">View cart</a></main>'
+html = '<title>Store</title><main><a id="cart" data-testid="cart-link" href="/cart">View cart</a></main>'
 result = subprocess.run(
     ["plasmate", "compile", "--url", "https://example.com/"],
     input=html, text=True, stdout=subprocess.PIPE, check=True,
@@ -98,34 +99,24 @@ In a fresh Python session, run the saved SOM example above to define `data`.
 If you compiled HTML instead, set `data = result.stdout`.
 
 ```python
-from som_parser import parse_som, find_action_target, find_action_targets_by_label
-from som_parser import find_action_targets_by_action, find_action_targets_by_role
-from som_parser import find_by_action, find_by_label, get_action_plan
+from som_parser import find_action_target, parse_som
 
 som = parse_som(data)
-for item in get_action_plan(som):
-    if item["enabled"]:
-        print(item["id"], item["cache_key"], item["role"], item["actions"], item.get("label"))
-    else:
-        print(item["id"], "blocked:", item.get("blocked_reason"))
-
-for button in find_by_action(som, "click"):
-    print(button.id, button.text or button.label)
-
-save = find_action_target(som, "Save", by="label", enabled_only=True)
-matches = find_action_targets_by_label(som, "save")
-buttons = find_action_targets_by_role(som, "button", enabled_only=True)
-clicks = find_action_targets_by_action(som, "click", enabled_only=True)
-fields = find_by_label(som, "email")
+cart = find_action_target(som, "View cart", by="label", enabled_only=True)
+if cart and "click" in cart["actions"]:
+    print(cart["role"], cart["label"])  # link View cart
 ```
 
-For stable DOM or test hooks, use the direct locator helpers:
+If the link text changes, you can still look up the same element by its
+HTML `id` or `data-testid`. Both lookups return the SOM element whose ID
+identifies the action target.
 
 ```python
 from som_parser import find_by_html_id, find_by_test_id
 
-element = find_by_html_id(som, "account-email")
-save_button = find_by_test_id(som, "settings-save")
+by_id = find_by_html_id(som, "cart")
+by_test = find_by_test_id(som, "cart-link")
+assert by_id.id == by_test.id == cart["id"]
 ```
 
 ### Convert to markdown
