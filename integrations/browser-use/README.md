@@ -12,29 +12,43 @@ snapshots measured serialized bytes, not Browser Use token usage; see the
 
 ## Install
 
-```bash
-pip install plasmate-browser-use
-```
-
-## Prerequisites
-
-You need the `plasmate` binary installed:
-
-```bash
-# Via cargo
-cargo install plasmate
-
-# Or via install script
-curl -fsSL https://plasmate.app/install.sh | sh
-```
-
-Verify it works:
+[Install the native engine](https://docs.plasmate.app/install) first. Use
+Python 3.11 or newer in a virtual environment. Install the parser and
+extractor together from the same checkout. The PyPI release of
+`plasmate-browser-use` 0.5.0 rejects `selector`, and the PyPI release of
+`som-parser` 0.3.0 lacks `find_action_target`, which the source extractor imports.
 
 ```bash
 plasmate --version
+git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+cd plasmate
+python -m pip install ./packages/som-parser-python ./integrations/browser-use
 ```
 
 ## Quick Start
+
+### Try the bundled store offline
+
+From the repository root, run the example with the native engine and the
+two Python packages installed above.
+
+```bash
+python integrations/browser-use/examples/offline_context.py
+```
+
+If you use uv, you can skip the pip install and run this from the checkout
+root after installing the native engine. uv uses the parser in this checkout
+and creates the project environment automatically.
+
+```bash
+uv run --project integrations/browser-use python integrations/browser-use/examples/offline_context.py
+```
+
+Look for `Widget Pro` in the page context. The `main` selector excludes
+the navigation link `Cart (3)`. To use HTML from your own browser session,
+pass the markup to `extractor.get_page_context_from_html(html, url=page_url)`.
+The engine uses the URL for page identity without fetching the page or running scripts.
+Relative links stay relative.
 
 ### Basic extraction
 
@@ -167,7 +181,20 @@ JavaScript during the fetch.
 
 ### Async support
 
-All methods have async variants:
+For an async browser session, pass the HTML you already captured to
+`get_page_context_from_html_async`. This keeps the compile step off the
+event loop and avoids fetching the URL again.
+
+```python
+from plasmate_browser_use import PlasmateExtractor
+
+async def snapshot_context(extractor: PlasmateExtractor, html: str, page_url: str):
+    return await extractor.get_page_context_from_html_async(
+        html, url=page_url, selector="main"
+    )
+```
+
+To fetch a fresh page instead:
 
 ```python
 import asyncio

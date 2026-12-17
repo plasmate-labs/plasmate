@@ -30,6 +30,48 @@ def load_action_availability_expectations():
     return json.loads(EXPECTATIONS_PATH.read_text())["action_targets"]
 
 
+def test_saved_html_context_compiles_stdin_without_fetching():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    extractor.plasmate_bin = "plasmate"
+    html = "<main>Café</main>"
+    completed = SimpleNamespace(
+        returncode=0, stdout=json.dumps(load_action_availability_fixture()), stderr=""
+    )
+    with patch("subprocess.run", return_value=completed) as run:
+        context = extractor.get_page_context_from_html(
+            html, url="https://store.example/products", selector="main"
+        )
+
+    assert "## Interactive Elements" in context
+    run.assert_called_once_with(
+        ["plasmate", "compile", "--url", "https://store.example/products", "--selector", "main"],
+        input=html,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=30,
+    )
+
+
+def test_saved_html_context_async_runs_off_event_loop():
+    import threading
+
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    loop_thread = threading.get_ident()
+
+    def compile_html(html, *, url, selector):
+        assert threading.get_ident() != loop_thread
+        assert html == "<main>Café</main>"
+        assert url == "https://store.example/products"
+        assert selector == "main"
+        return "Café"
+
+    with patch.object(extractor, "get_page_context_from_html", side_effect=compile_html):
+        context = asyncio.run(extractor.get_page_context_from_html_async(
+            "<main>Café</main>", url="https://store.example/products", selector="main"
+        ))
+    assert context == "Café"
+
+
 def test_page_context_forwards_selector_to_cli():
     extractor = PlasmateExtractor.__new__(PlasmateExtractor)
     extractor.plasmate_bin = "plasmate"
