@@ -47,9 +47,18 @@ page-, configuration-, serialization-, and tokenizer-dependent.
 
 ## Install
 
+On macOS or Linux, install the native engine in your home directory and
+compile a local HTML snippet in the same shell.
+
 ```bash
-curl -fsSL https://plasmate.app/install.sh | sh
+curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR="$HOME/.local/bin" sh
+export PATH="$HOME/.local/bin:$PATH"
+printf '%s\n' '<main><a href="https://plasmate.app/">Plasmate</a></main>' | plasmate compile
 ```
+
+Look for a `main` region containing a `link` with the text `Plasmate` in the
+JSON. The compiler reads stdin without visiting the link. To use `plasmate`
+in new terminals, add the `export PATH` line to your shell startup file.
 
 Or install the native engine with Cargo:
 
