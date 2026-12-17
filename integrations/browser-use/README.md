@@ -27,6 +27,21 @@ python -m pip install ./packages/som-parser-python ./integrations/browser-use
 
 ## Quick Start
 
+### Try the bundled store offline
+
+From the repository root, run the example with the native engine and the
+two Python packages installed above.
+
+```bash
+python integrations/browser-use/examples/offline_context.py
+```
+
+Look for `Widget Pro` in the page context. The `main` selector excludes
+the navigation link `Cart (3)`. To use HTML from your own browser session,
+pass the markup to `extractor.get_page_context_from_html(html, url=page_url)`.
+The engine uses the URL for page identity without fetching the page or running scripts.
+Relative links stay relative.
+
 ### Basic extraction
 
 ```python

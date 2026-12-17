@@ -586,6 +586,34 @@ class PlasmateExtractor:
         )
         return self._build_context(som_data)
 
+    def get_page_context_from_html(
+        self,
+        html: str,
+        *,
+        url: str = "https://localhost",
+        selector: Optional[str] = None,
+    ) -> str:
+        """Compile saved HTML without fetching the URL or executing JavaScript.
+
+        Supply the original URL to generate stable IDs.
+        """
+        command = [self.plasmate_bin, "compile", "--url", url]
+        if selector is not None:
+            command.extend(["--selector", selector])
+        try:
+            result = subprocess.run(
+                command, input=html, capture_output=True, encoding="utf-8", timeout=30
+            )
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError("plasmate compile timed out after 30 seconds") from error
+        if result.returncode != 0:
+            detail = _bounded_cli_detail(result.stderr)
+            raise RuntimeError(f"plasmate compile failed: {detail}")
+        som = _parse_som_output(result.stdout)
+        if som is None:
+            raise RuntimeError("plasmate compile returned no valid SOM")
+        return self._build_context(som)
+
     async def get_page_context_async(
         self,
         url: str,
