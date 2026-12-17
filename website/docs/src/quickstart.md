@@ -19,12 +19,27 @@ Download the binary for your platform from [GitHub Releases](https://github.com/
 - `plasmate-x86_64-linux` (Linux x86_64)
 - `plasmate-aarch64-linux` (Linux ARM64)
 
-Make it executable and move it to your PATH:
+In the directory where you saved the release binary, run this block to install
+it for your user and verify the version. It selects the filename for your
+machine and puts the new executable first on your current shell’s PATH.
 
 ```sh
-chmod +x plasmate-aarch64-macos
-mv plasmate-aarch64-macos /usr/local/bin/plasmate
+(
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) asset=plasmate-aarch64-macos ;;
+    Darwin-x86_64) asset=plasmate-x86_64-macos ;;
+    Linux-x86_64) asset=plasmate-x86_64-linux ;;
+    Linux-aarch64|Linux-arm64) asset=plasmate-aarch64-linux ;;
+    *) echo "No release binary for this platform" >&2; exit 1 ;;
+  esac
+  mkdir -p "$HOME/.local/bin" &&
+    install -m 755 "$asset" "$HOME/.local/bin/plasmate" &&
+    "$HOME/.local/bin/plasmate" --version
+) && export PATH="$HOME/.local/bin:$PATH"
 ```
+
+To use `plasmate` in new terminals, add `export PATH="$HOME/.local/bin:$PATH"`
+to your shell profile if that directory isn’t already on PATH.
 
 ### From Docker
 
