@@ -184,26 +184,33 @@ SSE notification stream it does not implement. See
 [`docs/mcp-streamable-http.md`](docs/mcp-streamable-http.md) for lifecycle,
 headers, and browser-Origin policy.
 
-Example Claude Desktop config:
-
-```json
-{
-  "mcpServers": {
-    "plasmate": {
-      "command": "plasmate",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
 ## For AI Agents
-
-Plasmate is purpose-built for AI agent pipelines. Several ways to wire it in:
 
 ### MCP (Claude Desktop, Cursor, VS Code Copilot, Windsurf)
 
-Add to your MCP config and every tool call automatically uses Plasmate:
+Desktop apps may start without the shell PATH you set during [installation](#install).
+For Claude Desktop on macOS, run this in the terminal where `plasmate` works
+to print a config with the absolute executable path (requires Python 3):
+
+```bash
+python3 - <<'PYTHON'
+import json, os, shutil, sys
+
+binary = shutil.which("plasmate")
+if not binary:
+    sys.exit("Install Plasmate and check that plasmate --version works first.")
+server = {"command": os.path.abspath(binary), "args": ["mcp"]}
+print(json.dumps({"mcpServers": {"plasmate": server}}, indent=2))
+PYTHON
+```
+
+Use the output for a new config file. If you already have an `mcpServers`
+object, copy just the `plasmate` entry into it. Restart the client and look
+for `fetch_page` in its tool list. The client starts the server itself.
+
+Without Python, run `command -v plasmate` and use the full path it prints
+in place of `plasmate` in the `command` field below. For clients with a
+different config format, use the same command and `mcp` argument.
 
 ```json
 {
