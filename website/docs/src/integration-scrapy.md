@@ -7,13 +7,19 @@ Scrapy. Start with local HTML, then use the same spider with the
 ## Installation
 
 [Install the native engine](install) first. In an empty directory on macOS
-or Linux, create a virtual environment with Python 3.11 or later.
+or Linux, use Git and Python 3.11 or later to set up a fresh virtual environment.
+
+The command pins the SDK to a revision with an MCP handshake fix. The PyPI
+release of plasmate 0.4.1 can mistake the MCP initialization reply for the
+page and leave the feed empty. Both builds report the same version, so use
+a new environment even if you already have the SDK.
 
 ```bash
 plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install plasmate scrapy==2.20.0
+python -m pip install scrapy==2.20.0 \
+  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@b93a8a2cf8e51ef1d2b91528d9fee66953a00876#subdirectory=sdk/python'
 ```
 
 ## Quick Start
