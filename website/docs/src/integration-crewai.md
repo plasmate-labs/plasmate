@@ -1,71 +1,67 @@
 # CrewAI Integration
 
-Give your CrewAI agents structured SOM pages instead of raw HTML scraping. The resulting context size depends on the page and model tokenizer.
-
-This repository does not ship a `plasmate.integrations.crewai` package. Wrap the shipped [Python SDK](sdk-python) as a CrewAI tool.
+Use a CrewAI tool to find required text fields in a saved form. Plasmate
+compiles the HTML locally, so you can check what the tool returns before
+connecting it to an agent or paying for a model call.
 
 ## Installation
 
-```bash
-pip install plasmate crewai
-```
+[Install the native engine](install) first. In an empty directory on macOS
+or Linux with Python 3.12, run
 
-Requires the `plasmate` binary on your PATH.
+```sh
+plasmate --version
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install crewai==1.15.52
+```
 
 ## Quick Start
 
-```python
-from typing import Type
+Run this in the same shell. The CrewAI `@tool` decorator exposes the
+function as a tool. Calling its `run` method directly needs no model key.
 
-from crewai import Agent, Task, Crew
-from crewai.tools import BaseTool
-from pydantic import BaseModel, Field
-from plasmate import Plasmate
+```sh
+python - <<'PYTHON'
+import json
+import subprocess
 
-
-class FetchPageInput(BaseModel):
-    url: str = Field(..., description="Public URL to fetch as SOM")
+from crewai.tools import tool
 
 
-class PlasmateFetchTool(BaseTool):
-    name: str = "plasmate_fetch"
-    description: str = (
-        "Fetch a web page and return structured SOM instead of raw HTML."
+@tool("Required text fields")
+def required_fields(html: str) -> list[str]:
+    """List labels of required text inputs in saved HTML."""
+    snapshot = subprocess.check_output(
+        ["plasmate", "compile"], input=html, text=True
     )
-    args_schema: Type[BaseModel] = FetchPageInput
+    return [
+        element["label"]
+        for region in json.loads(snapshot)["regions"]
+        for element in region.get("elements", [])
+        if element["role"] == "text_input"
+        and element.get("attrs", {}).get("required")
+        and element.get("label")
+    ]
 
-    def _run(self, url: str) -> str:
-        with Plasmate() as client:
-            return str(client.fetch_page(url))
 
-
-researcher = Agent(
-    role="Web Researcher",
-    goal="Find and summarize information from the web",
-    backstory="Expert at extracting key information from web pages.",
-    tools=[PlasmateFetchTool()],
-)
-
-task = Task(
-    description="Research the top stories on Hacker News and summarize them.",
-    expected_output="A bullet-point summary of the top 5 stories.",
-    agent=researcher,
-)
-
-crew = Crew(agents=[researcher], tasks=[task])
-result = crew.kickoff()
-print(result)
+form = """
+<form>
+  <label for="email">Email</label><input id="email" required>
+  <label for="company">Company</label><input id="company">
+</form>
+"""
+print(required_fields.run(html=form))
+PYTHON
 ```
 
-## Fetch vs scrape
+Look for `['Email']`. Add `required` to the second input and run the block
+again to see `['Email', 'Company']`.
 
-Use `Plasmate.fetch_page` in place of HTML scrapers when the crew needs semantic regions and actions. Persistent click/type flows use `open_page` on the same client; see the Python SDK.
+The tool checks labeled text inputs directly inside SOM regions. It does
+not run page scripts or submit the form. For live pages, see the
+[Python SDK](sdk-python). To use the tool in a crew, pass
+`tools=[required_fields]` when creating an agent and configure your model
+provider before calling `crew.kickoff()`.
 
-SOM removes non-semantic markup, but token and cost differences vary with the
-pages, prompts, and model tokenizer. Benchmark the full crew workflow before
-planning context or spend.
-
-## Links
-
-- [CrewAI Docs](https://docs.crewai.com)
-- [Plasmate Python SDK](sdk-python)
+[CrewAI documentation](https://docs.crewai.com)
