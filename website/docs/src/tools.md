@@ -159,8 +159,25 @@ engine is on your PATH.
 
 ## Replit Template
 
-Try Plasmate in your browser with zero setup.
+The [Replit template](https://replit.com/github/plasmate-labs/replit-template)
+runs `plasmate fetch` from Python. Its Python requirements alone leave the
+native command missing. If Run reports `FileNotFoundError` for `plasmate`,
+[install the native engine](install) in the environment running the demo.
 
-[![Run on Replit](https://replit.com/badge/github/plasmate-labs/replit-template)](https://replit.com/github/plasmate-labs/replit-template)
+To run the demo locally on macOS or Linux, start in an empty directory
+with Git and Python 3.12. Use the terminal where `plasmate --version` works.
 
-[GitHub](https://github.com/plasmate-labs/replit-template)
+```bash
+git clone https://github.com/plasmate-labs/replit-template.git
+cd replit-template
+git checkout --detach e1561d14cc84158b7dbc4900d5398f811861076d
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -c 'import subprocess; subprocess.run(["plasmate", "--version"], check=True)'
+```
+
+Once Python prints the engine version, set `URL` near the top of `main.py`
+to a public page you control. Run `python main.py` and check the title and
+content regions against your page. The demo requests the URL twice, once
+with Plasmate and once with Python for the HTML comparison.
