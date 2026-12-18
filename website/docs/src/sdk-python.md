@@ -4,15 +4,19 @@ The official Python SDK for Plasmate, with Pydantic models and SOM query helpers
 
 ## Installation
 
-[Install the native engine](install) first. Then open a new project directory
-on macOS or Linux and create a virtual environment with Python 3.9 or later.
-This keeps the SDK and its dependencies local to the project.
+[Install the native engine](install) first. On macOS or Linux, start in an
+empty directory with Git and Python 3.9 or later.
+
+Use a fresh virtual environment for the pinned SDK below. The PyPI release
+of plasmate 0.4.1 can return `None` on the first `fetch_page()` call because
+it reads the MCP initialization reply as the page. The pinned revision fixes
+that handshake but reports the same version.
 
 ```sh
 plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install plasmate
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@b93a8a2cf8e51ef1d2b91528d9fee66953a00876#subdirectory=sdk/python'
 ```
 
 Run `. .venv/bin/activate` again when you open a new shell in this directory.

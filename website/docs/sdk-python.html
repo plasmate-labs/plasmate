@@ -458,13 +458,16 @@
     </nav>
     <main class="content">
       <h1 id="python-sdk">Python SDK</h1><p>The official Python SDK for Plasmate, with Pydantic models and SOM query helpers.</p>
-<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. Then open a new project directory
-on macOS or Linux and create a virtual environment with Python 3.9 or later.
-This keeps the SDK and its dependencies local to the project.</p>
+<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. On macOS or Linux, start in an
+empty directory with Git and Python 3.9 or later.</p>
+<p>Use a fresh virtual environment for the pinned SDK below. The PyPI release
+of plasmate 0.4.1 can return <code>None</code> on the first <code>fetch_page()</code> call because
+it reads the MCP initialization reply as the page. The pinned revision fixes
+that handshake but reports the same version.</p>
 <pre><code class="language-sh">plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install plasmate
+python -m pip install &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@b93a8a2cf8e51ef1d2b91528d9fee66953a00876#subdirectory=sdk/python&#39;
 </code></pre>
 <p>Run <code>. .venv/bin/activate</code> again when you open a new shell in this directory.</p>
 <h2 id="quick-start">Quick Start</h2><h3 id="query-local-html">Query local HTML</h3><p>Run this in the same shell to check that Python can find the engine and read
