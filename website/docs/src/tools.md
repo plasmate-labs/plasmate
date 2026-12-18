@@ -4,26 +4,41 @@ Tools built on Plasmate for site auditing, accessibility testing, and CI/CD inte
 
 ## Site Auditor
 
-Crawl and audit websites for SEO and content quality issues. Throughput and
-resource use depend on the corpus, JavaScript mode, concurrency, runner, and the
-compared tool's configuration; benchmark the intended audit workload directly.
+Check a public page for SEO and content issues before crawling the rest of
+your site. [Install the native engine](install) first. The auditor runs the
+`plasmate` executable directly, so you can skip the Python SDK.
+
+On macOS or Linux, start in an empty directory with Git and Python 3.10 or
+later. Install the auditor from source at the tested revision.
 
 ```bash
-pip install plasmate plasmate-audit
-
-# Audit a site (crawls up to 50 pages)
-plasmate-audit https://example.com
-
-# More pages, JSON output
-plasmate-audit https://example.com --max-pages 200 --json
+plasmate --version
+python3 -m venv .venv
+. .venv/bin/activate
+git clone https://github.com/plasmate-labs/plasmate-audit.git
+git -C plasmate-audit checkout --detach 181c51935cbf90152cae92ae7b6f1fa711a2f7f8
+python -m pip install ./plasmate-audit
 ```
+
+Replace the example URL with a public page you control.
+
+```bash
+plasmate-audit https://example.com/ --max-pages 1 --json
+```
+
+Look for your URL and page title in the `pages` array. If it's empty,
+check that the engine is on your PATH and the URL is publicly reachable.
+A failed fetch can still count toward `pages_crawled` and produce a score of
+100. Once you see your page, increase `--max-pages` to follow internal links.
 
 **Python API:**
 
 ```python
 from plasmate_audit import audit_site
 
-result = audit_site("https://example.com", max_pages=50)
+result = audit_site("https://example.com", max_pages=1)
+if not result["pages"]:
+    raise RuntimeError("No pages fetched")
 print(f"Score: {result['score']}/100")
 print(f"Errors: {result['errors']}, Warnings: {result['warnings']}")
 ```
