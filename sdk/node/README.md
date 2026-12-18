@@ -108,85 +108,45 @@ Key types:
 
 ## Query Helpers
 
-The SDK includes query helpers for searching and traversing SOM documents:
+### Extract links from local HTML
 
-```typescript
-import {
-  findActionTarget,
-  findActionTargetByTestId,
-  findActionTargetByHref,
-  findActionTargetsByAction,
-  findActionTargetsByHref,
-  findActionTargetsByLabel,
-  findActionTargetByAccessKey,
-  findActionTargetsByAccessKey,
-  findActionTargetsByRole,
-  findByRole, findById, findByTestId, findByTag, findInteractive,
-  findByLabel, findByPlaceholder, findByAccessKey, findByText, flatElements, getActionPlan, getTokenEstimate,
-} from 'plasmate';
+With the native engine and npm package installed, save this as `links.cjs`.
+It reads a SOM from standard input, so you can query the same document
+without starting a browser session or fetching a page.
 
-const browser = new Plasmate();
-const som = await browser.som('https://example.com');
+```js
+const { readFileSync } = require('node:fs');
+const { findByTag } = require('plasmate');
 
-// Find the main content region
-const [main] = findByRole(som, 'main');
-
-// Look up an element by its stable ID
-const el = findById(som, 'e5');
-
-// Look up an element by its stable test locator
-const submit = findByTestId(som, 'submit-button');
-
-// Resolve a test locator directly to an actionable target
-const submitTarget = findActionTargetByTestId(som, 'submit-button');
-
-// Find all links
-const links = findByTag(som, 'link');
-
-// Get all interactive elements (those with actions)
-const interactive = findInteractive(som);
-
-// Get compact action targets for cached agent workflows
-const actionPlan = getActionPlan(som).filter((target) => target.enabled);
-console.log(actionPlan.map((target) => [target.id, target.cache_key, target.actions, target.expanded]));
-
-// Resolve a stored replay id from SOM id, cache key, HTML id, test id, or explicit label
-const save = findActionTarget(som, 'plasmate-action:v1:...', { enabledOnly: true });
-const saveByLabel = findActionTarget(som, 'Save', { by: 'label', enabledOnly: true });
-const shortcut = findActionTargetByAccessKey(som, 's', { enabledOnly: true });
-const shortcuts = findActionTargetsByAccessKey(som, 's');
-const labeledActions = findActionTargetsByLabel(som, 'save');
-const enabledButtons = findActionTargetsByRole(som, 'button', { enabledOnly: true });
-const enabledClicks = findActionTargetsByAction(som, 'click', { enabledOnly: true });
-
-// Action lookup accepts the same compact aliases used by MCP selectors, including
-quoted values such as `"action:click"`, as well as `action:click`,
-`action=type_text`, and `select_option`. `submit` and `reset`
-also match controls by their compiled button type (including image submitters).
-Role and action prefixes also accept whitespace separators, such as
-`role button` and `action click`.
-
-// Search by visible text or accessible label (case-insensitive)
-const matches = findByText(som, 'sign in');
-const exactMatches = findByText(som, 'Sign in', { exact: true });
-const labeled = findByLabel(som, 'email');
-const placeholderMatches = findByPlaceholder(som, 'search');
-const exactPlaceholder = findByPlaceholder(som, 'Search products', { exact: true });
-const shortcutMatches = findByAccessKey(som, 's');
-
-// Flatten all elements across all regions
-const all = flatElements(som);
-
-// Estimate token count
-const tokens = getTokenEstimate(som);
-console.log(`~${tokens} tokens`);
-
-// Compare source HTML size with the serialized SOM size
-const ratio = getCompressionRatio(som);
-console.log(`${ratio}x smaller than source HTML`);
-
-browser.close();
+const som = JSON.parse(readFileSync(0, 'utf8'));
+for (const link of findByTag(som, 'link')) {
+  if (link.attrs?.href) {
+    console.log(link.text ?? '', link.attrs.href);
+  }
+}
 ```
+
+Compile a snippet and pipe the JSON into the script.
+
+```bash
+printf '%s\n' '<main><a href="https://plasmate.app/">Plasmate</a></main>' | plasmate compile | node links.cjs
+```
+
+Expected output:
+
+```text
+Plasmate https://plasmate.app/
+```
+
+To query the live page from the Quick Start, use `findByTag(som, 'link')`
+directly on the result of `fetchPage` after importing `findByTag` alongside
+`Plasmate`.
+
+### Query helper reference
+
+The example above works with `plasmate@0.4.0`. The table below describes
+the repository source, including newer helpers such as `getActionPlan`
+and `findByTestId` that are absent from that npm release.
 
 | Function | Returns | Description |
 |----------|---------|-------------|
