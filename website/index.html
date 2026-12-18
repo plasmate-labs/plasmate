@@ -872,8 +872,8 @@
             <div class="mode-grid">
               <div class="mode-item">
                 <div class="mode-label">Claude Code</div>
-                <p class="mode-desc">One command. No config files.</p>
-                <p class="mode-cmd">claude mcp add plasmate -- npx plasmate-mcp</p>
+                <p class="mode-desc">On macOS or Linux, <a href="https://docs.plasmate.app/quickstart-mcp" style="color: var(--ember);">install the native engine</a>. In the same terminal, open your project directory and run this command. Restart Claude Code and check <code>/mcp</code> for Plasmate.</p>
+                <p class="mode-cmd">claude mcp add plasmate -- "$(command -v plasmate)" mcp</p>
               </div>
               <div class="mode-item">
                 <div class="mode-label">OpenClaw</div>
@@ -882,8 +882,15 @@
               </div>
               <div class="mode-item">
                 <div class="mode-label">Cursor / Claude Desktop</div>
-                <p class="mode-desc">Add to your MCP config, restart.</p>
-                <p class="mode-cmd">npx plasmate-mcp</p>
+                <p class="mode-desc"><a href="https://docs.plasmate.app/quickstart-mcp" style="color: var(--ember);">Install the native engine</a> and replace <code>/absolute/path/to/plasmate</code> with the path the installer prints. If you already have an <code>mcpServers</code> object, add just the <code>plasmate</code> entry. Restart the client.</p>
+                <pre class="mode-cmd" style="white-space: pre-wrap;">{
+  "mcpServers": {
+    "plasmate": {
+      "command": "/absolute/path/to/plasmate",
+      "args": ["mcp"]
+    }
+  }
+}</pre>
               </div>
               <div class="mode-item">
                 <div class="mode-label">CLI / Binary</div>

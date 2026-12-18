@@ -43,35 +43,12 @@ If you see SOM output, you're good to go.
 
 ## MCP Server (Claude Code / Cursor / Windsurf)
 
-Plasmate ships a native MCP server for any MCP-compatible AI client. Install the
-native `plasmate` executable first, then start `plasmate mcp`.
+Once `plasmate --version` works, follow the [native MCP quickstart](quickstart-mcp)
+to register the installed binary with Claude Code, Cursor, Claude Desktop or
+Windsurf. Skip the download step. The client starts the server for you.
 
-### Claude Code (one-liner)
-
-```bash
-claude mcp add plasmate -- plasmate mcp
-```
-
-### Claude Desktop / Cursor / Windsurf
-
-Add to your MCP config (e.g. `~/.claude/settings.json` or the app's MCP settings):
-
-```json
-{
-  "mcpServers": {
-    "plasmate": {
-      "command": "plasmate",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-Works with Claude Code, Claude Desktop, Cursor, Windsurf, and any MCP client.
-Discover the current stateless fetch/extraction, inspection, cache/session
-status, screenshot, stateful interaction, and validation tools through MCP
-`tools/list` instead of relying on a fixed tool count. See the [MCP setup
-guide](integration-mcp) for full details.
+On macOS or Linux with Python 3, you can also [generate a desktop configuration](integration-mcp#configure-an-mcp-client)
+using the executable path from your current shell.
 
 ## Optional client SDKs
 
