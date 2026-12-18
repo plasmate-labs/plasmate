@@ -92,10 +92,14 @@ with the standalone example before setting up a project.
 From a new project directory on macOS or Linux, install the SDK without
 modifying the Python installation managed by your operating system or Homebrew.
 
+You'll need Git for this install. The pinned SDK fixes a problem in the
+PyPI release that can make the first `fetch_page()` return `None`. Both
+builds report version 0.4.1, so start with a fresh virtual environment.
+
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install plasmate
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@b93a8a2cf8e51ef1d2b91528d9fee66953a00876#subdirectory=sdk/python'
 ```
 
 Keep this shell open and [query local HTML](sdk-python#query-local-html)

@@ -66,10 +66,10 @@ Or install the native engine with Cargo:
 cargo install plasmate
 ```
 
-The npm and PyPI packages named `plasmate` are client SDKs; they do not bundle
-or install the native `plasmate` executable. Install the native engine first,
-then add `npm install plasmate` or `pip install plasmate` to applications that
-need the corresponding SDK.
+Install the native engine first. The client SDKs use the executable on
+your PATH. For Node.js, run `npm install plasmate`. For Python, follow the
+[pinned SDK installation](sdk/python/README.md#install) to avoid a first-fetch
+failure in the PyPI release.
 
 ## Quick Start
 
