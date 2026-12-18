@@ -4,17 +4,46 @@ The official Python SDK for Plasmate, with Pydantic models and SOM query helpers
 
 ## Installation
 
-[Install the native engine](install) first. The Python package starts the
-`plasmate` executable over MCP, so check that it is on your PATH before
-installing the SDK in your Python 3.9+ environment.
+[Install the native engine](install) first. Then open a new project directory
+on macOS or Linux and create a virtual environment with Python 3.9 or later.
+This keeps the SDK and its dependencies local to the project.
 
 ```sh
 plasmate --version
+python3 -m venv .venv
+. .venv/bin/activate
 python -m pip install plasmate
 ```
 
+Run `. .venv/bin/activate` again when you open a new shell in this directory.
+
 ## Quick Start
 
+### Query local HTML
+
+Run this in the same shell to check that Python can find the engine and read
+its output without making a network request.
+
+```sh
+python - <<'PYTHON'
+import subprocess
+from plasmate import Som
+from plasmate.query import find_by_role
+
+html = '<main><a href="/books">Books</a></main>'
+snapshot = subprocess.check_output(["plasmate", "compile"], input=html, text=True)
+som = Som.model_validate_json(snapshot)
+for region in find_by_role(som, "main"):
+    for element in region.elements:
+        print(element.text)
+PYTHON
+```
+
+You should see `Books`. Replace `html` with your own markup to try another page.
+
+### Fetch a live page
+
+The SDK starts the native engine over MCP for live requests.
 `fetch_page()` returns a dictionary. Pass it to `Som.model_validate()` once
 so the query helpers can read the model's regions and elements.
 

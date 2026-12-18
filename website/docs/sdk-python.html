@@ -458,13 +458,33 @@
     </nav>
     <main class="content">
       <h1 id="python-sdk">Python SDK</h1><p>The official Python SDK for Plasmate, with Pydantic models and SOM query helpers.</p>
-<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. The Python package starts the
-<code>plasmate</code> executable over MCP, so check that it is on your PATH before
-installing the SDK in your Python 3.9+ environment.</p>
+<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. Then open a new project directory
+on macOS or Linux and create a virtual environment with Python 3.9 or later.
+This keeps the SDK and its dependencies local to the project.</p>
 <pre><code class="language-sh">plasmate --version
+python3 -m venv .venv
+. .venv/bin/activate
 python -m pip install plasmate
 </code></pre>
-<h2 id="quick-start">Quick Start</h2><p><code>fetch_page()</code> returns a dictionary. Pass it to <code>Som.model_validate()</code> once
+<p>Run <code>. .venv/bin/activate</code> again when you open a new shell in this directory.</p>
+<h2 id="quick-start">Quick Start</h2><h3 id="query-local-html">Query local HTML</h3><p>Run this in the same shell to check that Python can find the engine and read
+its output without making a network request.</p>
+<pre><code class="language-sh">python - &lt;&lt;&#39;PYTHON&#39;
+import subprocess
+from plasmate import Som
+from plasmate.query import find_by_role
+
+html = &#39;&lt;main&gt;&lt;a href=&quot;/books&quot;&gt;Books&lt;/a&gt;&lt;/main&gt;&#39;
+snapshot = subprocess.check_output([&quot;plasmate&quot;, &quot;compile&quot;], input=html, text=True)
+som = Som.model_validate_json(snapshot)
+for region in find_by_role(som, &quot;main&quot;):
+    for element in region.elements:
+        print(element.text)
+PYTHON
+</code></pre>
+<p>You should see <code>Books</code>. Replace <code>html</code> with your own markup to try another page.</p>
+<h3 id="fetch-a-live-page">Fetch a live page</h3><p>The SDK starts the native engine over MCP for live requests.
+<code>fetch_page()</code> returns a dictionary. Pass it to <code>Som.model_validate()</code> once
 so the query helpers can read the model&#39;s regions and elements.</p>
 <pre><code class="language-python">from plasmate import Plasmate, Som
 from plasmate.query import find_by_role

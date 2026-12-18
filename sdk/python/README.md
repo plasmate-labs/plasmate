@@ -5,19 +5,42 @@ Agent-native headless browser for Python. HTML in, Semantic Object Model out.
 
 ## Install
 
-```bash
-pip install plasmate
-```
+[Install the native engine](https://docs.plasmate.app/install) first. The
+Python package uses the `plasmate` executable on your PATH.
 
-Requires the `plasmate` binary in your PATH:
+In a new project directory on macOS or Linux, use Python 3.9 or later to
+install the SDK in a virtual environment.
 
 ```bash
-curl -fsSL https://plasmate.app/install.sh | sh
+plasmate --version
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install plasmate
 ```
 
 ## Quick Start
 
-Run this script after checking that `plasmate --version` works in the same shell.
+Check the engine and SDK together with a local page. This prints `Books`
+without making a network request.
+
+```bash
+python - <<'PYTHON'
+import subprocess
+from plasmate import Som, find_by_role
+
+html = '<main><a href="/books">Books</a></main>'
+snapshot = subprocess.check_output(["plasmate", "compile"], input=html, text=True)
+som = Som.model_validate_json(snapshot)
+for region in find_by_role(som, "main"):
+    for element in region.elements:
+        print(element.text)
+PYTHON
+```
+
+### Fetch a live page
+
+Run this script in the same environment. In a new terminal, return to the
+project directory and run `. .venv/bin/activate` first.
 
 ```python
 from plasmate import Plasmate, Som, find_by_role
