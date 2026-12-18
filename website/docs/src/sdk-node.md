@@ -111,27 +111,49 @@ interface SomMeta {
 
 ## Query Helpers
 
-All query helpers accept a `Som` object and return matching elements or regions.
-
 ### `findByRole(som, role)`
 
-Find all regions matching a given role.
+Try a region query locally with `plasmate@0.4.0`. In the Quick Start project,
+compile a page with a navigation link and a footer.
 
-```typescript
-import { findByRole } from 'plasmate';
-
-const navRegions = findByRole(som, 'navigation');
-const footerRegions = findByRole(som, 'content-info');
+```sh
+printf '%s\n' '<nav><a href="/">Home</a></nav><footer>Contact</footer>' | plasmate compile > page.json
 ```
+
+Save this as `regions.cjs` alongside `page.json`. The published client matches
+the exact role in the JSON, so use `footer` for the footer region.
+
+```javascript
+const { findByRole } = require('plasmate');
+const som = require('./page.json');
+
+for (const role of ['navigation', 'footer']) {
+  for (const region of findByRole(som, role)) {
+    console.log(role, region.elements.map(el => el.text).join(' '));
+  }
+}
+```
+
+Run `node regions.cjs`. You should see both regions.
+
+```text
+navigation Home
+footer Contact
+```
+
+Append any of the following examples to `regions.cjs` to query the same
+document. To query a live page instead, use the `som` returned by
+`fetchPage` inside the Quick Start's `try` block.
 
 ### `findById(som, id)`
 
 Find a single element by its stable ID.
 
-```typescript
-import { findById } from 'plasmate';
+```javascript
+const { findById } = require('plasmate');
 
-const el = findById(som, 'login-btn');
+const linkId = som.regions[0].elements[0].id;
+const el = findById(som, linkId);
 if (el) console.log(el.text);
 ```
 
@@ -139,8 +161,8 @@ if (el) console.log(el.text);
 
 Find elements matching a tag/role string.
 
-```typescript
-import { findByTag } from 'plasmate';
+```javascript
+const { findByTag } = require('plasmate');
 
 const links = findByTag(som, 'link');
 ```
@@ -149,12 +171,48 @@ const links = findByTag(som, 'link');
 
 Return all interactive elements (links, buttons, inputs, selects, textareas, checkboxes, radios).
 
-```typescript
-import { findInteractive } from 'plasmate';
+```javascript
+const { findInteractive } = require('plasmate');
 
 const interactive = findInteractive(som);
 console.log(`${interactive.length} interactive elements`);
 ```
+
+### `findByText(som, text)`
+
+Find elements whose text content contains the given string (case-insensitive).
+
+```javascript
+const { findByText } = require('plasmate');
+
+const matches = findByText(som, 'contact');
+```
+
+### `flatElements(som)`
+
+Flatten all elements across all regions into a single array.
+
+```javascript
+const { flatElements } = require('plasmate');
+
+const all = flatElements(som);
+```
+
+### `getTokenEstimate(som)`
+
+Estimate the LLM token count for the SOM (heuristic: ~4 bytes per token).
+
+```javascript
+const { getTokenEstimate } = require('plasmate');
+
+const tokens = getTokenEstimate(som);
+console.log(`~${tokens} tokens`);
+```
+
+## Action plan helpers (source SDK)
+
+The following five helpers are available in the repository source.
+The npm release `plasmate@0.4.0` does not export them.
 
 ### `getActionPlan(som)`
 
@@ -207,37 +265,6 @@ Return compact action targets exposing one action.
 import { findActionTargetsByAction } from 'plasmate';
 
 const clicks = findActionTargetsByAction(som, 'click', { enabledOnly: true });
-```
-
-### `findByText(som, text)`
-
-Find elements whose text content contains the given string (case-insensitive).
-
-```typescript
-import { findByText } from 'plasmate';
-
-const matches = findByText(som, 'Sign in');
-```
-
-### `flatElements(som)`
-
-Flatten all elements across all regions into a single array.
-
-```typescript
-import { flatElements } from 'plasmate';
-
-const all = flatElements(som);
-```
-
-### `getTokenEstimate(som)`
-
-Estimate the LLM token count for the SOM (heuristic: ~4 bytes per token).
-
-```typescript
-import { getTokenEstimate } from 'plasmate';
-
-const tokens = getTokenEstimate(som);
-console.log(`~${tokens} tokens`);
 ```
 
 ## Client API
