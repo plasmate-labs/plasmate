@@ -1,48 +1,74 @@
 # LlamaIndex Integration
 
-Use the shipped [Python SDK](sdk-python) to load web pages into LlamaIndex RAG pipelines as clean SOM text instead of raw HTML. Output size and token use vary by page and tokenizer.
-
-This repository does not ship `llama-index-readers-plasmate` or `PlasmateWebReader`. Call `Plasmate.extract_text` and wrap the result in `llama_index.core.Document`.
+Search saved HTML by keyword with Plasmate and LlamaIndex. In this example
+both pages mention returns in the navigation. Only the returns policy should
+match. Plasmate separates the main content from the menu before LlamaIndex
+indexes it.
 
 ## Installation
 
-```bash
-pip install plasmate llama-index
+[Install the native engine](install) first. In a new directory on macOS or
+Linux with Python 3.12, run
+
+```sh
+plasmate --version
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install llama-index-core==0.14.26
 ```
 
-Requires the `plasmate` binary on your PATH.
+## Retrieve a policy locally
 
-## Quick Start
+Run this in the same shell. The compiler reads HTML from stdin. The simple
+keyword index and retriever work without embeddings or a model API key.
 
-```python
-from llama_index.core import Document, VectorStoreIndex
-from plasmate import Plasmate
+```sh
+python - <<'PYTHON'
+import json
+import subprocess
 
-with Plasmate() as client:
-    text = client.extract_text("https://example.com", selector="main")
+from llama_index.core import Document, Settings, SimpleKeywordTableIndex
 
-documents = [
-    Document(text=text, metadata={"url": "https://example.com"}),
-]
-index = VectorStoreIndex.from_documents(documents)
-query_engine = index.as_query_engine()
-response = query_engine.query("What is this page about?")
+pages = {
+    "policy-a.html": "<nav>Returns</nav><main><p>Shipping is free.</p></main>",
+    "policy-b.html": "<nav>Returns</nav><main><p>Returns within 30 days.</p></main>",
+}
+documents = []
+for source, html in pages.items():
+    snapshot = subprocess.check_output(
+        ["plasmate", "compile"], input=html, text=True
+    )
+    text = "\n".join(
+        element["text"]
+        for region in json.loads(snapshot)["regions"]
+        if region["role"] == "main"
+        for element in region.get("elements", [])
+        if element.get("text")
+    )
+    if text:
+        documents.append(Document(text=text, metadata={"source": source}))
+
+Settings.llm = None
+index = SimpleKeywordTableIndex.from_documents(documents)
+retriever = index.as_retriever(retriever_mode="simple")
+for hit in retriever.retrieve("returns"):
+    print(hit.metadata["source"], hit.text)
+PYTHON
 ```
 
-When the index also needs title or SOM sizes, call `fetch_page` on the same client and copy those fields into `Document.metadata`. Persistent click/type flows use `open_page`; see the Python SDK.
+After the model-disabled notice, expect one result
 
-## Why Plasmate for RAG?
+```text
+policy-b.html Returns within 30 days.
+```
 
-Standard web readers (`SimpleWebPageReader`, `BeautifulSoupWebReader`) return raw HTML or basic text extraction. The shipped SDK returns compiled page text:
+Change the query to `shipping` to retrieve the other policy. To index your
+own files, replace the sample strings with their HTML. This example skips
+pages without text directly inside a main region.
 
-- **Compact by design** - non-semantic markup is removed; benchmark embedding and query costs on your corpus
-- **Region filters** - `selector="main"` strips nav/footer before indexing
-- **Clean text extraction** - no scripts, styles, or layout noise
-- **Optional structure** - `fetch_page` still exposes title, language, and byte sizes when you need them
+## From saved HTML to web pages
 
-There is no shipped LlamaIndex reader class, `load_data()` helper, or automatic HTML fallback.
-
-## Links
-
-- [LlamaIndex Docs](https://docs.llamaindex.ai)
-- [Plasmate Python SDK](sdk-python)
+For live URLs, use the [Python SDK](sdk-python) and pass
+`client.extract_text(url)` to `Document(text=..., metadata={"source": url})`.
+That indexes page text including navigation. To keep the main-region check,
+use the regions from `client.fetch_page(url)` instead.
