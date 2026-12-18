@@ -4,52 +4,57 @@ Agent-native headless browser for Node.js. HTML in, Semantic Object Model out.
 
 ## Install
 
-```bash
-npm install plasmate
-```
-
-Requires the `plasmate` binary in your PATH:
+The npm package is a client for the native Plasmate engine. If you already
+have the engine, check that `plasmate --version` works in your terminal.
+Otherwise, install it on macOS or Linux and add it to the current shell's PATH.
 
 ```bash
-curl -fsSL https://plasmate.app/install.sh | sh
+curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR="$HOME/.local/bin" sh
+export PATH="$HOME/.local/bin:$PATH"
+plasmate --version
 ```
 
 ## Quick Start
 
-```typescript
-import { Plasmate } from 'plasmate';
+In the same terminal, create a project with Node.js 22 and npm.
 
-const browser = new Plasmate();
-
-// Fetch a page as a structured Semantic Object Model
-const som = await browser.fetchPage('https://news.ycombinator.com');
-console.log(`${som.title}: ${som.regions.length} regions`);
-
-// Extract clean text only
-const text = await browser.extractText('https://example.com');
-console.log(text);
-
-// Inspect structured content with optional bounded visual fallback
-const report = await browser.inspectPage('https://example.com', {
-  selector: 'main',
-  visualMode: 'auto',
-});
-console.log(report.som);
-
-// Interactive browsing
-const session = await browser.openPage('https://example.com', { trace: true });
-console.log(session.sessionId, session.som.title);
-
-const title = await browser.evaluate(session.sessionId, 'document.title');
-console.log(title);
-
-await browser.closePage(session.sessionId);
-
-// Clean up
-browser.close();
+```bash
+mkdir plasmate-demo
+cd plasmate-demo
+npm init -y
+npm install plasmate
 ```
 
+Save this as `first-page.cjs`. The `.cjs` extension selects CommonJS, which
+works around a module resolution error in the ESM entry point of `plasmate@0.4.0`.
+
+```js
+const { Plasmate } = require('plasmate');
+
+async function main() {
+  const browser = new Plasmate();
+  try {
+    const som = await browser.fetchPage('https://plasmate.app/', { javascript: false });
+    console.log(`${som.title}: ${som.regions.length} regions`);
+  } finally {
+    browser.close();
+  }
+}
+
+main().catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});
+```
+
+Run `node first-page.cjs`. Look for the Plasmate page title and a count of
+regions extracted from the HTML. The count can change as the site evolves.
+
 ## API
+
+This reference describes the repository source. The published `plasmate@0.4.0`
+client supports the Quick Start but lacks newer methods such as `inspectPage`,
+`extractLinks` and `navigateTo`.
 
 ### `new Plasmate(options?)`
 
