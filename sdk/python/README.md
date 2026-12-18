@@ -11,11 +11,15 @@ Python package uses the `plasmate` executable on your PATH.
 In a new project directory on macOS or Linux, use Python 3.9 or later to
 install the SDK in a virtual environment.
 
+You'll need Git for this install. The pinned SDK fixes a problem in the
+PyPI release that can make the first `fetch_page()` return `None`. Both
+builds report version 0.4.1, so start with a fresh virtual environment.
+
 ```bash
 plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install plasmate
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@b93a8a2cf8e51ef1d2b91528d9fee66953a00876#subdirectory=sdk/python'
 ```
 
 ## Quick Start
