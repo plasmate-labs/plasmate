@@ -1,29 +1,35 @@
 # Install the Native MCP Server
 
-Install the native Plasmate engine first:
+On macOS or Linux, install the native engine and print its full path.
+Desktop clients can start with a different PATH from your terminal.
 
 ```bash
-curl -fsSL https://plasmate.app/install.sh | sh
-# or
-cargo install plasmate
+curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR="$HOME/.local/bin" sh
+export PATH="$HOME/.local/bin:$PATH"
+plasmate --version
+command -v plasmate
 ```
 
-The npm and PyPI packages named `plasmate` are client SDKs; they do not install
-the native MCP server executable.
+If you already installed the engine with Cargo, run just the last two
+commands in a shell where the engine is available. The npm and PyPI
+packages named `plasmate` are client SDKs.
 
 ## Claude Code
 
 ```bash
-claude mcp add plasmate -- plasmate mcp
+claude mcp add plasmate -- "$(command -v plasmate)" mcp
 ```
 
 ## Cursor, Claude Desktop, Windsurf, and other MCP clients
+
+Replace `/absolute/path/to/plasmate` with the full path printed by
+`command -v plasmate`. Use the literal path in JSON, without `~` or `$HOME`.
 
 ```json
 {
   "mcpServers": {
     "plasmate": {
-      "command": "plasmate",
+      "command": "/absolute/path/to/plasmate",
       "args": ["mcp"]
     }
   }

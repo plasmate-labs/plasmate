@@ -457,19 +457,24 @@
       </div>
     </nav>
     <main class="content">
-      <h1 id="install-the-native-mcp-server">Install the Native MCP Server</h1><p>Install the native Plasmate engine first:</p>
-<pre><code class="language-bash">curl -fsSL https://plasmate.app/install.sh | sh
-# or
-cargo install plasmate
+      <h1 id="install-the-native-mcp-server">Install the Native MCP Server</h1><p>On macOS or Linux, install the native engine and print its full path.
+Desktop clients can start with a different PATH from your terminal.</p>
+<pre><code class="language-bash">curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR=&quot;$HOME/.local/bin&quot; sh
+export PATH=&quot;$HOME/.local/bin:$PATH&quot;
+plasmate --version
+command -v plasmate
 </code></pre>
-<p>The npm and PyPI packages named <code>plasmate</code> are client SDKs; they do not install
-the native MCP server executable.</p>
-<h2 id="claude-code">Claude Code</h2><pre><code class="language-bash">claude mcp add plasmate -- plasmate mcp
+<p>If you already installed the engine with Cargo, run just the last two
+commands in a shell where the engine is available. The npm and PyPI
+packages named <code>plasmate</code> are client SDKs.</p>
+<h2 id="claude-code">Claude Code</h2><pre><code class="language-bash">claude mcp add plasmate -- &quot;$(command -v plasmate)&quot; mcp
 </code></pre>
-<h2 id="cursor-claude-desktop-windsurf-and-other-mcp-clients">Cursor, Claude Desktop, Windsurf, and other MCP clients</h2><pre><code class="language-json">{
+<h2 id="cursor-claude-desktop-windsurf-and-other-mcp-clients">Cursor, Claude Desktop, Windsurf, and other MCP clients</h2><p>Replace <code>/absolute/path/to/plasmate</code> with the full path printed by
+<code>command -v plasmate</code>. Use the literal path in JSON, without <code>~</code> or <code>$HOME</code>.</p>
+<pre><code class="language-json">{
   &quot;mcpServers&quot;: {
     &quot;plasmate&quot;: {
-      &quot;command&quot;: &quot;plasmate&quot;,
+      &quot;command&quot;: &quot;/absolute/path/to/plasmate&quot;,
       &quot;args&quot;: [&quot;mcp&quot;]
     }
   }
