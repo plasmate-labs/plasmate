@@ -1,67 +1,72 @@
-# Smolagents (HuggingFace) Integration
+# Smolagents (Hugging Face) Integration
 
-Use Plasmate as a web browsing tool in HuggingFace's smolagents framework, returning structured SOM instead of raw HTML. Output size and token use vary by page and tokenizer.
-
-Source: [`integrations/smolagents/`](https://github.com/plasmate-labs/plasmate/tree/master/integrations/smolagents)
+Give a smolagents agent a tool that lists link labels from saved HTML. The
+native Plasmate compiler turns the markup into a Semantic Object Model
+(SOM). Python reads the JSON locally. You can test the tool
+without a model or API key.
 
 ## Installation
 
-```bash
-pip install plasmate smolagents
+[Install the native engine](install) first. The Python package does not include
+the executable or a prebuilt `PlasmateWebTool`. In a new directory on macOS
+or Linux with Python 3.12, run
+
+```sh
+plasmate --version
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install smolagents==1.26.1
 ```
 
-## Quick Start
+## Run the tool locally
 
-```python
-from smolagents import CodeAgent, HfApiModel
-from plasmate.integrations.smolagents import PlasmateWebTool
+Use the same shell to save and run the tool. Keep the function in a file
+so the smolagents decorator can inspect its source.
 
-# Create a Plasmate browsing tool
-web_tool = PlasmateWebTool()
+```sh
+cat > page_links.py <<'PYTHON'
+import json
+import subprocess
 
-# Create an agent with web access
-agent = CodeAgent(
-    tools=[web_tool],
-    model=HfApiModel("Qwen/Qwen2.5-Coder-32B-Instruct"),
-)
+from smolagents import tool
 
-result = agent.run(
-    "Go to https://news.ycombinator.com and list the top 3 stories"
-)
-print(result)
+
+@tool
+def page_links(html: str) -> str:
+    """List link labels in the main regions of an HTML document.
+
+    Args:
+        html: HTML markup to compile locally.
+    """
+    snapshot = subprocess.check_output(
+        ["plasmate", "compile"], input=html, text=True
+    )
+    som = json.loads(snapshot)
+    labels = [
+        element["text"]
+        for region in som["regions"]
+        if region["role"] == "main"
+        for element in region.get("elements", [])
+        if element["role"] == "link" and element.get("text")
+    ]
+    return "\n".join(labels)
+
+
+if __name__ == "__main__":
+    sample = '<main><a href="/books">Books</a><button>Buy</button></main>'
+    print(page_links(sample))
+PYTHON
+python page_links.py
 ```
 
-## The Tool
+Expect `Books` on its own line. The button is excluded by the role check.
+Try replacing the sample with your own HTML containing a `<main>` element.
 
-### `PlasmateWebTool`
-
-A smolagents `Tool` that fetches a URL and returns structured SOM content.
-
-```python
-from plasmate.integrations.smolagents import PlasmateWebTool
-
-tool = PlasmateWebTool(
-    binary="plasmate",   # Path to binary
-    timeout=30,          # Timeout in seconds
-    budget=None,         # Optional token budget
-)
-```
-
-**Inputs:** `url` (string) -  the URL to fetch
-
-**Output:** SOM text with indexed interactive elements
-
-## Why Plasmate for Smolagents?
-
-Smolagents is designed for lightweight, code-generating agents. Plasmate is a natural fit:
-
-- **Compact output** -  SOM text fits well in smolagents' code-generation context windows
-- **No heavy dependencies** -  no Chrome, no Playwright, just the `plasmate` binary
-- **Works with any model** -  HuggingFace Hub models, OpenAI, Anthropic, local models
-- **Open source** -  both smolagents and Plasmate are Apache 2.0
+In your agent script, use `from page_links import page_links` and include
+it in the agent's `tools` list. Pass HTML as the argument. The tool does
+not download URLs or follow links.
 
 ## Links
 
 - [Smolagents Docs](https://huggingface.co/docs/smolagents)
-- [HuggingFace Hub](https://huggingface.co)
 - [Plasmate Python SDK](sdk-python)

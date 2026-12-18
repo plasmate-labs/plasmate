@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Smolagents (HuggingFace) Integration - Plasmate Docs | The Better Browser for AI Agents</title>
-  <meta name="description" content="Smolagents (HuggingFace) Integration - Plasmate documentation. The better browser for AI agents, built on the Semantic Object Model (SOM). W3C Community Group member." />
-  <meta name="keywords" content="Plasmate, browser for AI agents, SOM, semantic object model, agent web protocol, AWP, W3C, smolagents (huggingface) integration" />
+  <title>Smolagents (Hugging Face) Integration - Plasmate Docs | The Better Browser for AI Agents</title>
+  <meta name="description" content="Smolagents (Hugging Face) Integration - Plasmate documentation. The better browser for AI agents, built on the Semantic Object Model (SOM). W3C Community Group member." />
+  <meta name="keywords" content="Plasmate, browser for AI agents, SOM, semantic object model, agent web protocol, AWP, W3C, smolagents (hugging face) integration" />
   <link rel="canonical" href="https://docs.plasmate.app/integration-smolagents" />
   <link rel="alternate" type="application/som+json" href="/.well-known/som.json" title="SOM (Plasmate)" />
 
@@ -457,48 +457,61 @@
       </div>
     </nav>
     <main class="content">
-      <h1 id="smolagents-huggingface-integration">Smolagents (HuggingFace) Integration</h1><p>Use Plasmate as a web browsing tool in HuggingFace&#39;s smolagents framework, returning structured SOM instead of raw HTML. Output size and token use vary by page and tokenizer.</p>
-<p>Source: <a href="https://github.com/plasmate-labs/plasmate/tree/master/integrations/smolagents"><code>integrations/smolagents/</code></a></p>
-<h2 id="installation">Installation</h2><pre><code class="language-bash">pip install plasmate smolagents
+      <h1 id="smolagents-hugging-face-integration">Smolagents (Hugging Face) Integration</h1><p>Give a smolagents agent a tool that lists link labels from saved HTML. The
+native Plasmate compiler turns the markup into a Semantic Object Model
+(SOM). Python reads the JSON locally. You can test the tool
+without a model or API key.</p>
+<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. The Python package does not include
+the executable or a prebuilt <code>PlasmateWebTool</code>. In a new directory on macOS
+or Linux with Python 3.12, run</p>
+<pre><code class="language-sh">plasmate --version
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install smolagents==1.26.1
 </code></pre>
-<h2 id="quick-start">Quick Start</h2><pre><code class="language-python">from smolagents import CodeAgent, HfApiModel
-from plasmate.integrations.smolagents import PlasmateWebTool
+<h2 id="run-the-tool-locally">Run the tool locally</h2><p>Use the same shell to save and run the tool. Keep the function in a file
+so the smolagents decorator can inspect its source.</p>
+<pre><code class="language-sh">cat &gt; page_links.py &lt;&lt;&#39;PYTHON&#39;
+import json
+import subprocess
 
-# Create a Plasmate browsing tool
-web_tool = PlasmateWebTool()
+from smolagents import tool
 
-# Create an agent with web access
-agent = CodeAgent(
-    tools=[web_tool],
-    model=HfApiModel(&quot;Qwen/Qwen2.5-Coder-32B-Instruct&quot;),
-)
 
-result = agent.run(
-    &quot;Go to https://news.ycombinator.com and list the top 3 stories&quot;
-)
-print(result)
+@tool
+def page_links(html: str) -&gt; str:
+    &quot;&quot;&quot;List link labels in the main regions of an HTML document.
+
+    Args:
+        html: HTML markup to compile locally.
+    &quot;&quot;&quot;
+    snapshot = subprocess.check_output(
+        [&quot;plasmate&quot;, &quot;compile&quot;], input=html, text=True
+    )
+    som = json.loads(snapshot)
+    labels = [
+        element[&quot;text&quot;]
+        for region in som[&quot;regions&quot;]
+        if region[&quot;role&quot;] == &quot;main&quot;
+        for element in region.get(&quot;elements&quot;, [])
+        if element[&quot;role&quot;] == &quot;link&quot; and element.get(&quot;text&quot;)
+    ]
+    return &quot;\n&quot;.join(labels)
+
+
+if __name__ == &quot;__main__&quot;:
+    sample = &#39;&lt;main&gt;&lt;a href=&quot;/books&quot;&gt;Books&lt;/a&gt;&lt;button&gt;Buy&lt;/button&gt;&lt;/main&gt;&#39;
+    print(page_links(sample))
+PYTHON
+python page_links.py
 </code></pre>
-<h2 id="the-tool">The Tool</h2><h3 id="plasmatewebtool">`PlasmateWebTool`</h3><p>A smolagents <code>Tool</code> that fetches a URL and returns structured SOM content.</p>
-<pre><code class="language-python">from plasmate.integrations.smolagents import PlasmateWebTool
-
-tool = PlasmateWebTool(
-    binary=&quot;plasmate&quot;,   # Path to binary
-    timeout=30,          # Timeout in seconds
-    budget=None,         # Optional token budget
-)
-</code></pre>
-<p><strong>Inputs:</strong> <code>url</code> (string) -  the URL to fetch</p>
-<p><strong>Output:</strong> SOM text with indexed interactive elements</p>
-<h2 id="why-plasmate-for-smolagents">Why Plasmate for Smolagents?</h2><p>Smolagents is designed for lightweight, code-generating agents. Plasmate is a natural fit:</p>
-<ul>
-<li><strong>Compact output</strong> -  SOM text fits well in smolagents&#39; code-generation context windows</li>
-<li><strong>No heavy dependencies</strong> -  no Chrome, no Playwright, just the <code>plasmate</code> binary</li>
-<li><strong>Works with any model</strong> -  HuggingFace Hub models, OpenAI, Anthropic, local models</li>
-<li><strong>Open source</strong> -  both smolagents and Plasmate are Apache 2.0</li>
-</ul>
+<p>Expect <code>Books</code> on its own line. The button is excluded by the role check.
+Try replacing the sample with your own HTML containing a <code>&lt;main&gt;</code> element.</p>
+<p>In your agent script, use <code>from page_links import page_links</code> and include
+it in the agent&#39;s <code>tools</code> list. Pass HTML as the argument. The tool does
+not download URLs or follow links.</p>
 <h2 id="links">Links</h2><ul>
 <li><a href="https://huggingface.co/docs/smolagents">Smolagents Docs</a></li>
-<li><a href="https://huggingface.co">HuggingFace Hub</a></li>
 <li><a href="sdk-python">Plasmate Python SDK</a></li>
 </ul>
 
