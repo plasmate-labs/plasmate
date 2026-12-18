@@ -457,23 +457,59 @@
       </div>
     </nav>
     <main class="content">
-      <h1 id="autogen-integration">AutoGen Integration</h1><p>Add structured web browsing to your Microsoft AutoGen multi-agent conversations. Plasmate returns SOM instead of raw HTML; the size difference depends on the page and tokenizer.</p>
-<p>Published AutoGen samples imported <code>plasmate.integrations.autogen</code>. That module is not in this repository. Point AutoGen at the <a href="integration-mcp">native MCP server</a>, or have an AutoGen-owned tool call the shipped <a href="sdk-python">Python SDK</a>. Do not install a framework-specific Plasmate AutoGen package.</p>
-<h2 id="installation">Installation</h2><pre><code class="language-bash">curl -fsSL https://plasmate.app/install.sh | sh
-pip install plasmate
+      <h1 id="autogen-integration">AutoGen Integration</h1><p>Give an AutoGen tool a saved HTML fragment and get back the button labels
+it can offer for a form. Plasmate compiles the HTML locally. The tool skips
+buttons marked disabled and ignores links, even when both expose a click action.</p>
+<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. In an empty directory on macOS
+or Linux with Python 3.12, run</p>
+<pre><code class="language-sh">plasmate --version
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install autogen-core==0.7.5
 </code></pre>
-<p>Requires the <code>plasmate</code> binary on PATH.</p>
-<h2 id="why-plasmate-for-autogen">Why Plasmate for AutoGen?</h2><ul>
-<li><strong>Compact by design</strong> -  SOM removes markup that does not contribute to the semantic page model; measure token use with your pages and model</li>
-<li><strong>Structured output</strong> -  SOM exposes explicit regions, roles, and actions instead of raw markup</li>
-<li><strong>No Chrome installation required</strong> -  runs headlessly in server-based AutoGen deployments</li>
-<li><strong>Tool-compatible</strong> -  works with AutoGen&#39;s function calling once the agent attaches MCP or its own SDK wrapper</li>
-</ul>
-<h2 id="links">Links</h2><ul>
-<li><a href="https://microsoft.github.io/autogen/">AutoGen Docs</a></li>
-<li><a href="integration-mcp">Native MCP Server</a></li>
-<li><a href="sdk-python">Plasmate Python SDK</a></li>
-</ul>
+<h2 id="run-a-tool-without-a-model">Run a tool without a model</h2><p>Run this in the same shell. AutoGen&#39;s <code>FunctionTool</code> accepts a JSON object
+with an <code>html</code> field. The function sends that HTML to the native compiler
+on stdin, so you don&#39;t need a Python adapter or an API key.</p>
+<pre><code class="language-sh">python - &lt;&lt;&#39;PYTHON&#39;
+import asyncio
+import json
+import subprocess
+
+from autogen_core import CancellationToken
+from autogen_core.tools import FunctionTool
+
+
+def button_labels(html: str) -&gt; list[str]:
+    snapshot = subprocess.check_output(
+        [&quot;plasmate&quot;, &quot;compile&quot;], input=html, text=True
+    )
+    return [
+        element[&quot;text&quot;]
+        for region in json.loads(snapshot)[&quot;regions&quot;]
+        for element in region.get(&quot;elements&quot;, [])
+        if element[&quot;role&quot;] == &quot;button&quot;
+        and element.get(&quot;text&quot;)
+        and not element.get(&quot;attrs&quot;, {}).get(&quot;disabled&quot;)
+    ]
+
+
+tool = FunctionTool(button_labels, description=&quot;List available button labels in HTML&quot;)
+html = &quot;&quot;&quot;
+&lt;main&gt;
+  &lt;button&gt;Save&lt;/button&gt;
+  &lt;button disabled&gt;Delete&lt;/button&gt;
+  &lt;a href=&quot;/&quot;&gt;Home&lt;/a&gt;
+&lt;/main&gt;
+&quot;&quot;&quot;
+print(asyncio.run(tool.run_json({&quot;html&quot;: html}, CancellationToken())))
+PYTHON
+</code></pre>
+<p>Expect <code>[&#39;Save&#39;]</code>. Remove <code>disabled</code> from the second button and run the block
+again to see <code>[&#39;Save&#39;, &#39;Delete&#39;]</code>.</p>
+<p>The tool inspects direct elements in each SOM region. It does not click
+anything or run page scripts. For a live browsing session, see the
+<a href="integration-mcp">native MCP server</a> or the <a href="sdk-python">Python SDK</a>.</p>
+<p><a href="https://microsoft.github.io/autogen/">AutoGen documentation</a></p>
 
     </main>
   </div>
