@@ -882,8 +882,15 @@
               </div>
               <div class="mode-item">
                 <div class="mode-label">Cursor / Claude Desktop</div>
-                <p class="mode-desc">Add to your MCP config, restart.</p>
-                <p class="mode-cmd">npx plasmate-mcp</p>
+                <p class="mode-desc"><a href="https://docs.plasmate.app/quickstart-mcp" style="color: var(--ember);">Install the native engine</a> and replace <code>/absolute/path/to/plasmate</code> with the path the installer prints. If you already have an <code>mcpServers</code> object, add just the <code>plasmate</code> entry. Restart the client.</p>
+                <pre class="mode-cmd" style="white-space: pre-wrap;">{
+  "mcpServers": {
+    "plasmate": {
+      "command": "/absolute/path/to/plasmate",
+      "args": ["mcp"]
+    }
+  }
+}</pre>
               </div>
               <div class="mode-item">
                 <div class="mode-label">CLI / Binary</div>
