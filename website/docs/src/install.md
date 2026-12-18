@@ -80,12 +80,26 @@ client for your language.
 
 | Client | Install in your project |
 |--------|-------------------------|
-| [Python](sdk-python) | `python3 -m pip install plasmate` |
+| [Python 3.9+](sdk-python) | [Create a virtual environment](#python-virtual-environment) |
 | [Node.js](sdk-node) | `npm install plasmate` |
 | [Go 1.21+](sdk-go#installation) | `go get github.com/plasmate-labs/plasmate/sdk/go@latest` inside a Go module |
 
 If you don’t have a Go module yet, [extract links from local HTML](sdk-go#try-the-sdk-before-creating-a-project)
 with the standalone example before setting up a project.
+
+### Python virtual environment
+
+From a new project directory on macOS or Linux, install the SDK without
+modifying the Python installation managed by your operating system or Homebrew.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install plasmate
+```
+
+Keep this shell open and [query local HTML](sdk-python#query-local-html)
+to check that the SDK can read a snapshot from the native engine.
 
 ## Using as a Rust Library
 

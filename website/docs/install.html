@@ -511,8 +511,8 @@ client for your language.</p>
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="sdk-python">Python</a></td>
-<td><code>python3 -m pip install plasmate</code></td>
+<td><a href="sdk-python">Python 3.9+</a></td>
+<td><a href="#python-virtual-environment">Create a virtual environment</a></td>
 </tr>
 <tr>
 <td><a href="sdk-node">Node.js</a></td>
@@ -525,6 +525,14 @@ client for your language.</p>
 </tbody></table>
 <p>If you don’t have a Go module yet, <a href="sdk-go#try-the-sdk-before-creating-a-project">extract links from local HTML</a>
 with the standalone example before setting up a project.</p>
+<h3 id="python-virtual-environment">Python virtual environment</h3><p>From a new project directory on macOS or Linux, install the SDK without
+modifying the Python installation managed by your operating system or Homebrew.</p>
+<pre><code class="language-sh">python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install plasmate
+</code></pre>
+<p>Keep this shell open and <a href="sdk-python#query-local-html">query local HTML</a>
+to check that the SDK can read a snapshot from the native engine.</p>
 <h2 id="using-as-a-rust-library">Using as a Rust Library</h2><p>Compile HTML you already have into a SOM. The compiler records the page URL in the snapshot without fetching it.</p>
 <pre><code class="language-sh">cargo new catalog-demo
 cd catalog-demo
