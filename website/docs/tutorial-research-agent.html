@@ -466,12 +466,26 @@
 <li>Combines findings into a research summary</li>
 <li>Reports token usage and estimated costs</li>
 </ol>
-<h2 id="prerequisites">Prerequisites</h2><pre><code class="language-bash">pip install plasmate
+<h2 id="prerequisites">Prerequisites</h2><p>Use Python 3.8 or later and <a href="install#quick-install">install the native Plasmate CLI</a>.
+Follow the installer&#39;s PATH instructions in the terminal where you&#39;ll run Python.
+This script uses the Python standard library to launch the CLI. The optional
+Python SDK does not install that executable.</p>
+<p>Before fetching a page, check that Python can run Plasmate and read its
+Semantic Object Model (SOM) from local HTML.</p>
+<pre><code class="language-sh">python3 - &lt;&lt;&#39;PYTHON&#39;
+import json
+import subprocess
+
+result = subprocess.run(
+    [&quot;plasmate&quot;, &quot;compile&quot;],
+    input=&quot;&lt;title&gt;Research notes&lt;/title&gt;&lt;main&gt;&lt;h1&gt;Sources&lt;/h1&gt;&lt;/main&gt;&quot;,
+    text=True, capture_output=True, check=True,
+)
+print(json.loads(result.stdout)[&quot;title&quot;])
+PYTHON
 </code></pre>
-<p>Verify it works:</p>
-<pre><code class="language-bash">plasmate fetch https://example.com
-</code></pre>
-<p>You should see a JSON SOM (Semantic Object Model) output.</p>
+<p>You should see <code>Research notes</code>. If Python reports <code>FileNotFoundError</code> for
+<code>plasmate</code>, check that <code>plasmate --version</code> works in the same terminal.</p>
 <h2 id="step-1-fetch-a-page">Step 1: Fetch a Page</h2><p>The simplest Plasmate interaction:</p>
 <pre><code class="language-python">import subprocess
 import json
@@ -622,7 +636,7 @@ print(&quot;on this exact corpus before estimating cost or performance impact.&q
 </ol>
 <h2 id="full-script">Full Script</h2><p>The complete script is available in our <a href="https://github.com/plasmate-labs/quickstart-python">quickstart-python</a> template.</p>
 <h2 id="links">Links</h2><ul>
-<li><a href="https://plasmate.app">Plasmate</a> - Install with <code>pip install plasmate</code></li>
+<li><a href="install#quick-install">Install the Plasmate CLI</a></li>
 <li><a href="https://docs.plasmate.app/som-spec">SOM Specification</a> - Full format reference</li>
 <li><a href="https://github.com/plasmate-labs/notebooks">Jupyter Notebooks</a> - Interactive versions of these examples</li>
 <li><a href="https://www.w3.org/community/web-content-browser-ai/">W3C Community Group</a> - Help shape the standard</li>

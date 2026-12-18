@@ -13,17 +13,30 @@ A Python script that:
 
 ## Prerequisites
 
-```bash
-pip install plasmate
+Use Python 3.8 or later and [install the native Plasmate CLI](install#quick-install).
+Follow the installer's PATH instructions in the terminal where you'll run Python.
+This script uses the Python standard library to launch the CLI. The optional
+Python SDK does not install that executable.
+
+Before fetching a page, check that Python can run Plasmate and read its
+Semantic Object Model (SOM) from local HTML.
+
+```sh
+python3 - <<'PYTHON'
+import json
+import subprocess
+
+result = subprocess.run(
+    ["plasmate", "compile"],
+    input="<title>Research notes</title><main><h1>Sources</h1></main>",
+    text=True, capture_output=True, check=True,
+)
+print(json.loads(result.stdout)["title"])
+PYTHON
 ```
 
-Verify it works:
-
-```bash
-plasmate fetch https://example.com
-```
-
-You should see a JSON SOM (Semantic Object Model) output.
+You should see `Research notes`. If Python reports `FileNotFoundError` for
+`plasmate`, check that `plasmate --version` works in the same terminal.
 
 ## Step 1: Fetch a Page
 
@@ -206,7 +219,7 @@ The complete script is available in our [quickstart-python](https://github.com/p
 
 ## Links
 
-- [Plasmate](https://plasmate.app) - Install with `pip install plasmate`
+- [Install the Plasmate CLI](install#quick-install)
 - [SOM Specification](https://docs.plasmate.app/som-spec) - Full format reference
 - [Jupyter Notebooks](https://github.com/plasmate-labs/notebooks) - Interactive versions of these examples
 - [W3C Community Group](https://www.w3.org/community/web-content-browser-ai/) - Help shape the standard
