@@ -52,13 +52,28 @@ Compile a small catalog page and pass the saved SOM to the spider with
 `--output` and `-O` overwrite existing files.
 
 ```bash
-printf '%s' '<title>Bookshop</title><main><a href="/books">Books</a></main>' | plasmate compile --output shop.json
+printf '%s' '<title>Bookshop</title><main><a href="/books">Books</a></main>' | plasmate compile --url https://shop.example/catalog --output shop.json
 python -m scrapy runspider example_spider.py -a snapshot=shop.json -O shop.jl
-python -c 'import json; item = json.loads(open("shop.jl").readline()); print(item["title"], item["regions"][0]["elements"][0]["text"])'
+python - <<'PY'
+import json
+from urllib.parse import urljoin
+
+with open("shop.jl", encoding="utf-8") as feed:
+    item = json.loads(next(feed))
+link = item["regions"][0]["elements"][0]
+print(item["title"], link["text"], urljoin(item["url"], link["attrs"]["href"]))
+PY
 ```
 
-Look for `Bookshop Books`. To process your own saved HTML, replace the
-first command with `plasmate compile --file index.html --output shop.json`.
+Look for `Bookshop Books https://shop.example/books`. The compiler stores
+`--url` as the page address without fetching it. Without that option the
+address defaults to `https://localhost`, so relative links resolve against
+your machine.
+
+For your own saved HTML, replace the first command with
+`plasmate compile --file index.html --url https://shop.example/catalog --output shop.json`
+and substitute the original page URL. The last command assumes the first
+element is a link, as in the sample.
 
 ## Fetch a live page
 

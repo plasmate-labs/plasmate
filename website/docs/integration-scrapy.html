@@ -496,12 +496,26 @@ class ExampleSpider(scrapy.Spider):
 <p>Compile a small catalog page and pass the saved SOM to the spider with
 <code>-a snapshot=shop.json</code>. This works offline. Use fresh filenames because
 <code>--output</code> and <code>-O</code> overwrite existing files.</p>
-<pre><code class="language-bash">printf &#39;%s&#39; &#39;&lt;title&gt;Bookshop&lt;/title&gt;&lt;main&gt;&lt;a href=&quot;/books&quot;&gt;Books&lt;/a&gt;&lt;/main&gt;&#39; | plasmate compile --output shop.json
+<pre><code class="language-bash">printf &#39;%s&#39; &#39;&lt;title&gt;Bookshop&lt;/title&gt;&lt;main&gt;&lt;a href=&quot;/books&quot;&gt;Books&lt;/a&gt;&lt;/main&gt;&#39; | plasmate compile --url https://shop.example/catalog --output shop.json
 python -m scrapy runspider example_spider.py -a snapshot=shop.json -O shop.jl
-python -c &#39;import json; item = json.loads(open(&quot;shop.jl&quot;).readline()); print(item[&quot;title&quot;], item[&quot;regions&quot;][0][&quot;elements&quot;][0][&quot;text&quot;])&#39;
+python - &lt;&lt;&#39;PY&#39;
+import json
+from urllib.parse import urljoin
+
+with open(&quot;shop.jl&quot;, encoding=&quot;utf-8&quot;) as feed:
+    item = json.loads(next(feed))
+link = item[&quot;regions&quot;][0][&quot;elements&quot;][0]
+print(item[&quot;title&quot;], link[&quot;text&quot;], urljoin(item[&quot;url&quot;], link[&quot;attrs&quot;][&quot;href&quot;]))
+PY
 </code></pre>
-<p>Look for <code>Bookshop Books</code>. To process your own saved HTML, replace the
-first command with <code>plasmate compile --file index.html --output shop.json</code>.</p>
+<p>Look for <code>Bookshop Books https://shop.example/books</code>. The compiler stores
+<code>--url</code> as the page address without fetching it. Without that option the
+address defaults to <code>https://localhost</code>, so relative links resolve against
+your machine.</p>
+<p>For your own saved HTML, replace the first command with
+<code>plasmate compile --file index.html --url https://shop.example/catalog --output shop.json</code>
+and substitute the original page URL. The last command assumes the first
+element is a link, as in the sample.</p>
 <h2 id="fetch-a-live-page">Fetch a live page</h2><p>Omit the snapshot argument to let the SDK fetch the page once.</p>
 <pre><code class="language-bash">python -m scrapy runspider example_spider.py -O example.jl
 python -c &#39;import json; print(json.loads(open(&quot;example.jl&quot;).readline())[&quot;title&quot;])&#39;
