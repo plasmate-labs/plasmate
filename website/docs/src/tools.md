@@ -77,24 +77,35 @@ for issue in result['issues']:
 
 ## GitHub Action
 
-Fetch web pages with Plasmate in your CI/CD workflows.
+Save this workflow as `.github/workflows/page-check.yml` on your default
+branch. In **Actions**, select **Check page title** and choose **Run workflow**.
+The first run checks that Plasmate can read the title of a public page.
 
 ```yaml
-- uses: plasmate-labs/som-action@v1
-  with:
-    url: https://example.com
-  id: som
-
-- run: echo "Page title: ${{ steps.som.outputs.title }}"
+name: Check page title
+on: workflow_dispatch
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - id: som
+        uses: plasmate-labs/som-action@d28bfdcc2ff8bbb5935a760961ea85c2ac749717 # v1.0.0
+        with:
+          url: https://example.com/
+      - name: Verify page title
+        env:
+          PAGE_TITLE: ${{ steps.som.outputs.title }}
+          EXPECTED_TITLE: Example Domain
+        run: |
+          printf 'Page title: %s\n' "$PAGE_TITLE"
+          test "$PAGE_TITLE" = "$EXPECTED_TITLE"
 ```
 
-**Outputs:** `som` (full SOM JSON), `title` (page title), `tokens` (token count).
-
-Use cases:
-- Verify deployed content after deploy
-- Monitor page structure changes
-- Content regression testing
-- Automated accessibility checks in CI
+Look for `Page title: Example Domain` in the verification step. To check a
+deployment, change both `url` and `EXPECTED_TITLE`. An empty or unexpected
+title fails the step. Use `steps.som.outputs.som` for the full SOM JSON.
+The `tokens` output estimates size in bytes divided by four.
 
 [GitHub](https://github.com/plasmate-labs/som-action)
 

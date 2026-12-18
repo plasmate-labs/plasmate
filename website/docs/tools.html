@@ -504,22 +504,32 @@ for issue in result[&#39;issues&#39;]:
 <p><strong>Checks:</strong> heading hierarchy, image alt text, link text quality, form labels, page language, landmark regions.</p>
 <p><a href="https://github.com/plasmate-labs/plasmate-a11y">GitHub</a></p>
 <hr>
-<h2 id="github-action">GitHub Action</h2><p>Fetch web pages with Plasmate in your CI/CD workflows.</p>
-<pre><code class="language-yaml">- uses: plasmate-labs/som-action@v1
-  with:
-    url: https://example.com
-  id: som
-
-- run: echo &quot;Page title: ${{ steps.som.outputs.title }}&quot;
+<h2 id="github-action">GitHub Action</h2><p>Save this workflow as <code>.github/workflows/page-check.yml</code> on your default
+branch. In <strong>Actions</strong>, select <strong>Check page title</strong> and choose <strong>Run workflow</strong>.
+The first run checks that Plasmate can read the title of a public page.</p>
+<pre><code class="language-yaml">name: Check page title
+on: workflow_dispatch
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - id: som
+        uses: plasmate-labs/som-action@d28bfdcc2ff8bbb5935a760961ea85c2ac749717 # v1.0.0
+        with:
+          url: https://example.com/
+      - name: Verify page title
+        env:
+          PAGE_TITLE: ${{ steps.som.outputs.title }}
+          EXPECTED_TITLE: Example Domain
+        run: |
+          printf &#39;Page title: %s\n&#39; &quot;$PAGE_TITLE&quot;
+          test &quot;$PAGE_TITLE&quot; = &quot;$EXPECTED_TITLE&quot;
 </code></pre>
-<p><strong>Outputs:</strong> <code>som</code> (full SOM JSON), <code>title</code> (page title), <code>tokens</code> (token count).</p>
-<p>Use cases:</p>
-<ul>
-<li>Verify deployed content after deploy</li>
-<li>Monitor page structure changes</li>
-<li>Content regression testing</li>
-<li>Automated accessibility checks in CI</li>
-</ul>
+<p>Look for <code>Page title: Example Domain</code> in the verification step. To check a
+deployment, change both <code>url</code> and <code>EXPECTED_TITLE</code>. An empty or unexpected
+title fails the step. Use <code>steps.som.outputs.som</code> for the full SOM JSON.
+The <code>tokens</code> output estimates size in bytes divided by four.</p>
 <p><a href="https://github.com/plasmate-labs/som-action">GitHub</a></p>
 <hr>
 <h2 id="jupyter-notebooks">Jupyter Notebooks</h2><p>Interactive notebooks for learning Plasmate. Run locally or on Google Colab.</p>
