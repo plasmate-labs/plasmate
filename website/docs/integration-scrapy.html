@@ -458,38 +458,56 @@
     </nav>
     <main class="content">
       <h1 id="scrapy-integration">Scrapy Integration</h1><p>Export a page title and its structured regions to a JSON Lines file with
-Scrapy and the <a href="sdk-python">Python SDK</a>. Plasmate fetches the page once.
-Scrapy handles the resulting item and file export.</p>
-<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. In a Python virtual environment, run</p>
+Scrapy. Start with local HTML, then use the same spider with the
+<a href="sdk-python">Python SDK</a> to fetch a live page.</p>
+<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. In an empty directory on macOS
+or Linux, create a virtual environment with Python 3.11 or later.</p>
 <pre><code class="language-bash">plasmate --version
+python3 -m venv .venv
+. .venv/bin/activate
 python -m pip install plasmate scrapy==2.20.0
 </code></pre>
 <h2 id="quick-start">Quick Start</h2><p>Save this as <code>example_spider.py</code>. The asynchronous
 <code>start()</code> method can yield items directly. Leave out <code>start_urls</code>
 so Scrapy does not download a second copy of the page.</p>
-<pre><code class="language-python">import scrapy
+<pre><code class="language-python">import json
+from pathlib import Path
+
+import scrapy
 from plasmate import AsyncPlasmate
 
 
 class ExampleSpider(scrapy.Spider):
     name = &quot;example&quot;
+    snapshot = None
 
     async def start(self):
-        async with AsyncPlasmate() as client:
-            som = await client.fetch_page(&quot;https://example.com&quot;)
+        if self.snapshot:
+            som = json.loads(Path(self.snapshot).read_text(encoding=&quot;utf-8&quot;))
+        else:
+            async with AsyncPlasmate() as client:
+                som = await client.fetch_page(&quot;https://example.com&quot;)
         yield {
             &quot;url&quot;: som[&quot;url&quot;],
             &quot;title&quot;: som[&quot;title&quot;],
             &quot;regions&quot;: som[&quot;regions&quot;],
         }
 </code></pre>
-<p>Run the spider in the same environment and print the first exported title.</p>
+<p>Compile a small catalog page and pass the saved SOM to the spider with
+<code>-a snapshot=shop.json</code>. This works offline. Use fresh filenames because
+<code>--output</code> and <code>-O</code> overwrite existing files.</p>
+<pre><code class="language-bash">printf &#39;%s&#39; &#39;&lt;title&gt;Bookshop&lt;/title&gt;&lt;main&gt;&lt;a href=&quot;/books&quot;&gt;Books&lt;/a&gt;&lt;/main&gt;&#39; | plasmate compile --output shop.json
+python -m scrapy runspider example_spider.py -a snapshot=shop.json -O shop.jl
+python -c &#39;import json; item = json.loads(open(&quot;shop.jl&quot;).readline()); print(item[&quot;title&quot;], item[&quot;regions&quot;][0][&quot;elements&quot;][0][&quot;text&quot;])&#39;
+</code></pre>
+<p>Look for <code>Bookshop Books</code>. To process your own saved HTML, replace the
+first command with <code>plasmate compile --file index.html --output shop.json</code>.</p>
+<h2 id="fetch-a-live-page">Fetch a live page</h2><p>Omit the snapshot argument to let the SDK fetch the page once.</p>
 <pre><code class="language-bash">python -m scrapy runspider example_spider.py -O example.jl
 python -c &#39;import json; print(json.loads(open(&quot;example.jl&quot;).readline())[&quot;title&quot;])&#39;
 </code></pre>
 <p>Look for <code>Example Domain</code>. The <code>regions</code> array in <code>example.jl</code> contains the
-page paragraph. Use a fresh output filename if you want to keep a previous
-run because <code>-O</code> overwrites the file.</p>
+page paragraph.</p>
 <h2 id="fetch-vs-middleware">Fetch vs middleware</h2><p>This example calls the SDK directly. Plasmate does not ship Scrapy downloader
 middleware, so Scrapy request settings such as retries do not apply to the
 SDK fetch.</p>

@@ -1,15 +1,18 @@
 # Scrapy Integration
 
 Export a page title and its structured regions to a JSON Lines file with
-Scrapy and the [Python SDK](sdk-python). Plasmate fetches the page once.
-Scrapy handles the resulting item and file export.
+Scrapy. Start with local HTML, then use the same spider with the
+[Python SDK](sdk-python) to fetch a live page.
 
 ## Installation
 
-[Install the native engine](install) first. In a Python virtual environment, run
+[Install the native engine](install) first. In an empty directory on macOS
+or Linux, create a virtual environment with Python 3.11 or later.
 
 ```bash
 plasmate --version
+python3 -m venv .venv
+. .venv/bin/activate
 python -m pip install plasmate scrapy==2.20.0
 ```
 
@@ -20,16 +23,23 @@ Save this as `example_spider.py`. The asynchronous
 so Scrapy does not download a second copy of the page.
 
 ```python
+import json
+from pathlib import Path
+
 import scrapy
 from plasmate import AsyncPlasmate
 
 
 class ExampleSpider(scrapy.Spider):
     name = "example"
+    snapshot = None
 
     async def start(self):
-        async with AsyncPlasmate() as client:
-            som = await client.fetch_page("https://example.com")
+        if self.snapshot:
+            som = json.loads(Path(self.snapshot).read_text(encoding="utf-8"))
+        else:
+            async with AsyncPlasmate() as client:
+                som = await client.fetch_page("https://example.com")
         yield {
             "url": som["url"],
             "title": som["title"],
@@ -37,7 +47,22 @@ class ExampleSpider(scrapy.Spider):
         }
 ```
 
-Run the spider in the same environment and print the first exported title.
+Compile a small catalog page and pass the saved SOM to the spider with
+`-a snapshot=shop.json`. This works offline. Use fresh filenames because
+`--output` and `-O` overwrite existing files.
+
+```bash
+printf '%s' '<title>Bookshop</title><main><a href="/books">Books</a></main>' | plasmate compile --output shop.json
+python -m scrapy runspider example_spider.py -a snapshot=shop.json -O shop.jl
+python -c 'import json; item = json.loads(open("shop.jl").readline()); print(item["title"], item["regions"][0]["elements"][0]["text"])'
+```
+
+Look for `Bookshop Books`. To process your own saved HTML, replace the
+first command with `plasmate compile --file index.html --output shop.json`.
+
+## Fetch a live page
+
+Omit the snapshot argument to let the SDK fetch the page once.
 
 ```bash
 python -m scrapy runspider example_spider.py -O example.jl
@@ -45,8 +70,7 @@ python -c 'import json; print(json.loads(open("example.jl").readline())["title"]
 ```
 
 Look for `Example Domain`. The `regions` array in `example.jl` contains the
-page paragraph. Use a fresh output filename if you want to keep a previous
-run because `-O` overwrites the file.
+page paragraph.
 
 ## Fetch vs middleware
 
