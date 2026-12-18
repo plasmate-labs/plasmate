@@ -113,22 +113,45 @@ The `tokens` output estimates size in bytes divided by four.
 
 ## Jupyter Notebooks
 
-Interactive notebooks for learning Plasmate. Run locally or on Google Colab.
+[Install the native engine](install) before starting Jupyter. The first
+notebook runs the `plasmate` command in a subprocess. The Python package
+alone leaves that command missing.
+
+On macOS or Linux, use the same terminal where `plasmate --version` works.
+You'll need Git and Python 3.12 for this example.
 
 ```bash
-pip install plasmate jupyter tiktoken pandas matplotlib
-git clone https://github.com/plasmate-labs/notebooks
+git clone https://github.com/plasmate-labs/notebooks.git
 cd notebooks
-jupyter notebook
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m notebook 01-getting-started.ipynb
 ```
+
+Skip the `!pip install plasmate -q` cell because the requirements already
+include the package. Run `!plasmate --version`, then try this in a new cell
+to check that the kernel can compile a page offline.
+
+```python
+import json
+import subprocess
+
+page = subprocess.check_output(
+    ["plasmate", "compile"], input="<title>First notebook</title>", text=True
+)
+print(json.loads(page)["title"])
+```
+
+Once you see `First notebook`, continue to **Your First SOM Fetch**.
+If the command is missing, restart Jupyter from the terminal where the
+engine is on your PATH.
 
 **Notebooks:**
 1. Getting Started - explore SOM structure
 2. Token Comparison - measure HTML vs SOM across 10 sites
 3. Batch Extraction - process 20+ URLs in parallel
 4. Research Agent - build a web research pipeline
-
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/plasmate-labs/notebooks/blob/main/01-getting-started.ipynb)
 
 [GitHub](https://github.com/plasmate-labs/notebooks)
 

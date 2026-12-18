@@ -532,12 +532,32 @@ title fails the step. Use <code>steps.som.outputs.som</code> for the full SOM JS
 The <code>tokens</code> output estimates size in bytes divided by four.</p>
 <p><a href="https://github.com/plasmate-labs/som-action">GitHub</a></p>
 <hr>
-<h2 id="jupyter-notebooks">Jupyter Notebooks</h2><p>Interactive notebooks for learning Plasmate. Run locally or on Google Colab.</p>
-<pre><code class="language-bash">pip install plasmate jupyter tiktoken pandas matplotlib
-git clone https://github.com/plasmate-labs/notebooks
+<h2 id="jupyter-notebooks">Jupyter Notebooks</h2><p><a href="install">Install the native engine</a> before starting Jupyter. The first
+notebook runs the <code>plasmate</code> command in a subprocess. The Python package
+alone leaves that command missing.</p>
+<p>On macOS or Linux, use the same terminal where <code>plasmate --version</code> works.
+You&#39;ll need Git and Python 3.12 for this example.</p>
+<pre><code class="language-bash">git clone https://github.com/plasmate-labs/notebooks.git
 cd notebooks
-jupyter notebook
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m notebook 01-getting-started.ipynb
 </code></pre>
+<p>Skip the <code>!pip install plasmate -q</code> cell because the requirements already
+include the package. Run <code>!plasmate --version</code>, then try this in a new cell
+to check that the kernel can compile a page offline.</p>
+<pre><code class="language-python">import json
+import subprocess
+
+page = subprocess.check_output(
+    [&quot;plasmate&quot;, &quot;compile&quot;], input=&quot;&lt;title&gt;First notebook&lt;/title&gt;&quot;, text=True
+)
+print(json.loads(page)[&quot;title&quot;])
+</code></pre>
+<p>Once you see <code>First notebook</code>, continue to <strong>Your First SOM Fetch</strong>.
+If the command is missing, restart Jupyter from the terminal where the
+engine is on your PATH.</p>
 <p><strong>Notebooks:</strong></p>
 <ol>
 <li>Getting Started - explore SOM structure</li>
@@ -545,7 +565,6 @@ jupyter notebook
 <li>Batch Extraction - process 20+ URLs in parallel</li>
 <li>Research Agent - build a web research pipeline</li>
 </ol>
-<p><a href="https://colab.research.google.com/github/plasmate-labs/notebooks/blob/main/01-getting-started.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a></p>
 <p><a href="https://github.com/plasmate-labs/notebooks">GitHub</a></p>
 <hr>
 <h2 id="replit-template">Replit Template</h2><p>Try Plasmate in your browser with zero setup.</p>
