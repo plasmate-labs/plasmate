@@ -13,33 +13,32 @@ client SDKs, not native server executables.
 
 ## Install the native engine
 
-```bash
-curl -fsSL https://plasmate.app/install.sh | sh
-# or
-cargo install plasmate
-```
+Follow the [installation guide](install) and run `plasmate --version` in
+the terminal where you plan to configure your client.
 
 ## Configure an MCP client
 
-Use this stdio configuration with Claude Desktop, Cursor, Windsurf, or another
-MCP-compatible client:
-
-```json
-{
-  "mcpServers": {
-    "plasmate": {
-      "command": "plasmate",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-For Claude Code:
+For Claude Desktop, Cursor or Windsurf on macOS or Linux, run this in the
+same terminal with Python 3. It prints JSON with the full executable path
+so the client can start Plasmate even if its PATH differs from your shell's.
 
 ```bash
-claude mcp add plasmate -- plasmate mcp
+python3 - <<'PYTHON'
+import json, os, shutil, sys
+
+binary = shutil.which("plasmate")
+if not binary:
+    sys.exit("Install Plasmate and check that plasmate --version works first.")
+server = {"command": os.path.abspath(binary), "args": ["mcp"]}
+print(json.dumps({"mcpServers": {"plasmate": server}}, indent=2))
+PYTHON
 ```
+
+Paste the output into a new MCP config file, or merge just the `plasmate`
+entry into an existing `mcpServers` object. Restart the client and look for
+`fetch_page` in its tools. The client launches the server automatically.
+
+For Claude Code or setup without Python, use the [native MCP quickstart](quickstart-mcp).
 
 The server communicates over stdin/stdout using MCP JSON-RPC. Run it directly
 for protocol debugging:

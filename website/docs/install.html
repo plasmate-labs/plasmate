@@ -482,25 +482,11 @@ If you have a Rust toolchain, you can also build and install the CLI with
 plasmate fetch https://example.com
 </code></pre>
 <p>If you see SOM output, you&#39;re good to go.</p>
-<h2 id="mcp-server-claude-code-cursor-windsurf">MCP Server (Claude Code / Cursor / Windsurf)</h2><p>Plasmate ships a native MCP server for any MCP-compatible AI client. Install the
-native <code>plasmate</code> executable first, then start <code>plasmate mcp</code>.</p>
-<h3 id="claude-code-one-liner">Claude Code (one-liner)</h3><pre><code class="language-bash">claude mcp add plasmate -- plasmate mcp
-</code></pre>
-<h3 id="claude-desktop-cursor-windsurf">Claude Desktop / Cursor / Windsurf</h3><p>Add to your MCP config (e.g. <code>~/.claude/settings.json</code> or the app&#39;s MCP settings):</p>
-<pre><code class="language-json">{
-  &quot;mcpServers&quot;: {
-    &quot;plasmate&quot;: {
-      &quot;command&quot;: &quot;plasmate&quot;,
-      &quot;args&quot;: [&quot;mcp&quot;]
-    }
-  }
-}
-</code></pre>
-<p>Works with Claude Code, Claude Desktop, Cursor, Windsurf, and any MCP client.
-Discover the current stateless fetch/extraction, inspection, cache/session
-status, screenshot, stateful interaction, and validation tools through MCP
-<code>tools/list</code> instead of relying on a fixed tool count. See the <a href="integration-mcp">MCP setup
-guide</a> for full details.</p>
+<h2 id="mcp-server-claude-code-cursor-windsurf">MCP Server (Claude Code / Cursor / Windsurf)</h2><p>Once <code>plasmate --version</code> works, follow the <a href="quickstart-mcp">native MCP quickstart</a>
+to register the installed binary with Claude Code, Cursor, Claude Desktop or
+Windsurf. Skip the download step. The client starts the server for you.</p>
+<p>On macOS or Linux with Python 3, you can also <a href="integration-mcp#configure-an-mcp-client">generate a desktop configuration</a>
+using the executable path from your current shell.</p>
 <h2 id="optional-client-sdks">Optional client SDKs</h2><p>Once <code>plasmate --version</code> works in your application environment, add the
 client for your language.</p>
 <table>
