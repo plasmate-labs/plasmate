@@ -737,7 +737,7 @@ are carried through <code>page.act</code>.</p>
     &quot;content_type&quot;: &quot;text/html&quot;,
     &quot;html_bytes&quot;: 42891,
     &quot;som_ready&quot;: true,
-    &quot;load_ms&quot;: 312
+    &quot;pipeline_ms&quot;: 312
   }
 }
 </code></pre>
@@ -1163,7 +1163,7 @@ element_id = &quot;e_&quot; + hex(sha256(input))[0..12]
 </code></pre>
 <p><strong>Step 3: Navigate</strong></p>
 <pre><code>-&gt; {&quot;id&quot;:&quot;3&quot;,&quot;type&quot;:&quot;request&quot;,&quot;method&quot;:&quot;page.navigate&quot;,&quot;params&quot;:{&quot;session_id&quot;:&quot;s_1&quot;,&quot;url&quot;:&quot;https://news.ycombinator.com&quot;}}
-&lt;- {&quot;id&quot;:&quot;3&quot;,&quot;type&quot;:&quot;response&quot;,&quot;result&quot;:{&quot;url&quot;:&quot;https://news.ycombinator.com&quot;,&quot;status&quot;:200,&quot;content_type&quot;:&quot;text/html; charset=utf-8&quot;,&quot;html_bytes&quot;:42891,&quot;som_ready&quot;:true,&quot;load_ms&quot;:287}}
+&lt;- {&quot;id&quot;:&quot;3&quot;,&quot;type&quot;:&quot;response&quot;,&quot;result&quot;:{&quot;url&quot;:&quot;https://news.ycombinator.com&quot;,&quot;status&quot;:200,&quot;content_type&quot;:&quot;text/html; charset=utf-8&quot;,&quot;html_bytes&quot;:42891,&quot;som_ready&quot;:true,&quot;pipeline_ms&quot;:287}}
 </code></pre>
 <p><strong>Step 4: Observe</strong></p>
 <pre><code>-&gt; {&quot;id&quot;:&quot;4&quot;,&quot;type&quot;:&quot;request&quot;,&quot;method&quot;:&quot;page.observe&quot;,&quot;params&quot;:{&quot;session_id&quot;:&quot;s_1&quot;}}
@@ -1179,9 +1179,22 @@ element_id = &quot;e_&quot; + hex(sha256(input))[0..12]
 </code></pre>
 <p>After navigation, <code>page.observe</code> would return the SOM for the new page.</p>
 <hr>
-<h2 id="python-client-example">8. Python Client Example</h2><p>This is the reference client implementation that ships with the PoC.</p>
+<h2 id="python-client-example">8. Python Client Example</h2><p><a href="install">Install Plasmate</a>, then start the server in AWP mode. The Python
+client sends an AWP handshake, which a CDP server cannot handle.</p>
+<pre><code class="language-sh">plasmate serve --protocol awp
+</code></pre>
+<p>In a second terminal, run the example from the repository root with Python
+3.10 or newer. The script requests Hacker News and prints page statistics
+and up to five links.</p>
+<pre><code class="language-sh">python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install websockets==16.0
+python examples/plasmate_client.py
+</code></pre>
 <pre><code class="language-python">&quot;&quot;&quot;
 plasmate_client.py - AWP v0.1 Python client
+
+Start the server with plasmate serve --protocol awp and install websockets.
 
 Usage:
     client = PlasmateClient(&quot;ws://127.0.0.1:9222&quot;)
@@ -1284,14 +1297,12 @@ async def main():
     session = await client.create_session()
 
     nav = await client.navigate(session, &quot;https://news.ycombinator.com&quot;)
-    print(f&quot;Loaded {nav[&#39;url&#39;]} ({nav[&#39;html_bytes&#39;]} bytes HTML, {nav[&#39;load_ms&#39;]}ms)&quot;)
+    print(f&quot;Loaded {nav[&#39;url&#39;]} ({nav[&#39;html_bytes&#39;]} bytes HTML, {nav[&#39;pipeline_ms&#39;]}ms)&quot;)
 
     som = await client.observe(session)
     print(f&quot;SOM: {som[&#39;meta&#39;][&#39;som_bytes&#39;]} bytes, &quot;
           f&quot;{som[&#39;meta&#39;][&#39;element_count&#39;]} elements, &quot;
           f&quot;{som[&#39;meta&#39;][&#39;interactive_count&#39;]} interactive&quot;)
-
-    print(f&quot;\nToken ratio: {som[&#39;meta&#39;][&#39;html_bytes&#39;] / som[&#39;meta&#39;][&#39;som_bytes&#39;]:.1f}x reduction&quot;)
 
     links = await client.extract(session, {
         &quot;stories&quot;: {&quot;role&quot;: &quot;link&quot;, &quot;all&quot;: True, &quot;props&quot;: [&quot;text&quot;, &quot;href&quot;]}

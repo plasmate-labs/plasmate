@@ -266,7 +266,7 @@ Fetches a URL and compiles the HTML into a SOM.
     "content_type": "text/html",
     "html_bytes": 42891,
     "som_ready": true,
-    "load_ms": 312
+    "pipeline_ms": 312
   }
 }
 ```
@@ -644,7 +644,7 @@ This is acceptable for static and server-rendered pages. SPA-driven changes (v0.
 
 ```
 -> {"id":"3","type":"request","method":"page.navigate","params":{"session_id":"s_1","url":"https://news.ycombinator.com"}}
-<- {"id":"3","type":"response","result":{"url":"https://news.ycombinator.com","status":200,"content_type":"text/html; charset=utf-8","html_bytes":42891,"som_ready":true,"load_ms":287}}
+<- {"id":"3","type":"response","result":{"url":"https://news.ycombinator.com","status":200,"content_type":"text/html; charset=utf-8","html_bytes":42891,"som_ready":true,"pipeline_ms":287}}
 ```
 
 **Step 4: Observe**
@@ -674,11 +674,29 @@ After navigation, `page.observe` would return the SOM for the new page.
 
 ## 8. Python Client Example
 
-This is the reference client implementation that ships with the PoC.
+[Install Plasmate](install), then start the server in AWP mode. The Python
+client sends an AWP handshake, which a CDP server cannot handle.
+
+```sh
+plasmate serve --protocol awp
+```
+
+In a second terminal, run the example from the repository root with Python
+3.10 or newer. The script requests Hacker News and prints page statistics
+and up to five links.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install websockets==16.0
+python examples/plasmate_client.py
+```
 
 ```python
 """
 plasmate_client.py - AWP v0.1 Python client
+
+Start the server with plasmate serve --protocol awp and install websockets.
 
 Usage:
     client = PlasmateClient("ws://127.0.0.1:9222")
@@ -781,14 +799,12 @@ async def main():
     session = await client.create_session()
 
     nav = await client.navigate(session, "https://news.ycombinator.com")
-    print(f"Loaded {nav['url']} ({nav['html_bytes']} bytes HTML, {nav['load_ms']}ms)")
+    print(f"Loaded {nav['url']} ({nav['html_bytes']} bytes HTML, {nav['pipeline_ms']}ms)")
 
     som = await client.observe(session)
     print(f"SOM: {som['meta']['som_bytes']} bytes, "
           f"{som['meta']['element_count']} elements, "
           f"{som['meta']['interactive_count']} interactive")
-
-    print(f"\nToken ratio: {som['meta']['html_bytes'] / som['meta']['som_bytes']:.1f}x reduction")
 
     links = await client.extract(session, {
         "stories": {"role": "link", "all": True, "props": ["text", "href"]}

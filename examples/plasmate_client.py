@@ -1,6 +1,8 @@
 """
 plasmate_client.py - AWP v0.1 Python client
 
+Start the server with plasmate serve --protocol awp and install websockets.
+
 Usage:
     client = PlasmateClient("ws://127.0.0.1:9222")
     await client.connect()
@@ -102,14 +104,12 @@ async def main():
     session = await client.create_session()
 
     nav = await client.navigate(session, "https://news.ycombinator.com")
-    print(f"Loaded {nav['url']} ({nav['html_bytes']} bytes HTML, {nav['load_ms']}ms)")
+    print(f"Loaded {nav['url']} ({nav['html_bytes']} bytes HTML, {nav['pipeline_ms']}ms)")
 
     som = await client.observe(session)
     print(f"SOM: {som['meta']['som_bytes']} bytes, "
           f"{som['meta']['element_count']} elements, "
           f"{som['meta']['interactive_count']} interactive")
-
-    print(f"\nToken ratio: {som['meta']['html_bytes'] / som['meta']['som_bytes']:.1f}x reduction")
 
     links = await client.extract(session, {
         "stories": {"role": "link", "all": True, "props": ["text", "href"]}
