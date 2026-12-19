@@ -54,7 +54,7 @@ regions extracted from the HTML. The count can change as the site evolves.
 
 With the native engine on PATH, run the following from `sdk/node` in this
 repository using Node.js 22. The published `plasmate@0.4.0` package does
-not include `compileHtml`.
+not include `compileHtml` or `compileFile`.
 
 ```bash
 npm ci
@@ -67,10 +67,18 @@ new Plasmate().compileHtml(html, { url: 'https://store.invalid/' })
 JS
 ```
 
-Expect `Store /cart`. To use your own file, replace the HTML string with
-`require('node:fs').readFileSync('page.html', 'utf8')`. The optional URL
-is used for stable IDs. The engine reads stdin without visiting the URL
-or starting an MCP session. Output is limited to 16 MiB.
+Expect `Store /cart`. If you already have a saved page, run this in the
+same directory with the path to your file. The native engine reads the
+file directly, so Node doesn't need to load the HTML into a string.
+
+```bash
+node -e 'const { Plasmate } = require("./dist/index.js");
+new Plasmate().compileFile(process.argv[1]).then(som => console.log(som.title, som.regions.length))' "page.html"
+```
+
+Both methods accept an optional second argument such as
+`{ url: 'https://store.invalid/' }` for stable IDs. Neither visits the URL
+or starts an MCP session. Output is limited to 16 MiB.
 
 ## API
 

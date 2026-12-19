@@ -19,7 +19,7 @@ describe('SDK version', () => {
   });
 });
 
-describe('compileHtml', () => {
+describe('compileHtml and compileFile', () => {
   it('compiles saved HTML without starting MCP', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'plasmate-compile-'));
     const binary = join(directory, 'local engine');
@@ -33,6 +33,32 @@ console.log(JSON.stringify({ title: 'Café', regions: [] }));
       const client = new Plasmate({ binary });
       const som = await client.compileHtml('<title>Café</title>', { url: 'https://store.invalid/' });
       assert.equal(som.title, 'Café');
+      assert.equal(client.isStarted, false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('passes a saved file directly to the engine and propagates read failures', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'plasmate-file-'));
+    const binary = join(directory, 'local engine');
+    const path = join(directory, 'saved page.html');
+    try {
+      writeFileSync(path, '<title>Store</title>');
+      writeFileSync(binary, `#!/usr/bin/env node
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = ${JSON.stringify(path)};
+assert.deepEqual(process.argv.slice(2), ['compile', '--file=' + path, '--url', 'https://store.invalid/']);
+assert.equal(fs.readFileSync(0, 'utf8'), '');
+assert.equal(fs.readFileSync(path, 'utf8'), '<title>Store</title>');
+console.log(JSON.stringify({ title: 'Store', regions: [] }));
+`, { mode: 0o755 });
+      const client = new Plasmate({ binary });
+      const options = { url: 'https://store.invalid/' };
+      assert.equal((await client.compileFile(path, options)).title, 'Store');
+      rmSync(path);
+      await assert.rejects(client.compileFile(path, options), /ENOENT/);
       assert.equal(client.isStarted, false);
     } finally {
       rmSync(directory, { recursive: true, force: true });

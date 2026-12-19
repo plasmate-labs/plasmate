@@ -686,8 +686,18 @@ export class Plasmate extends EventEmitter {
 
   /** Compile local HTML via stdin. The optional URL seeds IDs and is never fetched. */
   compileHtml(html: string, options?: { url?: string }): Promise<Som> {
+    return this.runCompile({ html }, options?.url);
+  }
+
+  /** Compile a local HTML file directly in the native engine, without fetching the URL. */
+  compileFile(path: string, options?: { url?: string }): Promise<Som> {
+    return this.runCompile({ path }, options?.url);
+  }
+
+  private runCompile(input: { html: string } | { path: string }, url?: string): Promise<Som> {
     const args = ['compile'];
-    if (options?.url !== undefined) args.push('--url', options.url);
+    if ('path' in input) args.push(`--file=${input.path}`);
+    if (url !== undefined) args.push('--url', url);
 
     return new Promise((resolve, reject) => {
       const child = execFile(this.binary, args, {
@@ -703,7 +713,7 @@ export class Plasmate extends EventEmitter {
         }
       });
       child.stdin!.on('error', reject);
-      child.stdin!.end(html);
+      child.stdin!.end('html' in input ? input.html : undefined);
     });
   }
 
