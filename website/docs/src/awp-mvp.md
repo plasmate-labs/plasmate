@@ -722,12 +722,18 @@ class PlasmateClient:
     async def connect(self):
         self.ws = await websockets.connect(self.url)
         asyncio.create_task(self._reader())
-        result = await self._request("awp.hello", {
-            "client_name": "plasmate-python",
-            "client_version": "0.1.0",
-            "awp_version": "0.1"
-        })
-        return result
+        try:
+            return await self._request("awp.hello", {
+                "client_name": "plasmate-python",
+                "client_version": "0.1.0",
+                "awp_version": "0.1"
+            }, timeout=5)
+        except asyncio.TimeoutError as exc:
+            await self.ws.close()
+            raise RuntimeError(
+                "No AWP handshake within 5 seconds. Check the server URL and "
+                "start Plasmate with 'plasmate serve --protocol awp'."
+            ) from exc
 
     async def create_session(self, **kwargs) -> str:
         result = await self._request("session.create", kwargs)
@@ -763,20 +769,24 @@ class PlasmateClient:
         })
         return result["data"]
 
-    async def _request(self, method: str, params: dict) -> dict:
+    async def _request(self, method: str, params: dict, *, timeout: float = 30) -> dict:
         msg_id = str(uuid.uuid4())[:8]
         msg = {"id": msg_id, "type": "request", "method": method, "params": params}
         future = asyncio.get_event_loop().create_future()
         self._pending[msg_id] = future
-        await self.ws.send(json.dumps(msg))
-        result = await asyncio.wait_for(future, timeout=30)
-        return result
+        try:
+            await self.ws.send(json.dumps(msg))
+            return await asyncio.wait_for(future, timeout=timeout)
+        finally:
+            self._pending.pop(msg_id, None)
 
     async def _reader(self):
         async for raw in self.ws:
             msg = json.loads(raw)
             if msg.get("type") == "response" and msg.get("id") in self._pending:
-                future = self._pending.pop(msg["id"])
+                future = self._pending[msg["id"]]
+                if future.done():
+                    continue
                 if "error" in msg:
                     future.set_exception(
                         PlasmateError(msg["error"]["code"], msg["error"]["message"])
