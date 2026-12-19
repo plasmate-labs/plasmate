@@ -71,6 +71,23 @@ your PATH. For Node.js, run `npm install plasmate`. For Python, follow the
 [pinned SDK installation](sdk/python/README.md#install) to avoid a first-fetch
 failure in the PyPI release.
 
+### Install on an offline runner
+
+Copy this repository’s `install.sh` to the runner. In a trusted directory
+called `release` beside it, put `checksums.txt` and the binary for the runner
+(for example, `plasmate-x86_64-linux`) from the same
+[GitHub release](https://github.com/plasmate-labs/plasmate/releases).
+Keep the original filenames. From the directory containing the script, run
+
+```sh
+PLASMATE_RELEASE_DIR="$PWD/release" PLASMATE_INSTALL_DIR="$PWD/bin" sh install.sh
+printf '%s\n' '<main>Hello</main>' | ./bin/plasmate compile
+```
+
+The installer checks the binary against the local manifest before running it.
+If either file is missing or the checksum fails, installation stops without
+contacting GitHub.
+
 ## Quick Start
 
 ### Fetch a page and get structured output
