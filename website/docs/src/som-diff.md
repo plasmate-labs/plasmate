@@ -114,7 +114,7 @@ plasmate diff old.json new.json --format summary
 
 | Signal | How |
 |---|---|
-| Price changes | Regex matching $, EUR, GBP, JPY currency patterns in modified text |
+| Price signals | Price-like patterns in modified text on matching element IDs |
 | Content changes | Text modifications in `main` regions |
 | Structural changes | Added/removed regions or elements |
 
@@ -122,20 +122,31 @@ plasmate diff old.json new.json --format summary
 
 ### Competitive price monitoring
 
+Try a single plan with a price increase. Compile both snapshots in the
+same directory as the Quick Start and use `jq` to inspect the changed lines.
+
 ```bash
-#!/bin/bash
-# Run daily via cron
-plasmate fetch https://competitor.com/pricing > /tmp/today.json
-
-if [ -f /var/data/yesterday.json ]; then
-  SUMMARY=$(plasmate diff /var/data/yesterday.json /tmp/today.json --format summary)
-  if echo "$SUMMARY" | grep -q "price change"; then
-    echo "ALERT: $SUMMARY" | mail -s "Competitor price change" team@company.com
-  fi
-fi
-
-cp /tmp/today.json /var/data/yesterday.json
+printf '%s\n' '<main><p>Plan $49.99</p></main>' | plasmate compile > before.json
+printf '%s\n' '<main><p>Plan $59.99</p></main>' | plasmate compile > after.json
+plasmate diff before.json after.json | jq -r '
+  .regions[].element_changes[]? |
+  if .text_change then
+    ["before", .text_change.old], ["after", .text_change.new]
+  elif .change_type == "removed" then ["before", .text]
+  elif .change_type == "added" then ["after", .text]
+  else empty end |
+  select(.[1] | startswith("Plan $")) | @tsv'
 ```
+
+Look for `before` with `Plan $49.99` and `after` with `Plan $59.99`.
+Use `before.json` for both inputs to verify that an unchanged page prints
+nothing.
+
+The paragraph text contributes to its element ID. Changing the price can
+produce a removal and an addition, which leaves `summary.has_price_changes`
+false. The query checks both forms of change for top-level elements in
+existing regions. For a page with several plans, use a distinct prefix for
+each plan so you can tell which price changed.
 
 ### Deploy regression testing
 
@@ -215,9 +226,6 @@ println!("{}", render_summary(&diff.summary));
 ```bash
 # Count changes by type
 plasmate diff old.json new.json | jq '.summary'
-
-# List only price-related element changes
-plasmate diff old.json new.json | jq '[.regions[].element_changes[]? | select(.text_change) | select(.text_change.old | test("[$€£¥]"))]'
 
 # List additions directly inside changed regions
 plasmate diff old.json new.json | jq '[.regions[].element_changes[]? | select(.change_type == "added") | {id, role, text}]'

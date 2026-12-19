@@ -628,8 +628,8 @@ by its element ID and the text “View cart”.</p>
 </tr>
 </thead>
 <tbody><tr>
-<td>Price changes</td>
-<td>Regex matching $, EUR, GBP, JPY currency patterns in modified text</td>
+<td>Price signals</td>
+<td>Price-like patterns in modified text on matching element IDs</td>
 </tr>
 <tr>
 <td>Content changes</td>
@@ -640,19 +640,27 @@ by its element ID and the text “View cart”.</p>
 <td>Added/removed regions or elements</td>
 </tr>
 </tbody></table>
-<h2 id="use-cases">Use Cases</h2><h3 id="competitive-price-monitoring">Competitive price monitoring</h3><pre><code class="language-bash">#!/bin/bash
-# Run daily via cron
-plasmate fetch https://competitor.com/pricing &gt; /tmp/today.json
-
-if [ -f /var/data/yesterday.json ]; then
-  SUMMARY=$(plasmate diff /var/data/yesterday.json /tmp/today.json --format summary)
-  if echo &quot;$SUMMARY&quot; | grep -q &quot;price change&quot;; then
-    echo &quot;ALERT: $SUMMARY&quot; | mail -s &quot;Competitor price change&quot; team@company.com
-  fi
-fi
-
-cp /tmp/today.json /var/data/yesterday.json
+<h2 id="use-cases">Use Cases</h2><h3 id="competitive-price-monitoring">Competitive price monitoring</h3><p>Try a single plan with a price increase. Compile both snapshots in the
+same directory as the Quick Start and use <code>jq</code> to inspect the changed lines.</p>
+<pre><code class="language-bash">printf &#39;%s\n&#39; &#39;&lt;main&gt;&lt;p&gt;Plan $49.99&lt;/p&gt;&lt;/main&gt;&#39; | plasmate compile &gt; before.json
+printf &#39;%s\n&#39; &#39;&lt;main&gt;&lt;p&gt;Plan $59.99&lt;/p&gt;&lt;/main&gt;&#39; | plasmate compile &gt; after.json
+plasmate diff before.json after.json | jq -r &#39;
+  .regions[].element_changes[]? |
+  if .text_change then
+    [&quot;before&quot;, .text_change.old], [&quot;after&quot;, .text_change.new]
+  elif .change_type == &quot;removed&quot; then [&quot;before&quot;, .text]
+  elif .change_type == &quot;added&quot; then [&quot;after&quot;, .text]
+  else empty end |
+  select(.[1] | startswith(&quot;Plan $&quot;)) | @tsv&#39;
 </code></pre>
+<p>Look for <code>before</code> with <code>Plan $49.99</code> and <code>after</code> with <code>Plan $59.99</code>.
+Use <code>before.json</code> for both inputs to verify that an unchanged page prints
+nothing.</p>
+<p>The paragraph text contributes to its element ID. Changing the price can
+produce a removal and an addition, which leaves <code>summary.has_price_changes</code>
+false. The query checks both forms of change for top-level elements in
+existing regions. For a page with several plans, use a distinct prefix for
+each plan so you can tell which price changed.</p>
 <h3 id="deploy-regression-testing">Deploy regression testing</h3><p>Save this as <code>check-removals.sh</code> beside the Quick Start snapshots. It uses
 <code>jq</code> to check for removed elements or entire regions. A missing or invalid
 snapshot also fails the check, so a failed capture cannot pass as a clean deploy.</p>
@@ -709,9 +717,6 @@ println!(&quot;{}&quot;, render_summary(&amp;diff.summary));
 </code></pre>
 <h2 id="jq-recipes">jq Recipes</h2><pre><code class="language-bash"># Count changes by type
 plasmate diff old.json new.json | jq &#39;.summary&#39;
-
-# List only price-related element changes
-plasmate diff old.json new.json | jq &#39;[.regions[].element_changes[]? | select(.text_change) | select(.text_change.old | test(&quot;[$€£¥]&quot;))]&#39;
 
 # List additions directly inside changed regions
 plasmate diff old.json new.json | jq &#39;[.regions[].element_changes[]? | select(.change_type == &quot;added&quot;) | {id, role, text}]&#39;
