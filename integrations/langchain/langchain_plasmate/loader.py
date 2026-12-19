@@ -61,27 +61,33 @@ class PlasmateSOMLoader(BaseLoader):
                 kwargs["selector"] = self.selector
 
             som = self.client.fetch_page(url, **kwargs)
-            text = som_to_text(som)
-            meta = som.get("meta", {})
+            yield som_to_document(som, fallback_url=url)
 
-            metadata: dict[str, Any] = {
-                "url": som.get("url", url),
-                "title": som.get("title", ""),
-                "lang": som.get("lang", "en"),
-                "html_bytes": meta.get("html_bytes", 0),
-                "som_bytes": meta.get("som_bytes", 0),
-                "element_count": meta.get("element_count", 0),
-                "interactive_count": meta.get("interactive_count", 0),
-            }
 
-            # Include structured data fields when present
-            sd = som.get("structured_data")
-            if sd:
-                if sd.get("meta", {}).get("description"):
-                    metadata["description"] = sd["meta"]["description"]
-                if sd.get("open_graph"):
-                    metadata["open_graph"] = sd["open_graph"]
-                if sd.get("json_ld"):
-                    metadata["json_ld"] = sd["json_ld"]
+def som_to_document(som: dict[str, Any], *, fallback_url: str = "") -> Document:
+    """Convert a compiled or fetched SOM into a LangChain document without I/O."""
+    text = som_to_text(som)
 
-            yield Document(page_content=text, metadata=metadata)
+    meta = som.get("meta", {})
+
+    metadata: dict[str, Any] = {
+        "url": som.get("url", fallback_url),
+        "title": som.get("title", ""),
+        "lang": som.get("lang", "en"),
+        "html_bytes": meta.get("html_bytes", 0),
+        "som_bytes": meta.get("som_bytes", 0),
+        "element_count": meta.get("element_count", 0),
+        "interactive_count": meta.get("interactive_count", 0),
+    }
+
+    # Include structured data fields when present
+    sd = som.get("structured_data")
+    if sd:
+        if sd.get("meta", {}).get("description"):
+            metadata["description"] = sd["meta"]["description"]
+        if sd.get("open_graph"):
+            metadata["open_graph"] = sd["open_graph"]
+        if sd.get("json_ld"):
+            metadata["json_ld"] = sd["json_ld"]
+
+    return Document(page_content=text, metadata=metadata)

@@ -17,7 +17,7 @@ Document loader::
     docs = PlasmateSOMLoader(["https://example.com"]).load()
 """
 
-from .loader import PlasmateSOMLoader
+from .loader import PlasmateSOMLoader, som_to_document
 from .som_output import (
     action_target_index,
     find_action_target,
@@ -46,6 +46,7 @@ __all__ = [
     "find_action_targets_by_action",
     "find_action_targets_by_role",
     "get_plasmate_tools",
+    "som_to_document",
     "som_to_text",
 ]
 __version__ = "0.5.0"
