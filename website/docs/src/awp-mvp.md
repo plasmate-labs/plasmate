@@ -697,6 +697,14 @@ Start Plasmate with `plasmate serve --protocol awp --port 19223` in the
 first terminal and run `python examples/plasmate_client.py --port 19223`
 in the second. Use the same free port in both commands.
 
+To try your own public page, pass its URL in quotes so the shell preserves
+query parameters. For links without text, the example prints the destination
+when available.
+
+```sh
+python examples/plasmate_client.py --url 'https://docs.plasmate.app/awp-mvp'
+```
+
 ```python
 """
 plasmate_client.py - AWP v0.1 Python client
@@ -809,12 +817,15 @@ class PlasmateError(Exception):
 
 
 # --- Quick test ---
-async def main(port: int = 9222):
+DEFAULT_URL = "https://news.ycombinator.com"
+
+
+async def main(port: int = 9222, url: str = DEFAULT_URL):
     client = PlasmateClient(f"ws://127.0.0.1:{port}")
     await client.connect()
     session = await client.create_session()
 
-    nav = await client.navigate(session, "https://news.ycombinator.com")
+    nav = await client.navigate(session, url)
     print(f"Loaded {nav['url']} ({nav['html_bytes']} bytes HTML, {nav['pipeline_ms']}ms)")
 
     som = await client.observe(session)
@@ -826,17 +837,20 @@ async def main(port: int = 9222):
         "stories": {"role": "link", "all": True, "props": ["text", "href"]}
     })
     for link in links.get("stories", [])[:5]:
-        print(f"  - {link['text'][:60]}")
+        label = link.get("text") or link.get("href") or "(unlabeled link)"
+        print(f"  - {label[:60]}")
 
     await client.close_session(session)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run the local Plasmate AWP example.")
     parser.add_argument("--port", type=int, default=9222, help="Local AWP server port (default 9222)")
+    parser.add_argument("--url", default=DEFAULT_URL,
+                        help="Page to navigate to (default Hacker News)")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")
-    asyncio.run(main(args.port))
+    asyncio.run(main(args.port, args.url))
 ```
 
 ---

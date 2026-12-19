@@ -1195,6 +1195,11 @@ python examples/plasmate_client.py
 Start Plasmate with <code>plasmate serve --protocol awp --port 19223</code> in the
 first terminal and run <code>python examples/plasmate_client.py --port 19223</code>
 in the second. Use the same free port in both commands.</p>
+<p>To try your own public page, pass its URL in quotes so the shell preserves
+query parameters. For links without text, the example prints the destination
+when available.</p>
+<pre><code class="language-sh">python examples/plasmate_client.py --url &#39;https://docs.plasmate.app/awp-mvp&#39;
+</code></pre>
 <pre><code class="language-python">&quot;&quot;&quot;
 plasmate_client.py - AWP v0.1 Python client
 
@@ -1306,12 +1311,15 @@ class PlasmateError(Exception):
 
 
 # --- Quick test ---
-async def main(port: int = 9222):
+DEFAULT_URL = &quot;https://news.ycombinator.com&quot;
+
+
+async def main(port: int = 9222, url: str = DEFAULT_URL):
     client = PlasmateClient(f&quot;ws://127.0.0.1:{port}&quot;)
     await client.connect()
     session = await client.create_session()
 
-    nav = await client.navigate(session, &quot;https://news.ycombinator.com&quot;)
+    nav = await client.navigate(session, url)
     print(f&quot;Loaded {nav[&#39;url&#39;]} ({nav[&#39;html_bytes&#39;]} bytes HTML, {nav[&#39;pipeline_ms&#39;]}ms)&quot;)
 
     som = await client.observe(session)
@@ -1323,17 +1331,20 @@ async def main(port: int = 9222):
         &quot;stories&quot;: {&quot;role&quot;: &quot;link&quot;, &quot;all&quot;: True, &quot;props&quot;: [&quot;text&quot;, &quot;href&quot;]}
     })
     for link in links.get(&quot;stories&quot;, [])[:5]:
-        print(f&quot;  - {link[&#39;text&#39;][:60]}&quot;)
+        label = link.get(&quot;text&quot;) or link.get(&quot;href&quot;) or &quot;(unlabeled link)&quot;
+        print(f&quot;  - {label[:60]}&quot;)
 
     await client.close_session(session)
 
 if __name__ == &quot;__main__&quot;:
     parser = argparse.ArgumentParser(description=&quot;Run the local Plasmate AWP example.&quot;)
     parser.add_argument(&quot;--port&quot;, type=int, default=9222, help=&quot;Local AWP server port (default 9222)&quot;)
+    parser.add_argument(&quot;--url&quot;, default=DEFAULT_URL,
+                        help=&quot;Page to navigate to (default Hacker News)&quot;)
     args = parser.parse_args()
     if not 1 &lt;= args.port &lt;= 65535:
         parser.error(&quot;--port must be between 1 and 65535&quot;)
-    asyncio.run(main(args.port))
+    asyncio.run(main(args.port, args.url))
 </code></pre>
 <hr>
 <h2 id="benchmark-harness-specification">9. Benchmark Harness Specification</h2><p>The PoC MUST ship with a benchmark tool.</p>
