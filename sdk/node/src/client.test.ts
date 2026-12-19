@@ -19,6 +19,32 @@ describe('SDK version', () => {
   });
 });
 
+describe('compileHtml', () => {
+  it('compiles saved HTML without starting MCP', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'plasmate-compile-'));
+    const binary = join(directory, 'local engine');
+    try {
+      writeFileSync(binary, `#!/usr/bin/env node
+const assert = require('node:assert/strict');
+assert.deepEqual(process.argv.slice(2), ['compile', '--url', 'https://store.invalid/']);
+assert.equal(require('node:fs').readFileSync(0, 'utf8'), '<title>Café</title>');
+console.log(JSON.stringify({ title: 'Café', regions: [] }));
+`, { mode: 0o755 });
+      const client = new Plasmate({ binary });
+      const som = await client.compileHtml('<title>Café</title>', { url: 'https://store.invalid/' });
+      assert.equal(som.title, 'Café');
+      assert.equal(client.isStarted, false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects when the native engine is missing', async () => {
+    const client = new Plasmate({ binary: '/missing/plasmate' });
+    await assert.rejects(client.compileHtml('<main>Store</main>'), { code: 'ENOENT' });
+  });
+});
+
 describe('read selectors', () => {
   it('forwards selector options through fetch and text reads', async () => {
     const browser = new Plasmate({ binary: 'unused' });

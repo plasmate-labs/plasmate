@@ -23,7 +23,7 @@
  * ```
  */
 
-import { ChildProcess, spawn } from 'child_process';
+import { ChildProcess, execFile, spawn } from 'child_process';
 import { createInterface, Interface } from 'readline';
 import { EventEmitter } from 'events';
 
@@ -683,6 +683,29 @@ export class Plasmate extends EventEmitter {
   }
 
   // ---- Stateless Tools ----
+
+  /** Compile local HTML via stdin. The optional URL seeds IDs and is never fetched. */
+  compileHtml(html: string, options?: { url?: string }): Promise<Som> {
+    const args = ['compile'];
+    if (options?.url !== undefined) args.push('--url', options.url);
+
+    return new Promise((resolve, reject) => {
+      const child = execFile(this.binary, args, {
+        timeout: this.timeout,
+        maxBuffer: 16 * 1024 * 1024,
+        encoding: 'utf8',
+      }, (error, stdout) => {
+        if (error) return reject(error);
+        try {
+          resolve(JSON.parse(stdout));
+        } catch {
+          reject(new Error('plasmate compile returned invalid JSON'));
+        }
+      });
+      child.stdin!.on('error', reject);
+      child.stdin!.end(html);
+    });
+  }
 
   /**
    * Convenience alias for `fetchPage` — fetch a page and return its typed SOM.

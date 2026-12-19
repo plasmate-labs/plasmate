@@ -50,6 +50,28 @@ main().catch(error => {
 Run `node first-page.cjs`. Look for the Plasmate page title and a count of
 regions extracted from the HTML. The count can change as the site evolves.
 
+### Try saved HTML offline from a source checkout
+
+With the native engine on PATH, run the following from `sdk/node` in this
+repository using Node.js 22. The published `plasmate@0.4.0` package does
+not include `compileHtml`.
+
+```bash
+npm ci
+npx tsc
+node --input-type=commonjs <<'JS'
+const { Plasmate } = require('./dist/index.js');
+const html = '<title>Store</title><main><a href="/cart">View cart</a></main>';
+new Plasmate().compileHtml(html, { url: 'https://store.invalid/' })
+  .then(som => console.log(som.title, som.regions[0].elements[0].attrs.href));
+JS
+```
+
+Expect `Store /cart`. To use your own file, replace the HTML string with
+`require('node:fs').readFileSync('page.html', 'utf8')`. The optional URL
+is used for stable IDs. The engine reads stdin without visiting the URL
+or starting an MCP session. Output is limited to 16 MiB.
+
 ## API
 
 This reference describes the repository source. The published `plasmate@0.4.0`
