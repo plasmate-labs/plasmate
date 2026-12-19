@@ -27,6 +27,40 @@ python -m pip install ./sdk/python ./integrations/langchain
 
 ## Quick Start
 
+### Create your first LangChain document offline
+
+From the checkout, run this in the same virtual environment. The native
+compiler reads HTML from stdin. The URL identifies the source in the
+document metadata and is never fetched.
+
+```sh
+printf '%s\n' '<title>Catalog</title><main><p>Desk lamp</p></main>' |
+  plasmate compile --url https://example.org/catalog |
+  python integrations/langchain/example.py --som -
+```
+
+Look for `https://example.org/catalog`, `Page: Catalog` and `Desk lamp`.
+To reuse a saved page across runs, compile it once and pass the JSON file
+to the example.
+
+```sh
+plasmate compile --file page.html --url https://example.org/catalog > catalog.json
+python integrations/langchain/example.py --som catalog.json
+```
+
+In your own code, use the same conversion as `PlasmateSOMLoader`. Both
+keep every table row present in the SOM for indexing. The fetch tool
+previews only the first three rows of each table.
+
+```python
+import json
+from langchain_plasmate import som_to_document
+
+with open("catalog.json", encoding="utf-8") as source:
+    doc = som_to_document(json.load(source))
+print(doc.page_content)
+```
+
 ### Fetch a page without a model or API key
 
 ```python

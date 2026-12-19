@@ -4,6 +4,7 @@
 From the repository root with the native plasmate executable on PATH:
     python -m pip install ./sdk/python ./integrations/langchain
     python integrations/langchain/example.py
+    plasmate compile --file page.html | python integrations/langchain/example.py --som -
 
 For the optional agent, configure OPENAI_API_KEY and run:
     python -m pip install "langchain>=1,<2" langchain-openai
@@ -11,8 +12,9 @@ For the optional agent, configure OPENAI_API_KEY and run:
 """
 
 import argparse
+import json
 
-from langchain_plasmate import PlasmateFetchTool, PlasmateSOMLoader
+from langchain_plasmate import PlasmateFetchTool, PlasmateSOMLoader, som_to_document
 from plasmate import Plasmate
 
 GUIDE = "https://docs.plasmate.app/integration-langchain"
@@ -20,8 +22,25 @@ GUIDE = "https://docs.plasmate.app/integration-langchain"
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--agent", action="store_true", help="Use a paid OpenAI model")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--som", type=argparse.FileType("r", encoding="utf-8"), metavar="FILE",
+        help="Read compiled SOM JSON offline from a file or - for stdin",
+    )
+    mode.add_argument("--agent", action="store_true", help="Use a paid OpenAI model")
     args = parser.parse_args()
+
+    if args.som is not None:
+        try:
+            som = json.load(args.som)
+        except (ValueError, OSError) as exc:
+            parser.error(f"Cannot read SOM JSON: {exc}")
+        if not isinstance(som, dict) or not isinstance(som.get("regions"), list):
+            parser.error("Expected SOM JSON from plasmate compile")
+        doc = som_to_document(som)
+        print(doc.metadata["url"])
+        print(doc.page_content)
+        return
 
     with Plasmate() as client:
         fetch = PlasmateFetchTool(client=client)
