@@ -266,7 +266,7 @@ Fetches a URL and compiles the HTML into a SOM.
     "content_type": "text/html",
     "html_bytes": 42891,
     "som_ready": true,
-    "load_ms": 312
+    "pipeline_ms": 312
   }
 }
 ```
@@ -644,7 +644,7 @@ This is acceptable for static and server-rendered pages. SPA-driven changes (v0.
 
 ```
 -> {"id":"3","type":"request","method":"page.navigate","params":{"session_id":"s_1","url":"https://news.ycombinator.com"}}
-<- {"id":"3","type":"response","result":{"url":"https://news.ycombinator.com","status":200,"content_type":"text/html; charset=utf-8","html_bytes":42891,"som_ready":true,"load_ms":287}}
+<- {"id":"3","type":"response","result":{"url":"https://news.ycombinator.com","status":200,"content_type":"text/html; charset=utf-8","html_bytes":42891,"som_ready":true,"pipeline_ms":287}}
 ```
 
 **Step 4: Observe**
@@ -674,11 +674,42 @@ After navigation, `page.observe` would return the SOM for the new page.
 
 ## 8. Python Client Example
 
-This is the reference client implementation that ships with the PoC.
+[Install Plasmate](install), then start the server in AWP mode. The Python
+client sends an AWP handshake, which a CDP server cannot handle.
+
+```sh
+plasmate serve --protocol awp
+```
+
+In a second terminal, run the example from the repository root with Python
+3.10 or newer. The script requests Hacker News and prints page statistics
+and up to five links.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install websockets==16.0
+python examples/plasmate_client.py
+```
+
+If Chrome or another service already uses port 9222, leave it running.
+Start Plasmate with `plasmate serve --protocol awp --port 19223` in the
+first terminal and run `python examples/plasmate_client.py --port 19223`
+in the second. Use the same free port in both commands.
+
+To try your own public page, pass its URL in quotes so the shell preserves
+query parameters. For links without text, the example prints the destination
+when available.
+
+```sh
+python examples/plasmate_client.py --url 'https://docs.plasmate.app/awp-mvp'
+```
 
 ```python
 """
 plasmate_client.py - AWP v0.1 Python client
+
+Start the server with plasmate serve --protocol awp and install websockets.
 
 Usage:
     client = PlasmateClient("ws://127.0.0.1:9222")
@@ -689,6 +720,7 @@ Usage:
     print(json.dumps(som, indent=2))
 """
 
+import argparse
 import asyncio
 import json
 import uuid
@@ -704,12 +736,18 @@ class PlasmateClient:
     async def connect(self):
         self.ws = await websockets.connect(self.url)
         asyncio.create_task(self._reader())
-        result = await self._request("awp.hello", {
-            "client_name": "plasmate-python",
-            "client_version": "0.1.0",
-            "awp_version": "0.1"
-        })
-        return result
+        try:
+            return await self._request("awp.hello", {
+                "client_name": "plasmate-python",
+                "client_version": "0.1.0",
+                "awp_version": "0.1"
+            }, timeout=5)
+        except asyncio.TimeoutError as exc:
+            await self.ws.close()
+            raise RuntimeError(
+                "No AWP handshake within 5 seconds. Check the server URL and "
+                "start Plasmate with 'plasmate serve --protocol awp'."
+            ) from exc
 
     async def create_session(self, **kwargs) -> str:
         result = await self._request("session.create", kwargs)
@@ -745,20 +783,24 @@ class PlasmateClient:
         })
         return result["data"]
 
-    async def _request(self, method: str, params: dict) -> dict:
+    async def _request(self, method: str, params: dict, *, timeout: float = 30) -> dict:
         msg_id = str(uuid.uuid4())[:8]
         msg = {"id": msg_id, "type": "request", "method": method, "params": params}
         future = asyncio.get_event_loop().create_future()
         self._pending[msg_id] = future
-        await self.ws.send(json.dumps(msg))
-        result = await asyncio.wait_for(future, timeout=30)
-        return result
+        try:
+            await self.ws.send(json.dumps(msg))
+            return await asyncio.wait_for(future, timeout=timeout)
+        finally:
+            self._pending.pop(msg_id, None)
 
     async def _reader(self):
         async for raw in self.ws:
             msg = json.loads(raw)
             if msg.get("type") == "response" and msg.get("id") in self._pending:
-                future = self._pending.pop(msg["id"])
+                future = self._pending[msg["id"]]
+                if future.done():
+                    continue
                 if "error" in msg:
                     future.set_exception(
                         PlasmateError(msg["error"]["code"], msg["error"]["message"])
@@ -775,31 +817,40 @@ class PlasmateError(Exception):
 
 
 # --- Quick test ---
-async def main():
-    client = PlasmateClient()
+DEFAULT_URL = "https://news.ycombinator.com"
+
+
+async def main(port: int = 9222, url: str = DEFAULT_URL):
+    client = PlasmateClient(f"ws://127.0.0.1:{port}")
     await client.connect()
     session = await client.create_session()
 
-    nav = await client.navigate(session, "https://news.ycombinator.com")
-    print(f"Loaded {nav['url']} ({nav['html_bytes']} bytes HTML, {nav['load_ms']}ms)")
+    nav = await client.navigate(session, url)
+    print(f"Loaded {nav['url']} ({nav['html_bytes']} bytes HTML, {nav['pipeline_ms']}ms)")
 
     som = await client.observe(session)
     print(f"SOM: {som['meta']['som_bytes']} bytes, "
           f"{som['meta']['element_count']} elements, "
           f"{som['meta']['interactive_count']} interactive")
 
-    print(f"\nToken ratio: {som['meta']['html_bytes'] / som['meta']['som_bytes']:.1f}x reduction")
-
     links = await client.extract(session, {
         "stories": {"role": "link", "all": True, "props": ["text", "href"]}
     })
     for link in links.get("stories", [])[:5]:
-        print(f"  - {link['text'][:60]}")
+        label = link.get("text") or link.get("href") or "(unlabeled link)"
+        print(f"  - {label[:60]}")
 
     await client.close_session(session)
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description="Run the local Plasmate AWP example.")
+    parser.add_argument("--port", type=int, default=9222, help="Local AWP server port (default 9222)")
+    parser.add_argument("--url", default=DEFAULT_URL,
+                        help="Page to navigate to (default Hacker News)")
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("--port must be between 1 and 65535")
+    asyncio.run(main(args.port, args.url))
 ```
 
 ---
