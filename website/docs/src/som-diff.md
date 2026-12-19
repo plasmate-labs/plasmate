@@ -4,88 +4,66 @@ Compare two SOM snapshots and get a structured report of what changed. Useful fo
 
 ## Quick Start
 
+[Install Plasmate](install), then run these commands in an empty directory.
+They compile two versions of a store page locally. The second version is
+missing the link to the cart. Both snapshots use the same page URL for
+element IDs. The compiler reads HTML from stdin without visiting the URL.
+
 ```bash
-# Capture a baseline
-plasmate fetch https://example.com/pricing > baseline.json
-
-# ... time passes, the page changes ...
-
-# Capture again
-plasmate fetch https://example.com/pricing > current.json
-
-# See what changed
-plasmate diff baseline.json current.json
+printf '%s\n' '<main><h1>Store</h1><a href="/cart">View cart</a></main>' |
+  plasmate compile --url https://example.com/ > old.json
+printf '%s\n' '<main><h1>Store</h1></main>' |
+  plasmate compile --url https://example.com/ > new.json
+plasmate diff old.json new.json --format summary
 ```
+
+Expect `1 removed`. Compare `old.json` with itself to check the baseline.
+
+```bash
+plasmate diff old.json old.json --format summary
+```
+
+This prints `no changes`. To check your own deployment, replace the two
+HTML snippets with saved versions of the same page.
 
 ## Output Formats
 
 ### JSON (default)
 
-Full structured diff, machine-readable. Pipe to `jq` or feed to another tool.
-
 ```bash
 plasmate diff old.json new.json
 ```
 
-```json
-{
-  "page": {
-    "title_change": { "old": "Pricing - Acme", "new": "Pricing - Acme Corp" }
-  },
-  "regions": [...],
-  "elements": [
-    {
-      "id": "e_a3f2b1",
-      "change_type": "modified",
-      "role": null,
-      "text_change": { "old": "$49.99/mo", "new": "$59.99/mo" }
-    },
-    {
-      "id": "e_b7c4d2",
-      "change_type": "added",
-      "role": "button",
-      "text": "Start Free Trial"
-    }
-  ],
-  "summary": {
-    "total_changes": 3,
-    "elements_added": 1,
-    "elements_modified": 1,
-    "has_price_changes": true
-  }
-}
+Look for `summary.elements_removed` to get the count. To identify the
+missing link, inspect the affected region's `element_changes` array.
+With [jq](https://jqlang.org/), extract the label and destination together.
+
+```bash
+plasmate diff old.json new.json |
+  jq -r '.regions[].element_changes[]? | select(.change_type == "removed" and .role == "link") | [.text, .attrs.href] | @tsv'
 ```
 
-### Human-readable text
+The result is `View cart` and `/cart` separated by a tab.
 
-Colored diff output with content previews.
+### Human-readable text
 
 ```bash
 plasmate diff old.json new.json --format text
 ```
 
-```
-Page changes:
-  Title: "Pricing - Acme" → "Pricing - Acme Corp"
-
-[~] Region r_main
-  [~] Element e_a3f2b1
-      Text: "$49.99/mo" → "$59.99/mo"
-  [+] button e_b7c4d2 "Start Free Trial"
-
-1 added, 0 removed, 1 modified, price change detected
-```
+Find the line marked `[-]` under `r_main`. It identifies the removed link
+by its element ID and the text “View cart”.
 
 ### One-line summary
 
-For scripts, cron output, or Slack alerts.
+For a deployment check, use the summary to see how many elements changed.
 
 ```bash
 plasmate diff old.json new.json --format summary
 ```
 
 ```
-1 added, 0 removed, 1 modified, price change detected
+1 removed
 ```
 
 ## Options
@@ -136,7 +114,7 @@ plasmate diff old.json new.json --format summary
 
 | Signal | How |
 |---|---|
-| Price changes | Regex matching $, EUR, GBP, JPY currency patterns in modified text |
+| Price signals | Price-like patterns in modified text on matching element IDs |
 | Content changes | Text modifications in `main` regions |
 | Structural changes | Added/removed regions or elements |
 
@@ -144,36 +122,61 @@ plasmate diff old.json new.json --format summary
 
 ### Competitive price monitoring
 
+Try a single plan with a price increase. Compile both snapshots in the
+same directory as the Quick Start and use `jq` to inspect the changed lines.
+
 ```bash
-#!/bin/bash
-# Run daily via cron
-plasmate fetch https://competitor.com/pricing > /tmp/today.json
-
-if [ -f /var/data/yesterday.json ]; then
-  SUMMARY=$(plasmate diff /var/data/yesterday.json /tmp/today.json --format summary)
-  if echo "$SUMMARY" | grep -q "price change"; then
-    echo "ALERT: $SUMMARY" | mail -s "Competitor price change" team@company.com
-  fi
-fi
-
-cp /tmp/today.json /var/data/yesterday.json
+printf '%s\n' '<main><p>Plan $49.99</p></main>' | plasmate compile > before.json
+printf '%s\n' '<main><p>Plan $59.99</p></main>' | plasmate compile > after.json
+plasmate diff before.json after.json | jq -r '
+  .regions[].element_changes[]? |
+  if .text_change then
+    ["before", .text_change.old], ["after", .text_change.new]
+  elif .change_type == "removed" then ["before", .text]
+  elif .change_type == "added" then ["after", .text]
+  else empty end |
+  select(.[1] | startswith("Plan $")) | @tsv'
 ```
+
+Look for `before` with `Plan $49.99` and `after` with `Plan $59.99`.
+Use `before.json` for both inputs to verify that an unchanged page prints
+nothing.
+
+The paragraph text contributes to its element ID. Changing the price can
+produce a removal and an addition, which leaves `summary.has_price_changes`
+false. The query checks both forms of change for top-level elements in
+existing regions. For a page with several plans, use a distinct prefix for
+each plan so you can tell which price changed.
 
 ### Deploy regression testing
 
+Save this as `check-removals.sh` beside the Quick Start snapshots. It uses
+`jq` to check for removed elements or entire regions. A missing or invalid
+snapshot also fails the check, so a failed capture cannot pass as a clean deploy.
+
 ```bash
-# Before deploy: capture baseline
-plasmate fetch https://staging.example.com > pre-deploy.json
-
-# Deploy happens...
-
-# After deploy: compare
-DIFF=$(plasmate diff pre-deploy.json <(plasmate fetch https://staging.example.com) --format summary)
-if echo "$DIFF" | grep -q "removed"; then
-  echo "WARNING: Content removed after deploy: $DIFF"
-  exit 1
-fi
+#!/usr/bin/env bash
+set -eu
+report=$(plasmate diff "$1" "$2")
+printf '%s\n' "$report" | jq -e '
+  .summary |
+  if .elements_removed == 0 and .regions_removed == 0 then
+    "No removals"
+  else
+    error("Check removals: \(.elements_removed) elements, \(.regions_removed) regions")
+  end'
 ```
+
+Run the control first, then simulate the broken deployment.
+
+```bash
+bash check-removals.sh old.json old.json
+bash check-removals.sh old.json new.json
+```
+
+The first command succeeds. The second exits with a nonzero status because
+the cart link disappeared. In CI, pass the baseline and candidate snapshots
+as the first and second arguments.
 
 ### Terms of service tracking
 
@@ -197,26 +200,38 @@ This means the diff correctly handles:
 
 ## Programmatic Usage (Rust)
 
-```rust
-use plasmate::som::diff::{diff_soms, render_text, render_summary};
-use plasmate::som::types::Som;
+Use the two Quick Start files to check that your Rust code sees the same
+missing cart link as the CLI. With Git and Rust 1.88 or newer installed,
+run these commands from the directory containing `old.json` and `new.json`.
 
-let old: Som = serde_json::from_str(&old_json)?;
-let new: Som = serde_json::from_str(&new_json)?;
-
-let diff = diff_soms(&old, &new, false);
-
-// Check for price changes
-if diff.summary.has_price_changes {
-    alert("Price change detected!");
-}
-
-// Get human-readable output
-println!("{}", render_text(&diff));
-
-// One-liner
-println!("{}", render_summary(&diff.summary));
+```bash
+git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+cargo run --locked --manifest-path plasmate/Cargo.toml --example som_diff
 ```
+
+The first build downloads dependencies including V8. Expect `1 removed`.
+Cargo runs the example in your current directory, so the snapshots can
+stay outside the clone.
+
+Here is the complete example from `examples/som_diff.rs`.
+
+```rust
+use plasmate::som::diff::{diff_soms, render_summary};
+use plasmate::som::types::Som;
+use std::fs::File;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let old: Som = serde_json::from_reader(File::open("old.json")?)?;
+    let new: Som = serde_json::from_reader(File::open("new.json")?)?;
+    let diff = diff_soms(&old, &new, false);
+    println!("{}", render_summary(&diff.summary));
+    Ok(())
+}
+```
+
+To use the result in a deployment check, read `diff.summary.elements_removed`
+and `diff.summary.regions_removed` directly. The example propagates file and
+JSON errors so a failed capture exits with a nonzero status.
 
 ## jq Recipes
 
@@ -224,11 +239,8 @@ println!("{}", render_summary(&diff.summary));
 # Count changes by type
 plasmate diff old.json new.json | jq '.summary'
 
-# List only price-related element changes
-plasmate diff old.json new.json | jq '[.elements[] | select(.text_change) | select(.text_change.old | test("[$€£¥]"))]'
-
-# Get all added elements with their content
-plasmate diff old.json new.json | jq '[.elements[] | select(.change_type == "added") | {id, role, text}]'
+# List additions directly inside changed regions
+plasmate diff old.json new.json | jq '[.regions[].element_changes[]? | select(.change_type == "added") | {id, role, text}]'
 
 # Check if anything changed (exit code)
 plasmate diff old.json new.json | jq -e '.summary.total_changes > 0' > /dev/null
