@@ -71,6 +71,23 @@ printf '%s\n' '<main><a href="/orders/42">Track order</a></main>' |
   python integrations/browser-use/examples/offline_context.py - --url https://shop.example/orders
 ```
 
+### Read a link from saved HTML in Python
+
+Use `extract_from_html()` to inspect the same SOM dictionary shape as
+`extract()` without a network request. This example reads the first link
+from a one-link fixture and prints `Track order /orders/42`.
+
+```python
+from plasmate_browser_use import PlasmateExtractor
+
+som = PlasmateExtractor().extract_from_html(
+    '<main><a href="/orders/42">Track order</a></main>',
+    url="https://shop.example/orders",
+)
+link = som["regions"][0]["elements"][0]
+print(link["text"], link["attrs"]["href"])
+```
+
 ### Basic extraction
 
 ```python
