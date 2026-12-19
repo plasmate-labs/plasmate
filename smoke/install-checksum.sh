@@ -48,6 +48,15 @@ SH
     PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log"
     test "$("$work/plasmate" --version)" = 'plasmate 0.5.1'
     rm "$work/executed"
+    # The release workflow generates checksums before GitHub flattens assets.
+    staged="$work/staged artifacts"
+    mkdir -p "$staged/$artifact"
+    cp "$work/cli" "$staged/$artifact/$artifact"
+    printf '%s  %s/%s\n' "$digest" "$artifact" "$artifact" > "$staged/checksums.txt"
+    PLASMATE_RELEASE_DIR="$staged" sh "$work/run" > "$work/log"
+    cmp "$work/cli" "$work/plasmate"
+    test -e "$work/executed"
+    rm "$work/executed"
     echo damaged >> "$bundle/$artifact"
     if PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log" 2>&1; then
         exit 1

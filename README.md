@@ -77,7 +77,12 @@ Copy this repository’s `install.sh` to the runner. In a trusted directory
 called `release` beside it, put `checksums.txt` and the binary for the runner
 (for example, `plasmate-x86_64-linux`) from the same
 [GitHub release](https://github.com/plasmate-labs/plasmate/releases).
-Keep the original filenames. From the directory containing the script, run
+Keep the original filenames. If you have the release workflow’s staged
+artifacts, you can also point `PLASMATE_RELEASE_DIR` at the directory containing
+`checksums.txt` and leave the binary in its subdirectory (for example,
+`plasmate-x86_64-linux/plasmate-x86_64-linux`).
+
+From the directory containing the script, run
 
 ```sh
 PLASMATE_RELEASE_DIR="$PWD/release" PLASMATE_INSTALL_DIR="$PWD/bin" sh install.sh

@@ -104,7 +104,12 @@ main() {
     trap 'rm -f "$tmp" "$manifest"' EXIT
     if [ -n "$release_dir" ]; then
         info "Installing from $release_dir..."
-        cat < "$release_dir/$artifact" > "$tmp" || error "Cannot read $artifact from $release_dir."
+        # The release workflow stages each binary in a same-named directory.
+        local asset="$release_dir/$artifact"
+        if [ -d "$asset" ]; then
+            asset="$asset/$artifact"
+        fi
+        cat < "$asset" > "$tmp" || error "Cannot read $artifact from $release_dir."
         cat < "$release_dir/checksums.txt" > "$manifest" || error "Cannot read checksums.txt from $release_dir."
     else
         info "Downloading ${url}..."
