@@ -696,25 +696,31 @@ fi
 <li>Pages that reorder content (same IDs, different positions)</li>
 <li>Minor markup changes that do not affect semantic content</li>
 </ul>
-<h2 id="programmatic-usage-rust">Programmatic Usage (Rust)</h2><pre><code class="language-rust">use plasmate::som::diff::{diff_soms, render_text, render_summary};
-use plasmate::som::types::Som;
-
-let old: Som = serde_json::from_str(&amp;old_json)?;
-let new: Som = serde_json::from_str(&amp;new_json)?;
-
-let diff = diff_soms(&amp;old, &amp;new, false);
-
-// Check for price changes
-if diff.summary.has_price_changes {
-    alert(&quot;Price change detected!&quot;);
-}
-
-// Get human-readable output
-println!(&quot;{}&quot;, render_text(&amp;diff));
-
-// One-liner
-println!(&quot;{}&quot;, render_summary(&amp;diff.summary));
+<h2 id="programmatic-usage-rust">Programmatic Usage (Rust)</h2><p>Use the two Quick Start files to check that your Rust code sees the same
+missing cart link as the CLI. With Git and Rust 1.88 or newer installed,
+run these commands from the directory containing <code>old.json</code> and <code>new.json</code>.</p>
+<pre><code class="language-bash">git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+cargo run --locked --manifest-path plasmate/Cargo.toml --example som_diff
 </code></pre>
+<p>The first build downloads dependencies including V8. Expect <code>1 removed</code>.
+Cargo runs the example in your current directory, so the snapshots can
+stay outside the clone.</p>
+<p>Here is the complete example from <code>examples/som_diff.rs</code>.</p>
+<pre><code class="language-rust">use plasmate::som::diff::{diff_soms, render_summary};
+use plasmate::som::types::Som;
+use std::fs::File;
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let old: Som = serde_json::from_reader(File::open(&quot;old.json&quot;)?)?;
+    let new: Som = serde_json::from_reader(File::open(&quot;new.json&quot;)?)?;
+    let diff = diff_soms(&amp;old, &amp;new, false);
+    println!(&quot;{}&quot;, render_summary(&amp;diff.summary));
+    Ok(())
+}
+</code></pre>
+<p>To use the result in a deployment check, read <code>diff.summary.elements_removed</code>
+and <code>diff.summary.regions_removed</code> directly. The example propagates file and
+JSON errors so a failed capture exits with a nonzero status.</p>
 <h2 id="jq-recipes">jq Recipes</h2><pre><code class="language-bash"># Count changes by type
 plasmate diff old.json new.json | jq &#39;.summary&#39;
 

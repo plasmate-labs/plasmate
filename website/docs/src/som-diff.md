@@ -200,26 +200,38 @@ This means the diff correctly handles:
 
 ## Programmatic Usage (Rust)
 
-```rust
-use plasmate::som::diff::{diff_soms, render_text, render_summary};
-use plasmate::som::types::Som;
+Use the two Quick Start files to check that your Rust code sees the same
+missing cart link as the CLI. With Git and Rust 1.88 or newer installed,
+run these commands from the directory containing `old.json` and `new.json`.
 
-let old: Som = serde_json::from_str(&old_json)?;
-let new: Som = serde_json::from_str(&new_json)?;
-
-let diff = diff_soms(&old, &new, false);
-
-// Check for price changes
-if diff.summary.has_price_changes {
-    alert("Price change detected!");
-}
-
-// Get human-readable output
-println!("{}", render_text(&diff));
-
-// One-liner
-println!("{}", render_summary(&diff.summary));
+```bash
+git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+cargo run --locked --manifest-path plasmate/Cargo.toml --example som_diff
 ```
+
+The first build downloads dependencies including V8. Expect `1 removed`.
+Cargo runs the example in your current directory, so the snapshots can
+stay outside the clone.
+
+Here is the complete example from `examples/som_diff.rs`.
+
+```rust
+use plasmate::som::diff::{diff_soms, render_summary};
+use plasmate::som::types::Som;
+use std::fs::File;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let old: Som = serde_json::from_reader(File::open("old.json")?)?;
+    let new: Som = serde_json::from_reader(File::open("new.json")?)?;
+    let diff = diff_soms(&old, &new, false);
+    println!("{}", render_summary(&diff.summary));
+    Ok(())
+}
+```
+
+To use the result in a deployment check, read `diff.summary.elements_removed`
+and `diff.summary.regions_removed` directly. The example propagates file and
+JSON errors so a failed capture exits with a nonzero status.
 
 ## jq Recipes
 
