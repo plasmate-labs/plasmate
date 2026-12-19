@@ -119,7 +119,10 @@ main() {
 
     # Verify the release bytes before running even the version probe.
     # GitHub flattens the artifact directories used by the release workflow.
-    expected=$(awk -v name="$artifact" '$2 == name || $2 == name "/" name { print $1 }' "$manifest")
+    expected=$(awk -v name="$artifact" '
+        { sub(/\r$/, "") }
+        $2 == name || $2 == name "/" name { print $1 }
+    ' "$manifest")
     [ -n "$expected" ] || error "No release checksum for ${artifact}."
     if command -v sha256sum >/dev/null 2>&1; then
         actual=$(sha256sum < "$tmp")

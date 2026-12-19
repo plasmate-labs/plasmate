@@ -57,6 +57,12 @@ SH
     cmp "$work/cli" "$work/plasmate"
     test -e "$work/executed"
     rm "$work/executed"
+    # Text-mode transfers can convert a staged manifest to CRLF.
+    printf '%s  %s/%s\r\n' "$digest" "$artifact" "$artifact" > "$bundle/checksums.txt"
+    PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log"
+    cmp "$work/cli" "$work/plasmate"
+    test -e "$work/executed"
+    rm "$work/executed"
     echo damaged >> "$bundle/$artifact"
     if PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log" 2>&1; then
         exit 1
