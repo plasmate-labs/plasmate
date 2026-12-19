@@ -63,6 +63,12 @@ SH
     cmp "$work/cli" "$work/plasmate"
     test -e "$work/executed"
     rm "$work/executed"
+    # Binary-mode manifests (sha256sum -b) prefix the filename with '*'.
+    printf '%s *%s\n' "$digest" "$artifact" > "$bundle/checksums.txt"
+    PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log"
+    cmp "$work/cli" "$work/plasmate"
+    test -e "$work/executed"
+    rm "$work/executed"
     echo damaged >> "$bundle/$artifact"
     if PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log" 2>&1; then
         exit 1

@@ -121,6 +121,8 @@ main() {
     # GitHub flattens the artifact directories used by the release workflow.
     expected=$(awk -v name="$artifact" '
         { sub(/\r$/, "") }
+        # sha256sum -b marks binary files with a leading asterisk.
+        { sub(/^[*]/, "", $2) }
         $2 == name || $2 == name "/" name { print $1 }
     ' "$manifest")
     [ -n "$expected" ] || error "No release checksum for ${artifact}."
