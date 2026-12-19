@@ -66,7 +66,7 @@ class PlasmateSOMLoader(BaseLoader):
 
 def som_to_document(som: dict[str, Any], *, fallback_url: str = "") -> Document:
     """Convert a compiled or fetched SOM into a LangChain document without I/O."""
-    text = som_to_text(som, preview_tables=False)
+    text = som_to_text(som, preview=False)
 
     meta = som.get("meta", {})
 

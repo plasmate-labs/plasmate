@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 
-def som_to_text(som: dict[str, Any], *, preview_tables: bool = True) -> str:
+def som_to_text(som: dict[str, Any], *, preview: bool = True) -> str:
     """Convert a SOM dict to a concise text representation for LLM context.
 
     The output format is designed to be compact while preserving supported
@@ -16,7 +16,7 @@ def som_to_text(som: dict[str, Any], *, preview_tables: bool = True) -> str:
 
     Args:
         som: A SOM document dict (as returned by Plasmate).
-        preview_tables: Limit each table to three rows for tool responses.
+        preview: Limit tool responses to three rows per table and five options per select.
 
     Returns:
         A formatted text string suitable for LLM consumption.
@@ -40,7 +40,7 @@ def som_to_text(som: dict[str, Any], *, preview_tables: bool = True) -> str:
     for region in som.get("regions", []):
         lines.append(_region_header(region))
         for elem in region.get("elements", []):
-            _append_element_text(lines, elem, preview_tables=preview_tables)
+            _append_element_text(lines, elem, preview=preview)
         lines.append("")
 
     # Compression stats
@@ -60,9 +60,9 @@ def som_to_text(som: dict[str, Any], *, preview_tables: bool = True) -> str:
 
 def _append_element_text(
     lines: list[str], elem: dict[str, Any], indent: int = 1, *,
-    preview_tables: bool,
+    preview: bool,
 ) -> None:
-    text = _element_to_text(elem, indent, preview_tables=preview_tables)
+    text = _element_to_text(elem, indent, preview=preview)
     if text:
         lines.append(text)
 
@@ -71,7 +71,7 @@ def _append_element_text(
         for child in children:
             if isinstance(child, dict):
                 _append_element_text(
-                    lines, child, indent + 1, preview_tables=preview_tables
+                    lines, child, indent + 1, preview=preview
                 )
 
     shadow = elem.get("shadow")
@@ -80,7 +80,7 @@ def _append_element_text(
         for child in shadow_elements:
             if isinstance(child, dict):
                 _append_element_text(
-                    lines, child, indent + 1, preview_tables=preview_tables
+                    lines, child, indent + 1, preview=preview
                 )
 
 
@@ -105,7 +105,7 @@ def _region_header(region: dict[str, Any]) -> str:
 
 
 def _element_to_text(
-    elem: dict[str, Any], indent: int, *, preview_tables: bool
+    elem: dict[str, Any], indent: int, *, preview: bool
 ) -> str:
     prefix = "  " * indent
     role = elem.get("role", "")
@@ -147,11 +147,12 @@ def _element_to_text(
             return f"{prefix}[{eid}] {' '.join(parts)}{hint_str}"
         if role == "select":
             options = attrs.get("options", [])
-            opt_texts = [o.get("text", o.get("value", "")) for o in options[:5]]
+            shown = options[:5] if preview else options
+            opt_texts = [o.get("text", o.get("value", "")) for o in shown]
             desc = f'select "{label or text}"'
             if opt_texts:
                 desc += f" [{', '.join(opt_texts)}]"
-            if len(options) > 5:
+            if preview and len(options) > 5:
                 desc += f" (+{len(options) - 5} more)"
             return f"{prefix}[{eid}] {desc}{hint_str}"
         if role == "checkbox":
@@ -179,7 +180,7 @@ def _element_to_text(
     if role == "list":
         return _list_to_text(attrs, prefix)
     if role == "table":
-        return _table_to_text(attrs, prefix, preview=preview_tables)
+        return _table_to_text(attrs, prefix, preview=preview)
     if role == "separator":
         return f"{prefix}---"
     if role == "section":

@@ -71,3 +71,19 @@ def test_document_keeps_rows_beyond_tool_preview() -> None:
 
     assert "Desk lamp" in som_to_document(som).page_content
     assert "Desk lamp" not in som_to_text(som)
+
+
+def test_document_keeps_options_beyond_tool_preview() -> None:
+    from langchain_plasmate.som_output import som_to_text
+
+    products = ["Chair", "Desk", "Fan", "Book", "Vase", "Desk lamp"]
+    select = {
+        "role": "select",
+        "label": "Product",
+        "actions": ["select"],
+        "attrs": {"options": [{"text": product} for product in products]},
+    }
+    som = {"regions": [{"role": "main", "elements": [select]}]}
+
+    assert "[Chair, Desk, Fan, Book, Vase, Desk lamp]" in som_to_document(som).page_content
+    assert "[Chair, Desk, Fan, Book, Vase] (+1 more)" in som_to_text(som)
