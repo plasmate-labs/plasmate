@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { PassThrough, Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
@@ -19,7 +20,7 @@ describe('SDK version', () => {
   });
 });
 
-describe('compileHtml and compileFile', () => {
+describe('compileHtml, compileFile and compileStream', () => {
   it('compiles saved HTML without starting MCP', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'plasmate-compile-'));
     const binary = join(directory, 'local engine');
@@ -33,6 +34,8 @@ console.log(JSON.stringify({ title: 'Café', regions: [] }));
       const client = new Plasmate({ binary });
       const som = await client.compileHtml('<title>Café</title>', { url: 'https://store.invalid/' });
       assert.equal(som.title, 'Café');
+      const stream = Readable.from(['<title>', Buffer.from('Café'), '</title>']);
+      assert.deepEqual(await client.compileStream(stream, { url: 'https://store.invalid/' }), som);
       assert.equal(client.isStarted, false);
     } finally {
       rmSync(directory, { recursive: true, force: true });
@@ -65,9 +68,22 @@ console.log(JSON.stringify({ title: 'Store', regions: [] }));
     }
   });
 
+  it('rejects a broken stream instead of returning a partial document', async () => {
+    const client = new Plasmate({ binary: process.execPath });
+    const source = Readable.from((async function* () {
+      yield '<main>';
+      throw new Error('source interrupted');
+    })());
+    await assert.rejects(client.compileStream(source), /source interrupted/);
+    assert.equal(client.isStarted, false);
+  });
+
   it('rejects when the native engine is missing', async () => {
     const client = new Plasmate({ binary: '/missing/plasmate' });
     await assert.rejects(client.compileHtml('<main>Store</main>'), { code: 'ENOENT' });
+    const stalled = new PassThrough();
+    await assert.rejects(client.compileStream(stalled), { code: 'ENOENT' });
+    assert.equal(stalled.destroyed, true);
   });
 });
 

@@ -25,6 +25,8 @@
 
 import { ChildProcess, execFile, spawn } from 'child_process';
 import { createInterface, Interface } from 'readline';
+import type { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { EventEmitter } from 'events';
 
 /** Runtime version reported to the Plasmate MCP server and available to integrations. */
@@ -694,24 +696,46 @@ export class Plasmate extends EventEmitter {
     return this.runCompile({ path }, options?.url);
   }
 
-  private runCompile(input: { html: string } | { path: string }, url?: string): Promise<Som> {
+  /** Pipe a UTF-8 HTML stream to the native compiler without buffering it in Node. */
+  compileStream(stream: Readable, options?: { url?: string }): Promise<Som> {
+    return this.runCompile({ stream }, options?.url);
+  }
+
+  private runCompile(
+    input: { html: string } | { path: string } | { stream: Readable },
+    url?: string,
+  ): Promise<Som> {
     const args = ['compile'];
     if ('path' in input) args.push(`--file=${input.path}`);
     if (url !== undefined) args.push('--url', url);
 
     return new Promise((resolve, reject) => {
+      let sent: Promise<void> = Promise.resolve();
       const child = execFile(this.binary, args, {
         timeout: this.timeout,
         maxBuffer: 16 * 1024 * 1024,
         encoding: 'utf8',
       }, (error, stdout) => {
-        if (error) return reject(error);
+        if (error) {
+          reject(error);
+          if ('stream' in input) input.stream.destroy();
+          return;
+        }
         try {
-          resolve(JSON.parse(stdout));
+          const som = JSON.parse(stdout);
+          resolve(sent.then(() => som));
         } catch {
           reject(new Error('plasmate compile returned invalid JSON'));
         }
       });
+      if ('stream' in input) {
+        sent = pipeline(input.stream, child.stdin!);
+        sent.catch(error => {
+          reject(error);
+          child.kill();
+        });
+        return;
+      }
       child.stdin!.on('error', reject);
       child.stdin!.end('html' in input ? input.html : undefined);
     });

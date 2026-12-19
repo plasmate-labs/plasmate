@@ -54,7 +54,7 @@ regions extracted from the HTML. The count can change as the site evolves.
 
 With the native engine on PATH, run the following from `sdk/node` in this
 repository using Node.js 22. The published `plasmate@0.4.0` package does
-not include `compileHtml` or `compileFile`.
+not include `compileHtml`, `compileFile` or `compileStream`.
 
 ```bash
 npm ci
@@ -76,8 +76,20 @@ node -e 'const { Plasmate } = require("./dist/index.js");
 new Plasmate().compileFile(process.argv[1]).then(som => console.log(som.title, som.regions.length))' "page.html"
 ```
 
-Both methods accept an optional second argument such as
-`{ url: 'https://store.invalid/' }` for stable IDs. Neither visits the URL
+For HTML from a shell pipeline, pass a Node readable stream. This prints
+`Store` without saving a temporary file or building an HTML string in Node.
+
+```bash
+printf '%s' '<title>Store</title><main>Cart</main>' | node -e '
+const { Plasmate } = require("./dist/index.js");
+new Plasmate().compileStream(process.stdin).then(som => console.log(som.title))'
+```
+
+Use a dedicated UTF-8 stream. Compilation consumes it and can destroy it
+on failure. The native engine still reads the whole document before returning SOM.
+
+All three methods accept an optional second argument such as
+`{ url: 'https://store.invalid/' }` for stable IDs. None visits the URL
 or starts an MCP session. Output is limited to 16 MiB.
 
 ## API
