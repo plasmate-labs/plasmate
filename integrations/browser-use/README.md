@@ -88,6 +88,34 @@ link = som["regions"][0]["elements"][0]
 print(link["text"], link["attrs"]["href"])
 ```
 
+### Read a snapshot inside an async agent
+
+Create the extractor once before starting the event loop. Inside an agent
+callback, pass the HTML you already captured to `extract_from_html_async()`.
+This runs the compiler on a worker thread and returns the same SOM dictionary
+as `extract_from_html()`. The example prints `/orders/42` without opening
+a browser.
+
+```python
+import asyncio
+from plasmate_browser_use import PlasmateExtractor
+
+extractor = PlasmateExtractor()
+
+
+async def order_link(html):
+    som = await extractor.extract_from_html_async(
+        html, url="https://shop.example/orders", selector="main"
+    )
+    return som["regions"][0]["elements"][0]["attrs"]["href"]
+
+
+snapshot = '<nav><a href="/">Home</a></nav><main><a href="/orders/42">Track order</a></main>'
+print(asyncio.run(order_link(snapshot)))
+```
+
+In an existing event loop, use `await order_link(snapshot)` directly.
+
 ### Basic extraction
 
 ```python

@@ -65,7 +65,14 @@ def test_saved_html_context_compiles_stdin_without_fetching():
     )
 
 
-def test_saved_html_context_async_runs_off_event_loop():
+@pytest.mark.parametrize(
+    "method, expected",
+    [
+        ("get_page_context_from_html", "Café"),
+        ("extract_from_html", load_action_availability_fixture()),
+    ],
+)
+def test_saved_html_async_runs_off_event_loop(method, expected):
     import threading
 
     extractor = PlasmateExtractor.__new__(PlasmateExtractor)
@@ -76,13 +83,14 @@ def test_saved_html_context_async_runs_off_event_loop():
         assert html == "<main>Café</main>"
         assert url == "https://store.example/products"
         assert selector == "main"
-        return "Café"
+        return expected
 
-    with patch.object(extractor, "get_page_context_from_html", side_effect=compile_html):
-        context = asyncio.run(extractor.get_page_context_from_html_async(
+    with patch.object(extractor, method, side_effect=compile_html):
+        extract_async = getattr(extractor, f"{method}_async")
+        result = asyncio.run(extract_async(
             "<main>Café</main>", url="https://store.example/products", selector="main"
         ))
-    assert context == "Café"
+    assert result == expected
 
 
 def test_page_context_forwards_selector_to_cli():

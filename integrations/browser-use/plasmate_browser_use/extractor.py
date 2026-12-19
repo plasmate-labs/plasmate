@@ -614,6 +614,18 @@ class PlasmateExtractor:
             raise RuntimeError("plasmate compile returned no valid SOM")
         return som
 
+    async def extract_from_html_async(
+        self,
+        html: str,
+        *,
+        url: str = "https://localhost",
+        selector: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Return structured SOM from a snapshot without blocking the event loop."""
+        return await asyncio.to_thread(
+            self.extract_from_html, html, url=url, selector=selector
+        )
+
     def get_page_context_from_html(
         self,
         html: str,
