@@ -692,6 +692,11 @@ python -m pip install websockets==16.0
 python examples/plasmate_client.py
 ```
 
+If Chrome or another service already uses port 9222, leave it running.
+Start Plasmate with `plasmate serve --protocol awp --port 19223` in the
+first terminal and run `python examples/plasmate_client.py --port 19223`
+in the second. Use the same free port in both commands.
+
 ```python
 """
 plasmate_client.py - AWP v0.1 Python client
@@ -707,6 +712,7 @@ Usage:
     print(json.dumps(som, indent=2))
 """
 
+import argparse
 import asyncio
 import json
 import uuid
@@ -803,8 +809,8 @@ class PlasmateError(Exception):
 
 
 # --- Quick test ---
-async def main():
-    client = PlasmateClient()
+async def main(port: int = 9222):
+    client = PlasmateClient(f"ws://127.0.0.1:{port}")
     await client.connect()
     session = await client.create_session()
 
@@ -825,7 +831,12 @@ async def main():
     await client.close_session(session)
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description="Run the local Plasmate AWP example.")
+    parser.add_argument("--port", type=int, default=9222, help="Local AWP server port (default 9222)")
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("--port must be between 1 and 65535")
+    asyncio.run(main(args.port))
 ```
 
 ---
