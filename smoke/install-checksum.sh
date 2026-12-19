@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export work
-unset PLASMATE_VERSION PLASMATE_INSTALL_DIR
+unset PLASMATE_RELEASE_DIR PLASMATE_VERSION PLASMATE_INSTALL_DIR
 cat > "$work/original" <<'CLI'
 #!/bin/sh
 touch "$work/executed"
@@ -22,8 +22,13 @@ for installer in install.sh website/install.sh; do
     # Substitute local fixtures for the network and destination.
     test "$(tail -1 "$installer")" = 'main "$@"'
     sed -e '/^main "\$@"$/d' -e 's|/usr/local/bin|$work/unavailable/bin|g' "$installer" > "$work/run"
+    artifact=$(sh -c '. "$1"; echo "plasmate-$(detect_arch)-$(detect_os)"' sh "$work/run")
     cat >> "$work/run" <<'SH'
 download() {
+    if [ -n "${PLASMATE_RELEASE_DIR:-}" ]; then
+        touch "$work/network"
+        return 1
+    fi
     case "$1" in
         */checksums.txt) printf '%s  %s/%s\n' "$digest" "$artifact" "$artifact" > "$2" ;;
         *) cp "$work/cli" "$2" ;;
@@ -35,6 +40,54 @@ SH
     touch "$work/unavailable"
     export HOME="$work/unavailable" PLASMATE_INSTALL_DIR="$work"
     cp "$work/original" "$work/cli"
+    # An offline runner has only the release files and no network access.
+    bundle="$work/local release"
+    mkdir -p "$bundle"
+    cp "$work/cli" "$bundle/$artifact"
+    printf '%s  %s\n' "$digest" "$artifact" > "$bundle/checksums.txt"
+    PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log"
+    test "$("$work/plasmate" --version)" = 'plasmate 0.5.1'
+    rm "$work/executed"
+    # The release workflow generates checksums before GitHub flattens assets.
+    staged="$work/staged artifacts"
+    mkdir -p "$staged/$artifact"
+    cp "$work/cli" "$staged/$artifact/$artifact"
+    printf '%s  %s/%s\n' "$digest" "$artifact" "$artifact" > "$staged/checksums.txt"
+    PLASMATE_RELEASE_DIR="$staged" sh "$work/run" > "$work/log"
+    cmp "$work/cli" "$work/plasmate"
+    test -e "$work/executed"
+    rm "$work/executed"
+    # Text-mode transfers can convert a staged manifest to CRLF.
+    printf '%s  %s/%s\r\n' "$digest" "$artifact" "$artifact" > "$bundle/checksums.txt"
+    PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log"
+    cmp "$work/cli" "$work/plasmate"
+    test -e "$work/executed"
+    rm "$work/executed"
+    # Binary-mode manifests (sha256sum -b) prefix the filename with '*'.
+    printf '%s *%s\n' "$digest" "$artifact" > "$bundle/checksums.txt"
+    PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log"
+    cmp "$work/cli" "$work/plasmate"
+    test -e "$work/executed"
+    rm "$work/executed"
+    echo damaged >> "$bundle/$artifact"
+    if PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log" 2>&1; then
+        exit 1
+    fi
+    grep -q 'SHA-256 mismatch' "$work/log"
+    cp "$work/cli" "$bundle/$artifact"
+    for missing in checksums.txt "$artifact"; do
+        rm "$bundle/$missing"
+        if PLASMATE_RELEASE_DIR="$bundle" sh "$work/run" > "$work/log" 2>&1; then
+            echo "$installer accepted an incomplete bundle without $missing" >&2
+            exit 1
+        fi
+        grep -Fq "Cannot read $missing" "$work/log"
+    done
+    test ! -e "$work/executed"
+    test ! -e "$work/network"
+    cmp "$work/cli" "$work/plasmate"
+    rm "$work/plasmate"
+
     # A colon splits one directory into multiple PATH entries even when quoted.
     split_bin="$work/team's ci:build/bin"
     PLASMATE_INSTALL_DIR="$split_bin" digest="$digest" sh "$work/run" > "$work/log"

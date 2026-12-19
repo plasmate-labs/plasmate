@@ -15,6 +15,10 @@ case "$TAG" in
     [0-9]*.[0-9]*.[0-9]*) TAG="v$TAG" ;;
 esac
 
+# Set PLASMATE_RELEASE_DIR to a trusted directory containing the platform
+# binary and checksums.txt from the same release for an offline installation.
+release_dir="${PLASMATE_RELEASE_DIR:-}"
+
 # Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -95,16 +99,32 @@ main() {
     fi
     tmp=$(mktemp "${install_dir}/.plasmate.XXXXXX")
     trap 'rm -f "$tmp"' EXIT
-    info "Downloading ${url}..."
-    download "$url" "$tmp" || error "Download failed. Check for ${artifact} in the ${TAG:-latest} release at github.com/${REPO}/releases"
-
-    # Verify the release bytes before running even the version probe.
     local manifest expected actual
     manifest=$(mktemp "${install_dir}/.plasmate-checksums.XXXXXX")
     trap 'rm -f "$tmp" "$manifest"' EXIT
-    download "${url%/*}/checksums.txt" "$manifest" || error "Cannot download release checksums."
+    if [ -n "$release_dir" ]; then
+        info "Installing from $release_dir..."
+        # The release workflow stages each binary in a same-named directory.
+        local asset="$release_dir/$artifact"
+        if [ -d "$asset" ]; then
+            asset="$asset/$artifact"
+        fi
+        cat < "$asset" > "$tmp" || error "Cannot read $artifact from $release_dir."
+        cat < "$release_dir/checksums.txt" > "$manifest" || error "Cannot read checksums.txt from $release_dir."
+    else
+        info "Downloading ${url}..."
+        download "$url" "$tmp" || error "Download failed. Check for ${artifact} in the ${TAG:-latest} release at github.com/${REPO}/releases"
+        download "${url%/*}/checksums.txt" "$manifest" || error "Cannot download release checksums."
+    fi
+
+    # Verify the release bytes before running even the version probe.
     # GitHub flattens the artifact directories used by the release workflow.
-    expected=$(awk -v name="$artifact" '$2 == name || $2 == name "/" name { print $1 }' "$manifest")
+    expected=$(awk -v name="$artifact" '
+        { sub(/\r$/, "") }
+        # sha256sum -b marks binary files with a leading asterisk.
+        { sub(/^[*]/, "", $2) }
+        $2 == name || $2 == name "/" name { print $1 }
+    ' "$manifest")
     [ -n "$expected" ] || error "No release checksum for ${artifact}."
     if command -v sha256sum >/dev/null 2>&1; then
         actual=$(sha256sum < "$tmp")
