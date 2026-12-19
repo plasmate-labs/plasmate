@@ -63,6 +63,14 @@ The engine uses the URL for stable element IDs without fetching the page
 or running scripts. If omitted, the URL defaults to `https://localhost`
 for saved files. Relative links stay relative.
 
+If another program already produces HTML, pass `-` to read its UTF-8
+output directly. Try this from the repository root without creating a file:
+
+```bash
+printf '%s\n' '<main><a href="/orders/42">Track order</a></main>' |
+  python integrations/browser-use/examples/offline_context.py - --url https://shop.example/orders
+```
+
 ### Basic extraction
 
 ```python
