@@ -48,7 +48,9 @@ plasmate compile --file page.html --url https://example.org/catalog > catalog.js
 python integrations/langchain/example.py --som catalog.json
 ```
 
-In your own code, use the same conversion as `PlasmateSOMLoader`.
+In your own code, use the same conversion as `PlasmateSOMLoader`. Both
+keep every table row present in the SOM for indexing. The fetch tool
+previews only the first three rows of each table.
 
 ```python
 import json

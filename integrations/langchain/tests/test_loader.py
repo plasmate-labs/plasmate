@@ -55,3 +55,19 @@ def test_compiled_document_matches_url_loader() -> None:
     assert doc.metadata["description"] == "Lighting"
     assert doc.metadata["element_count"] == 1
     assert doc.metadata["url"] == som["url"]
+
+
+def test_document_keeps_rows_beyond_tool_preview() -> None:
+    from langchain_plasmate.som_output import som_to_text
+
+    table = {
+        "role": "table",
+        "attrs": {
+            "headers": ["Product"],
+            "rows": [["Chair"], ["Book"], ["Desk"], ["Desk lamp"]],
+        },
+    }
+    som = {"regions": [{"role": "main", "elements": [table]}]}
+
+    assert "Desk lamp" in som_to_document(som).page_content
+    assert "Desk lamp" not in som_to_text(som)
