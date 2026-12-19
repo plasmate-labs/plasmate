@@ -30,6 +30,19 @@ def load_action_availability_expectations():
     return json.loads(EXPECTATIONS_PATH.read_text())["action_targets"]
 
 
+def test_saved_html_returns_structured_som():
+    extractor = PlasmateExtractor.__new__(PlasmateExtractor)
+    extractor.plasmate_bin = "plasmate"
+    fixture = load_action_availability_fixture()
+    completed = SimpleNamespace(returncode=0, stdout=json.dumps(fixture), stderr="")
+    with patch("subprocess.run", return_value=completed) as run:
+        som = extractor.extract_from_html("<form></form>", url=fixture["url"])
+
+    assert som["url"] == fixture["url"]
+    assert som["regions"][0]["elements"][0]["id"] == fixture["regions"][0]["elements"][0]["id"]
+    assert run.call_args.args[0] == ["plasmate", "compile", "--url", fixture["url"]]
+
+
 def test_saved_html_context_compiles_stdin_without_fetching():
     extractor = PlasmateExtractor.__new__(PlasmateExtractor)
     extractor.plasmate_bin = "plasmate"

@@ -586,14 +586,14 @@ class PlasmateExtractor:
         )
         return self._build_context(som_data)
 
-    def get_page_context_from_html(
+    def extract_from_html(
         self,
         html: str,
         *,
         url: str = "https://localhost",
         selector: Optional[str] = None,
-    ) -> str:
-        """Compile saved HTML without fetching the URL or executing JavaScript.
+    ) -> dict[str, Any]:
+        """Return a SOM dict from saved HTML without fetching or running scripts.
 
         Supply the original URL to generate stable IDs.
         """
@@ -612,6 +612,17 @@ class PlasmateExtractor:
         som = _parse_som_output(result.stdout)
         if som is None:
             raise RuntimeError("plasmate compile returned no valid SOM")
+        return som
+
+    def get_page_context_from_html(
+        self,
+        html: str,
+        *,
+        url: str = "https://localhost",
+        selector: Optional[str] = None,
+    ) -> str:
+        """Format saved HTML as agent context without fetching or running scripts."""
+        som = self.extract_from_html(html, url=url, selector=selector)
         return self._build_context(som)
 
     async def get_page_context_from_html_async(

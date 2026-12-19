@@ -23,6 +23,32 @@ python -m pip install ./packages/som-parser-python ./integrations/browser-use
 
 ## Quick Start
 
+### Check your installation offline
+
+From the repository root, turn the bundled store into agent context.
+This step needs no browser session, model key, or network connection.
+
+```bash
+python integrations/browser-use/examples/offline_context.py
+```
+
+Look for `Widget Pro` under **Interactive Elements**. The example selects
+the store's main region, so the navigation link `Cart (3)` stays out.
+
+To check what your agent would see on a page you control, pipe in HTML
+or replace `-` with the path to a saved UTF-8 HTML file.
+
+```bash
+printf '%s\n' '<title>Orders</title><main><a href="/orders/42">Track order</a></main>' |
+  python integrations/browser-use/examples/offline_context.py - --url https://shop.example/orders
+```
+
+The output includes a `Track order` link with the `click` action. For your
+own HTML, the example includes the whole page. It uses `--url` to generate
+element IDs without visiting the address.
+
+### Read a live page from Python
+
 ```python
 from plasmate_browser_use import PlasmateExtractor
 

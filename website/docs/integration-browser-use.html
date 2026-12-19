@@ -470,7 +470,21 @@ git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
 cd plasmate
 python -m pip install ./packages/som-parser-python ./integrations/browser-use
 </code></pre>
-<h2 id="quick-start">Quick Start</h2><pre><code class="language-python">from plasmate_browser_use import PlasmateExtractor
+<h2 id="quick-start">Quick Start</h2><h3 id="check-your-installation-offline">Check your installation offline</h3><p>From the repository root, turn the bundled store into agent context.
+This step needs no browser session, model key, or network connection.</p>
+<pre><code class="language-bash">python integrations/browser-use/examples/offline_context.py
+</code></pre>
+<p>Look for <code>Widget Pro</code> under <strong>Interactive Elements</strong>. The example selects
+the store&#39;s main region, so the navigation link <code>Cart (3)</code> stays out.</p>
+<p>To check what your agent would see on a page you control, pipe in HTML
+or replace <code>-</code> with the path to a saved UTF-8 HTML file.</p>
+<pre><code class="language-bash">printf &#39;%s\n&#39; &#39;&lt;title&gt;Orders&lt;/title&gt;&lt;main&gt;&lt;a href=&quot;/orders/42&quot;&gt;Track order&lt;/a&gt;&lt;/main&gt;&#39; |
+  python integrations/browser-use/examples/offline_context.py - --url https://shop.example/orders
+</code></pre>
+<p>The output includes a <code>Track order</code> link with the <code>click</code> action. For your
+own HTML, the example includes the whole page. It uses <code>--url</code> to generate
+element IDs without visiting the address.</p>
+<h3 id="read-a-live-page-from-python">Read a live page from Python</h3><pre><code class="language-python">from plasmate_browser_use import PlasmateExtractor
 
 extractor = PlasmateExtractor()
 context = extractor.get_page_context(&quot;https://example.com&quot;)
