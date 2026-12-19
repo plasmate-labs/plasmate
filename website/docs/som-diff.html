@@ -653,18 +653,27 @@ fi
 
 cp /tmp/today.json /var/data/yesterday.json
 </code></pre>
-<h3 id="deploy-regression-testing">Deploy regression testing</h3><pre><code class="language-bash"># Before deploy: capture baseline
-plasmate fetch https://staging.example.com &gt; pre-deploy.json
-
-# Deploy happens...
-
-# After deploy: compare
-DIFF=$(plasmate diff pre-deploy.json &lt;(plasmate fetch https://staging.example.com) --format summary)
-if echo &quot;$DIFF&quot; | grep -q &quot;removed&quot;; then
-  echo &quot;WARNING: Content removed after deploy: $DIFF&quot;
-  exit 1
-fi
+<h3 id="deploy-regression-testing">Deploy regression testing</h3><p>Save this as <code>check-removals.sh</code> beside the Quick Start snapshots. It uses
+<code>jq</code> to check for removed elements or entire regions. A missing or invalid
+snapshot also fails the check, so a failed capture cannot pass as a clean deploy.</p>
+<pre><code class="language-bash">#!/usr/bin/env bash
+set -eu
+report=$(plasmate diff &quot;$1&quot; &quot;$2&quot;)
+printf &#39;%s\n&#39; &quot;$report&quot; | jq -e &#39;
+  .summary |
+  if .elements_removed == 0 and .regions_removed == 0 then
+    &quot;No removals&quot;
+  else
+    error(&quot;Check removals: \(.elements_removed) elements, \(.regions_removed) regions&quot;)
+  end&#39;
 </code></pre>
+<p>Run the control first, then simulate the broken deployment.</p>
+<pre><code class="language-bash">bash check-removals.sh old.json old.json
+bash check-removals.sh old.json new.json
+</code></pre>
+<p>The first command succeeds. The second exits with a nonzero status because
+the cart link disappeared. In CI, pass the baseline and candidate snapshots
+as the first and second arguments.</p>
 <h3 id="terms-of-service-tracking">Terms of service tracking</h3><pre><code class="language-bash"># Weekly cron
 plasmate fetch https://service.com/terms &gt; /var/data/tos-$(date +%Y%m%d).json
 PREV=$(ls -t /var/data/tos-*.json | sed -n &#39;2p&#39;)

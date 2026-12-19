@@ -139,19 +139,33 @@ cp /tmp/today.json /var/data/yesterday.json
 
 ### Deploy regression testing
 
+Save this as `check-removals.sh` beside the Quick Start snapshots. It uses
+`jq` to check for removed elements or entire regions. A missing or invalid
+snapshot also fails the check, so a failed capture cannot pass as a clean deploy.
+
 ```bash
-# Before deploy: capture baseline
-plasmate fetch https://staging.example.com > pre-deploy.json
-
-# Deploy happens...
-
-# After deploy: compare
-DIFF=$(plasmate diff pre-deploy.json <(plasmate fetch https://staging.example.com) --format summary)
-if echo "$DIFF" | grep -q "removed"; then
-  echo "WARNING: Content removed after deploy: $DIFF"
-  exit 1
-fi
+#!/usr/bin/env bash
+set -eu
+report=$(plasmate diff "$1" "$2")
+printf '%s\n' "$report" | jq -e '
+  .summary |
+  if .elements_removed == 0 and .regions_removed == 0 then
+    "No removals"
+  else
+    error("Check removals: \(.elements_removed) elements, \(.regions_removed) regions")
+  end'
 ```
+
+Run the control first, then simulate the broken deployment.
+
+```bash
+bash check-removals.sh old.json old.json
+bash check-removals.sh old.json new.json
+```
+
+The first command succeeds. The second exits with a nonzero status because
+the cart link disappeared. In CI, pass the baseline and candidate snapshots
+as the first and second arguments.
 
 ### Terms of service tracking
 
