@@ -4,88 +4,66 @@ Compare two SOM snapshots and get a structured report of what changed. Useful fo
 
 ## Quick Start
 
+[Install Plasmate](install), then run these commands in an empty directory.
+They compile two versions of a store page locally. The second version is
+missing the link to the cart. Both snapshots use the same page URL for
+element IDs. The compiler reads HTML from stdin without visiting the URL.
+
 ```bash
-# Capture a baseline
-plasmate fetch https://example.com/pricing > baseline.json
-
-# ... time passes, the page changes ...
-
-# Capture again
-plasmate fetch https://example.com/pricing > current.json
-
-# See what changed
-plasmate diff baseline.json current.json
+printf '%s\n' '<main><h1>Store</h1><a href="/cart">View cart</a></main>' |
+  plasmate compile --url https://example.com/ > old.json
+printf '%s\n' '<main><h1>Store</h1></main>' |
+  plasmate compile --url https://example.com/ > new.json
+plasmate diff old.json new.json --format summary
 ```
+
+Expect `1 removed`. Compare `old.json` with itself to check the baseline.
+
+```bash
+plasmate diff old.json old.json --format summary
+```
+
+This prints `no changes`. To check your own deployment, replace the two
+HTML snippets with saved versions of the same page.
 
 ## Output Formats
 
 ### JSON (default)
 
-Full structured diff, machine-readable. Pipe to `jq` or feed to another tool.
-
 ```bash
 plasmate diff old.json new.json
 ```
 
-```json
-{
-  "page": {
-    "title_change": { "old": "Pricing - Acme", "new": "Pricing - Acme Corp" }
-  },
-  "regions": [...],
-  "elements": [
-    {
-      "id": "e_a3f2b1",
-      "change_type": "modified",
-      "role": null,
-      "text_change": { "old": "$49.99/mo", "new": "$59.99/mo" }
-    },
-    {
-      "id": "e_b7c4d2",
-      "change_type": "added",
-      "role": "button",
-      "text": "Start Free Trial"
-    }
-  ],
-  "summary": {
-    "total_changes": 3,
-    "elements_added": 1,
-    "elements_modified": 1,
-    "has_price_changes": true
-  }
-}
+Look for `summary.elements_removed` to get the count. To identify the
+missing link, inspect the affected region's `element_changes` array.
+With [jq](https://jqlang.org/), extract the label and destination together.
+
+```bash
+plasmate diff old.json new.json |
+  jq -r '.regions[].element_changes[]? | select(.change_type == "removed" and .role == "link") | [.text, .attrs.href] | @tsv'
 ```
 
-### Human-readable text
+The result is `View cart` and `/cart` separated by a tab.
 
-Colored diff output with content previews.
+### Human-readable text
 
 ```bash
 plasmate diff old.json new.json --format text
 ```
 
-```
-Page changes:
-  Title: "Pricing - Acme" → "Pricing - Acme Corp"
-
-[~] Region r_main
-  [~] Element e_a3f2b1
-      Text: "$49.99/mo" → "$59.99/mo"
-  [+] button e_b7c4d2 "Start Free Trial"
-
-1 added, 0 removed, 1 modified, price change detected
-```
+Find the line marked `[-]` under `r_main`. It identifies the removed link
+by its element ID and the text “View cart”.
 
 ### One-line summary
 
-For scripts, cron output, or Slack alerts.
+For a deployment check, use the summary to see how many elements changed.
 
 ```bash
 plasmate diff old.json new.json --format summary
 ```
 
 ```
-1 added, 0 removed, 1 modified, price change detected
+1 removed
 ```
 
 ## Options
@@ -225,10 +203,10 @@ println!("{}", render_summary(&diff.summary));
 plasmate diff old.json new.json | jq '.summary'
 
 # List only price-related element changes
-plasmate diff old.json new.json | jq '[.elements[] | select(.text_change) | select(.text_change.old | test("[$€£¥]"))]'
+plasmate diff old.json new.json | jq '[.regions[].element_changes[]? | select(.text_change) | select(.text_change.old | test("[$€£¥]"))]'
 
-# Get all added elements with their content
-plasmate diff old.json new.json | jq '[.elements[] | select(.change_type == "added") | {id, role, text}]'
+# List additions directly inside changed regions
+plasmate diff old.json new.json | jq '[.regions[].element_changes[]? | select(.change_type == "added") | {id, role, text}]'
 
 # Check if anything changed (exit code)
 plasmate diff old.json new.json | jq -e '.summary.total_changes > 0' > /dev/null

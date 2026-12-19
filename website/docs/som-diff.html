@@ -458,64 +458,38 @@
     </nav>
     <main class="content">
       <h1 id="som-diff">SOM Diff</h1><p>Compare two SOM snapshots and get a structured report of what changed. Useful for competitive monitoring, deploy regression testing, content tracking, and compliance auditing.</p>
-<h2 id="quick-start">Quick Start</h2><pre><code class="language-bash"># Capture a baseline
-plasmate fetch https://example.com/pricing &gt; baseline.json
-
-# ... time passes, the page changes ...
-
-# Capture again
-plasmate fetch https://example.com/pricing &gt; current.json
-
-# See what changed
-plasmate diff baseline.json current.json
+<h2 id="quick-start">Quick Start</h2><p><a href="install">Install Plasmate</a>, then run these commands in an empty directory.
+They compile two versions of a store page locally. The second version is
+missing the link to the cart. Both snapshots use the same page URL for
+element IDs. The compiler reads HTML from stdin without visiting the URL.</p>
+<pre><code class="language-bash">printf &#39;%s\n&#39; &#39;&lt;main&gt;&lt;h1&gt;Store&lt;/h1&gt;&lt;a href=&quot;/cart&quot;&gt;View cart&lt;/a&gt;&lt;/main&gt;&#39; |
+  plasmate compile --url https://example.com/ &gt; old.json
+printf &#39;%s\n&#39; &#39;&lt;main&gt;&lt;h1&gt;Store&lt;/h1&gt;&lt;/main&gt;&#39; |
+  plasmate compile --url https://example.com/ &gt; new.json
+plasmate diff old.json new.json --format summary
 </code></pre>
-<h2 id="output-formats">Output Formats</h2><h3 id="json-default">JSON (default)</h3><p>Full structured diff, machine-readable. Pipe to <code>jq</code> or feed to another tool.</p>
-<pre><code class="language-bash">plasmate diff old.json new.json
+<p>Expect <code>1 removed</code>. Compare <code>old.json</code> with itself to check the baseline.</p>
+<pre><code class="language-bash">plasmate diff old.json old.json --format summary
 </code></pre>
-<pre><code class="language-json">{
-  &quot;page&quot;: {
-    &quot;title_change&quot;: { &quot;old&quot;: &quot;Pricing - Acme&quot;, &quot;new&quot;: &quot;Pricing - Acme Corp&quot; }
-  },
-  &quot;regions&quot;: [...],
-  &quot;elements&quot;: [
-    {
-      &quot;id&quot;: &quot;e_a3f2b1&quot;,
-      &quot;change_type&quot;: &quot;modified&quot;,
-      &quot;role&quot;: null,
-      &quot;text_change&quot;: { &quot;old&quot;: &quot;$49.99/mo&quot;, &quot;new&quot;: &quot;$59.99/mo&quot; }
-    },
-    {
-      &quot;id&quot;: &quot;e_b7c4d2&quot;,
-      &quot;change_type&quot;: &quot;added&quot;,
-      &quot;role&quot;: &quot;button&quot;,
-      &quot;text&quot;: &quot;Start Free Trial&quot;
-    }
-  ],
-  &quot;summary&quot;: {
-    &quot;total_changes&quot;: 3,
-    &quot;elements_added&quot;: 1,
-    &quot;elements_modified&quot;: 1,
-    &quot;has_price_changes&quot;: true
-  }
-}
+<p>This prints <code>no changes</code>. To check your own deployment, replace the two
+HTML snippets with saved versions of the same page.</p>
+<h2 id="output-formats">Output Formats</h2><h3 id="json-default">JSON (default)</h3><pre><code class="language-bash">plasmate diff old.json new.json
 </code></pre>
-<h3 id="human-readable-text">Human-readable text</h3><p>Colored diff output with content previews.</p>
-<pre><code class="language-bash">plasmate diff old.json new.json --format text
+<p>Look for <code>summary.elements_removed</code> to get the count. To identify the
+missing link, inspect the affected region&#39;s <code>element_changes</code> array.
+With <a href="https://jqlang.org/">jq</a>, extract the label and destination together.</p>
+<pre><code class="language-bash">plasmate diff old.json new.json |
+  jq -r &#39;.regions[].element_changes[]? | select(.change_type == &quot;removed&quot; and .role == &quot;link&quot;) | [.text, .attrs.href] | @tsv&#39;
 </code></pre>
-<pre><code>Page changes:
-  Title: &quot;Pricing - Acme&quot; → &quot;Pricing - Acme Corp&quot;
-
-[~] Region r_main
-  [~] Element e_a3f2b1
-      Text: &quot;$49.99/mo&quot; → &quot;$59.99/mo&quot;
-  [+] button e_b7c4d2 &quot;Start Free Trial&quot;
-
-1 added, 0 removed, 1 modified, price change detected
+<p>The result is <code>View cart</code> and <code>/cart</code> separated by a tab.</p>
+<h3 id="human-readable-text">Human-readable text</h3><pre><code class="language-bash">plasmate diff old.json new.json --format text
 </code></pre>
-<h3 id="one-line-summary">One-line summary</h3><p>For scripts, cron output, or Slack alerts.</p>
+<p>Find the line marked <code>[-]</code> under <code>r_main</code>. It identifies the removed link
+by its element ID and the text “View cart”.</p>
+<h3 id="one-line-summary">One-line summary</h3><p>For a deployment check, use the summary to see how many elements changed.</p>
 <pre><code class="language-bash">plasmate diff old.json new.json --format summary
 </code></pre>
-<pre><code>1 added, 0 removed, 1 modified, price change detected
+<pre><code>1 removed
 </code></pre>
 <h2 id="options">Options</h2><table>
 <thead>
@@ -728,10 +702,10 @@ println!(&quot;{}&quot;, render_summary(&amp;diff.summary));
 plasmate diff old.json new.json | jq &#39;.summary&#39;
 
 # List only price-related element changes
-plasmate diff old.json new.json | jq &#39;[.elements[] | select(.text_change) | select(.text_change.old | test(&quot;[$€£¥]&quot;))]&#39;
+plasmate diff old.json new.json | jq &#39;[.regions[].element_changes[]? | select(.text_change) | select(.text_change.old | test(&quot;[$€£¥]&quot;))]&#39;
 
-# Get all added elements with their content
-plasmate diff old.json new.json | jq &#39;[.elements[] | select(.change_type == &quot;added&quot;) | {id, role, text}]&#39;
+# List additions directly inside changed regions
+plasmate diff old.json new.json | jq &#39;[.regions[].element_changes[]? | select(.change_type == &quot;added&quot;) | {id, role, text}]&#39;
 
 # Check if anything changed (exit code)
 plasmate diff old.json new.json | jq -e &#39;.summary.total_changes &gt; 0&#39; &gt; /dev/null
