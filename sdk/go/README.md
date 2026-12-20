@@ -9,13 +9,13 @@ directory. In an existing Go module, skip the first line.
 
 ```bash
 go mod init example.com/plasmate-demo
-go get github.com/plasmate-labs/plasmate/sdk/go@latest
+go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261220120125-d3703b84f807
 ```
 
-The SDK is a separate Go module. Keep the version recorded in `go.mod`
+This revision includes `CompileHTML` and `CompileFile`. Keep the version recorded in `go.mod`
 and the checksums in `go.sum` to reproduce the build.
 
-To fetch pages, [install the native engine](https://plasmate.app/docs/install)
+To fetch pages or compile HTML, [install the native engine](https://plasmate.app/docs/install)
 and check that `plasmate --version` works in the same shell. If the binary
 is outside your PATH, pass its path with `plasmate.WithBinary`:
 
@@ -23,6 +23,53 @@ is outside your PATH, pass its path with `plasmate.WithBinary`:
 client := plasmate.NewClient(plasmate.WithBinary("/path/to/plasmate"))
 defer client.Close()
 ```
+
+## Compile HTML offline
+
+Run this in the module directory where you installed the SDK. The example
+writes its Go source to a temporary directory so it leaves your project
+files untouched.
+
+```bash
+demo=$(mktemp -d)
+cat > "$demo/main.go" <<'GO'
+package main
+
+import (
+    "fmt"
+    "log"
+
+    plasmate "github.com/plasmate-labs/plasmate/sdk/go"
+)
+
+func main() {
+    client := plasmate.NewClient()
+    html := `<title>Demo</title><main><a href="/plans">Plans</a></main>`
+    som, err := client.CompileHTML(html, "https://demo.invalid/")
+    if err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(som.Title, len(plasmate.FindByTag(som, "link")), "link")
+}
+GO
+go run "$demo/main.go"
+```
+
+Expect `Demo 1 link`. The compiler reads the HTML from stdin and uses the
+URL for stable IDs. It never visits the URL or opens an MCP session.
+
+### Compile a saved page
+
+If you already have a UTF-8 HTML file, replace the `html :=` and
+`client.CompileHTML` lines above with this line and run the program from
+the directory containing `saved page.html`.
+
+```go
+som, err := client.CompileFile("saved page.html", "https://demo.invalid/")
+```
+
+The native compiler reads the file directly. Use the original page URL for
+stable IDs even when working offline.
 
 ## Extract links from local HTML
 

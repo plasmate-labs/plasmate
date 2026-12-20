@@ -71,6 +71,19 @@ your PATH. For Node.js, run `npm install plasmate`. For Python, follow the
 [pinned SDK installation](sdk/python/README.md#install) to avoid a first-fetch
 failure in the PyPI release.
 
+### Try the Go SDK without creating a module
+
+With Go 1.21+ and the native engine on your PATH, run this from any empty
+directory. Go downloads the pinned [example](sdk/go/examples/compile/main.go)
+on first use. The SDK compiles the HTML locally without visiting the link.
+
+```bash
+printf '%s' '<title>Demo</title><main><a href="/plans">Plans</a></main>' | go run github.com/plasmate-labs/plasmate/sdk/go/examples/compile@v0.0.0-20261220110127-0bdda6eebaae
+```
+
+Expect `Title: Demo` and `Links: 1`. To use the typed document in your own
+program, [install the Go SDK and call CompileHTML](sdk/go/README.md#install).
+
 ### Install on an offline runner
 
 Copy this repository’s `install.sh` to the runner. In a trusted directory
