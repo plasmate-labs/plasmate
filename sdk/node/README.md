@@ -92,6 +92,24 @@ All three methods accept an optional second argument such as
 `{ url: 'https://store.invalid/' }` for stable IDs. None visits the URL
 or starts an MCP session. Output is limited to 16 MiB.
 
+### Turn a saved page into Markdown
+
+From the same source checkout, use the native engine (tested with 0.6.0)
+to prepare a document for a retrieval pipeline. This example prints a
+Markdown heading and a link without contacting the store.
+
+```bash
+node --input-type=commonjs <<'JS'
+const { Plasmate } = require('./dist/index.js');
+const html = '<title>Store</title><main><a href="/cart">View cart</a></main>';
+new Plasmate().compileHtml(html, { format: 'markdown' })
+  .then(markdown => process.stdout.write(markdown));
+JS
+```
+
+The same option works with `compileFile` and `compileStream`. Omit
+`format` or use `'json'` to get the parsed SOM instead.
+
 ## API
 
 This reference describes the repository source. The published `plasmate@0.4.0`

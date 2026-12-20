@@ -42,6 +42,29 @@ console.log(JSON.stringify({ title: 'Café', regions: [] }));
     }
   });
 
+  it('returns native Markdown verbatim for local HTML, files and streams', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'plasmate-markdown-'));
+    const binary = join(directory, 'engine');
+    try {
+      writeFileSync(binary, `#!/usr/bin/env node
+const assert = require('node:assert/strict');
+assert.deepEqual(process.argv.slice(2, 5), ['compile', '--format', 'markdown']);
+require('node:fs').readFileSync(0);
+console.log('# Café');
+`, { mode: 0o755 });
+      const client = new Plasmate({ binary });
+      const options = { format: 'markdown' } as const;
+      const html = '<title>Café</title>';
+      const markdown: string = await client.compileHtml(html, options);
+      assert.equal(markdown, '# Café\n');
+      assert.equal(await client.compileFile('page.html', options), markdown);
+      assert.equal(await client.compileStream(Readable.from([html]), options), markdown);
+      assert.equal(client.isStarted, false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it('passes a saved file directly to the engine and propagates read failures', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'plasmate-file-'));
     const binary = join(directory, 'local engine');
