@@ -19,7 +19,7 @@ builds report version 0.4.1, so start with a fresh virtual environment.
 plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@b93a8a2cf8e51ef1d2b91528d9fee66953a00876#subdirectory=sdk/python'
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@62e3415c1ac6f650bbafea150c36595a3959da18#subdirectory=sdk/python'
 ```
 
 ## Quick Start
@@ -29,17 +29,21 @@ without making a network request.
 
 ```bash
 python - <<'PYTHON'
-import subprocess
-from plasmate import Som, find_by_role
+from plasmate import compile_html, find_by_role
 
 html = '<main><a href="/books">Books</a></main>'
-snapshot = subprocess.check_output(["plasmate", "compile"], input=html, text=True)
-som = Som.model_validate_json(snapshot)
+som = compile_html(html)
 for region in find_by_role(som, "main"):
     for element in region.elements:
         print(element.text)
 PYTHON
 ```
+
+For saved HTML, pass the original page URL to seed stable element IDs.
+`compile_html(html, url="https://example.org/catalog")` returns a validated
+`Som` without fetching the URL. Use `binary=` to supply an executable path
+or `timeout=` to change the 30-second limit. This helper requires the pinned
+SDK above and is absent from PyPI 0.4.1.
 
 ### Fetch a live page
 
