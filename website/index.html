@@ -886,6 +886,13 @@ printf '%s\n' '&lt;main&gt;&lt;a href="/docs"&gt;Read docs&lt;/a&gt;&lt;/main&gt
 claude mcp add plasmate -- "$HOME/.local/bin/plasmate" mcp</pre>
               </div>
               <div class="mode-item">
+                <div class="mode-label">Codex CLI</div>
+                <p class="mode-desc">After the CLI example prints the link, register that binary globally with Codex CLI. Check that the saved command points to your home directory and the argument is <code>mcp</code>.</p>
+                <pre class="mode-cmd" style="white-space: pre-wrap;">"$HOME/.local/bin/plasmate" --version &amp;&amp;
+codex mcp add plasmate -- "$HOME/.local/bin/plasmate" mcp &amp;&amp;
+codex mcp get plasmate</pre>
+              </div>
+              <div class="mode-item">
                 <div class="mode-label">OpenClaw</div>
                 <p class="mode-desc">One command. Skill handles everything.</p>
                 <p class="mode-cmd">clawhub install plasmate</p>
