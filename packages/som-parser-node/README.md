@@ -69,7 +69,39 @@ for (const link of getLinks(som)) {
 ### Plan agent actions (source checkout only)
 
 The npm 0.3.0 release lacks the action helpers below and `getTokenEstimate`.
-The remaining snippets assume an existing `som` from either example above.
+To use them without keeping a linked checkout, start in the Plasmate
+repository root. Replace the project path with the directory containing
+your Node project's `package.json`. Build and pack the parser there as a
+local dependency.
+
+```bash
+project="/absolute/path/to/your/node-project"
+(
+  set -e
+  cd packages/som-parser-node
+  npm ci --include=dev
+  archive=$(npm pack --foreground-scripts=false --silent --pack-destination "$project")
+  cd "$project"
+  npm install "./$archive"
+)
+```
+
+Keep the generated `.tgz` beside `package.json` for future `npm ci` runs.
+Include it with your project when copying it to another machine. You can
+now move or remove the Plasmate checkout.
+
+Append this to the first `links.mjs` example and run `node links.mjs` again.
+The extra line shows the action and destination, `click /cart`.
+
+```javascript
+import { getActionPlan } from 'som-parser';
+
+for (const target of getActionPlan(som)) {
+  if (target.enabled) console.log(target.actions.join(', '), target.href);
+}
+```
+
+The following reference examples assume an existing `som` from either quick start.
 
 ```typescript
 import {
