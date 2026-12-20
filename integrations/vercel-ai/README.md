@@ -116,34 +116,21 @@ By default, starts `plasmate mcp` over stdio and returns tools for `generateText
 If your host already runs Plasmate over Streamable HTTP, the Node app can
 use that server without a `plasmate` executable on its PATH. This option
 requires the repository source. From `integrations/vercel-ai` run `npm ci`
-and `npm run build` with Node.js 22. Save the following as `check-http.mjs`
-in that directory and run `node check-http.mjs` with the same
-`PLASMATE_MCP_HTTP_TOKEN` configured for the server. Keep the token on the
-server side.
+and `npm run build` with Node.js 22. With the server listening on
+`http://127.0.0.1:9272/mcp`, set the same `PLASMATE_MCP_HTTP_TOKEN` in
+your Node environment. Keep the token on the server side.
 
-```js
-import { createPlasmateTools } from './dist/index.js'
+Run the [first extraction](examples/extract-http.mjs) from that directory:
 
-const token = process.env.PLASMATE_MCP_HTTP_TOKEN
-if (!token) throw new Error('Set PLASMATE_MCP_HTTP_TOKEN first')
-const { tools, close } = await createPlasmateTools({
-  transport: {
-    type: 'http',
-    url: 'http://127.0.0.1:9272/mcp',
-    headers: { Authorization: `Bearer ${token}` },
-    redirect: 'error',
-  },
-})
-try {
-  if (!tools.extract_text) throw new Error('Missing extract_text tool')
-  console.log('Connected to Plasmate')
-} finally {
-  await close()
-}
+```bash
+node examples/extract-http.mjs
 ```
 
-This checks discovery without fetching a page or calling a model.
-Closing the connection leaves the host’s server running.
+You should see the start of the Plasmate installation guide. The example
+calls `extract_text` directly without a model account. It requests
+`https://docs.plasmate.app/install` with JavaScript disabled and limits
+the preview with `max_chars: 600`. Change the URL to try another public
+page. Closing the session leaves the host’s server running.
 
 ### `plasmateActionGuidance`
 
