@@ -31,7 +31,7 @@ from .client import (
     TraceStatus,
     VisualMode,
 )
-from .compiler import compile_file, compile_file_markdown, compile_html
+from .compiler import compile_file, compile_file_markdown, compile_html, compile_html_markdown
 from .types import (
     ElementAttrs,
     ElementRole,
@@ -84,6 +84,7 @@ __all__ = [
     "compile_file",
     "compile_file_markdown",
     "compile_html",
+    "compile_html_markdown",
     # Client
     "Plasmate",
     "AsyncPlasmate",

@@ -63,3 +63,16 @@ def test_compile_saved_markdown(tmp_path):
     markdown = compile_file_markdown(page)
     assert "## Library" in markdown
     assert "[Bücher](/books)" in markdown
+
+
+@pytest.mark.skipif(shutil.which("plasmate") is None, reason="requires native engine")
+def test_compile_html_markdown(tmp_path):
+    from plasmate import compile_file_markdown, compile_html_markdown
+
+    html = '<main><h1>Library</h1><a href="/books">Bücher</a></main>'
+    page = tmp_path / "catalog.html"
+    page.write_text(html, encoding="utf-8")
+    url = "https://library.invalid/catalog"
+    markdown = compile_html_markdown(html, url=url)
+    assert "[Bücher](/books)" in markdown
+    assert markdown == compile_file_markdown(page, url=url)

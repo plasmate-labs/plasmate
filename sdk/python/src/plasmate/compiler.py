@@ -23,6 +23,18 @@ def compile_html(
     return Som.model_validate_json(output)
 
 
+def compile_html_markdown(
+    html: str,
+    *,
+    url: str = "https://localhost",
+    binary: str = "plasmate",
+    timeout: float = 30,
+) -> str:
+    """Convert HTML from memory to Markdown offline using the native engine."""
+    command = [binary, "compile", "--url", url, "--format", "markdown"]
+    return _run_compile(command, timeout, html.encode("utf-8")).decode("utf-8")
+
+
 def compile_file(
     path: Union[str, os.PathLike[str]],
     *,
