@@ -97,18 +97,53 @@ plans before passing them to the model.
 
 ### `createPlasmateTools(options?)`
 
-Spawns `plasmate mcp` as a stdio MCP server and returns tools ready for use with `generateText`, `streamText`, etc.
+By default, starts `plasmate mcp` over stdio and returns tools for `generateText` and `streamText`.
 
 **Options:**
 
 | Option    | Type     | Default       | Description                              |
 |-----------|----------|---------------|------------------------------------------|
 | `binary`  | `string` | `'plasmate'`  | Path to the plasmate binary (if not in PATH) |
+| `transport` (source build only) | `MCPClientConfig['transport']` | none | Connect through an MCP transport. Omit `binary` when using this option. |
 
 **Returns:** `Promise<{ tools, close }>`
 
 - `tools` — `Record<string, CoreTool>` ready to pass directly to `generateText` / `streamText`
-- `close()` — Call this when done to terminate the MCP subprocess
+- `close()` — Call this when done to close the connection or terminate the local subprocess.
+
+### Connect to an existing local MCP server
+
+If your host already runs Plasmate over Streamable HTTP, the Node app can
+use that server without a `plasmate` executable on its PATH. This option
+requires the repository source. From `integrations/vercel-ai` run `npm ci`
+and `npm run build` with Node.js 22. Save the following as `check-http.mjs`
+in that directory and run `node check-http.mjs` with the same
+`PLASMATE_MCP_HTTP_TOKEN` configured for the server. Keep the token on the
+server side.
+
+```js
+import { createPlasmateTools } from './dist/index.js'
+
+const token = process.env.PLASMATE_MCP_HTTP_TOKEN
+if (!token) throw new Error('Set PLASMATE_MCP_HTTP_TOKEN first')
+const { tools, close } = await createPlasmateTools({
+  transport: {
+    type: 'http',
+    url: 'http://127.0.0.1:9272/mcp',
+    headers: { Authorization: `Bearer ${token}` },
+    redirect: 'error',
+  },
+})
+try {
+  if (!tools.extract_text) throw new Error('Missing extract_text tool')
+  console.log('Connected to Plasmate')
+} finally {
+  await close()
+}
+```
+
+This checks discovery without fetching a page or calling a model.
+Closing the connection leaves the host’s server running.
 
 ### `plasmateActionGuidance`
 

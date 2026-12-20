@@ -1,4 +1,4 @@
-import { createMCPClient } from '@ai-sdk/mcp'
+import { createMCPClient, type MCPClientConfig } from '@ai-sdk/mcp'
 import { Experimental_StdioMCPTransport } from '@ai-sdk/mcp/mcp-stdio'
 
 /**
@@ -10,12 +10,14 @@ export interface CreatePlasmateToolsOptions {
    * Defaults to 'plasmate' (resolved from PATH).
    */
   binary?: string
+  /** Connect through this MCP transport instead of spawning a local binary. */
+  transport?: MCPClientConfig['transport']
 }
 
 /**
  * The result returned by createPlasmateTools.
  * tools: ready-to-use tools for generateText / streamText
- * close: call this when done to shut down the MCP subprocess
+ * close: call this when done to close the connection or local subprocess
  */
 export interface PlasmateTools {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -971,7 +973,7 @@ export function formatPlasmateActionPlan(
 /**
  * Create Plasmate browser tools for use with the Vercel AI SDK.
  *
- * Spawns `plasmate mcp` as a stdio MCP server and returns the tool set
+ * Uses the supplied transport or starts `plasmate mcp` and returns tools
  * ready for use with `generateText`, `streamText`, etc.
  *
  * @example AI SDK 6 with @ai-sdk/openai 3 and OPENAI_API_KEY configured
@@ -997,8 +999,26 @@ export function formatPlasmateActionPlan(
 export async function createPlasmateTools(
   options: CreatePlasmateToolsOptions = {}
 ): Promise<PlasmateTools> {
-  const binary = options.binary ?? 'plasmate'
+  if (options.transport && options.binary !== undefined) {
+    throw new Error('Specify either transport or binary, not both')
+  }
+  const client = options.transport
+    ? await createMCPClient({ transport: options.transport })
+    : await startLocalClient(options.binary)
 
+  const tools = await client.tools().catch(async error => {
+    // Discovery failed before the caller received a close handle.
+    await client.close().catch(() => {})
+    throw error
+  })
+
+  return {
+    tools,
+    close: () => client.close(),
+  }
+}
+
+async function startLocalClient(binary = 'plasmate') {
   let transport: Experimental_StdioMCPTransport
 
   try {
@@ -1014,26 +1034,13 @@ export async function createPlasmateTools(
     )
   }
 
-  let client: Awaited<ReturnType<typeof createMCPClient>>
-
   try {
-    client = await createMCPClient({ transport })
+    return await createMCPClient({ transport })
   } catch (err) {
     throw new Error(
       `Failed to start Plasmate MCP server (binary: "${binary}").\n` +
         `Make sure plasmate is installed: https://docs.plasmate.app/install\n` +
         `Original error: ${err instanceof Error ? err.message : String(err)}`
     )
-  }
-
-  const tools = await client.tools().catch(async error => {
-    // Discovery failed before the caller received a close handle.
-    await client.close().catch(() => {})
-    throw error
-  })
-
-  return {
-    tools,
-    close: () => client.close(),
   }
 }
