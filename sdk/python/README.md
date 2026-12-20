@@ -19,7 +19,7 @@ builds report version 0.4.1, so start with a fresh virtual environment.
 plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@9aaf4f5df21a0c570664ba9e93a1ebb77a9d6172#subdirectory=sdk/python'
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@20bbdd1e45c724482675deca93f82b901f33449d#subdirectory=sdk/python'
 ```
 
 ## Quick Start
@@ -52,9 +52,18 @@ som = compile_file("catalog.html", url="https://example.org/catalog")
 print(som.title)
 ```
 
-Both helpers return a validated `Som`. Use `binary=` to supply an executable
-path or `timeout=` to change the 30-second limit. Both require the pinned
-SDK above and are absent from PyPI 0.4.1.
+For a Markdown string you can pass to a model, use the same saved page
+with a native engine that supports `plasmate compile --format markdown`.
+
+```python
+from plasmate import compile_file_markdown
+
+print(compile_file_markdown("catalog.html"))
+```
+
+`compile_html` and `compile_file` return a validated `Som`. All three helpers
+accept `binary=` for a custom executable path and `timeout=` to change the
+30-second limit. They require the pinned SDK above and are absent from PyPI 0.4.1.
 
 ### Fetch a live page
 
