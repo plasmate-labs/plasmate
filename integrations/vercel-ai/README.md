@@ -129,8 +129,15 @@ node examples/extract-http.mjs
 You should see the start of the Plasmate installation guide. The example
 calls `extract_text` directly without a model account. It requests
 `https://docs.plasmate.app/install` with JavaScript disabled and limits
-the preview with `max_chars: 600`. Change the URL to try another public
-page. Closing the session leaves the host’s server running.
+the preview with `max_chars: 600`. To preview your own public page, pass
+its HTTPS URL as the only argument. For example, try the comparison page.
+
+```bash
+node examples/extract-http.mjs 'https://plasmate.app/compare'
+```
+
+The page URL goes to `extract_text`. The MCP connection stays on loopback.
+Closing the session leaves the host’s server running.
 
 ### `plasmateActionGuidance`
 
