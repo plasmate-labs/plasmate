@@ -19,7 +19,7 @@ builds report version 0.4.1, so start with a fresh virtual environment.
 plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@20bbdd1e45c724482675deca93f82b901f33449d#subdirectory=sdk/python'
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@8e389eb210aef7fb4ef75788b0475403023a0216#subdirectory=sdk/python'
 ```
 
 ## Quick Start
@@ -37,6 +37,19 @@ for region in find_by_role(som, "main"):
     for element in region.elements:
         print(element.text)
 PYTHON
+```
+
+### Convert HTML in memory to Markdown
+
+If your parser or crawler already gives you an HTML string, pass it directly
+to the native engine without creating a temporary file. This example requires
+an engine with `plasmate compile --format markdown` and prints a Markdown link.
+
+```python
+from plasmate import compile_html_markdown
+
+html = '<main><a href="/books">Bücher</a></main>'
+print(compile_html_markdown(html))
 ```
 
 ### Compile a saved page
