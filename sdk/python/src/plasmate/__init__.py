@@ -31,7 +31,7 @@ from .client import (
     TraceStatus,
     VisualMode,
 )
-from .compiler import compile_html
+from .compiler import compile_file, compile_html
 from .types import (
     ElementAttrs,
     ElementRole,
@@ -81,6 +81,7 @@ from .query import (
 )
 
 __all__ = [
+    "compile_file",
     "compile_html",
     # Client
     "Plasmate",

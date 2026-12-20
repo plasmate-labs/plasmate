@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from plasmate import Som, compile_html, find_by_role
+from plasmate import Som, compile_file, compile_html, find_by_role
 
 
 @pytest.mark.skipif(shutil.which("plasmate") is None, reason="requires native engine")
@@ -32,3 +32,20 @@ def test_compile_preserves_engine_error():
         check=True,
         timeout=5,
     )
+
+
+@pytest.mark.skipif(shutil.which("plasmate") is None, reason="requires native engine")
+def test_compile_saved_page(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    page = tmp_path / "-saved catalog.html"
+    html = '<main><a href="/books">Bücher</a></main>'
+    page.write_text(html, encoding="utf-8")
+    url = "https://library.invalid/catalog"
+    saved = compile_file(page.relative_to(tmp_path), url=url)
+    assert saved.url == url
+    assert saved.regions == compile_html(html, url=url).regions
+
+    page.unlink()
+    with pytest.raises(subprocess.CalledProcessError) as caught:
+        compile_file(page.name)
+    assert caught.value.stderr
