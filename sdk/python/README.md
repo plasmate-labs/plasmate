@@ -22,6 +22,17 @@ python3 -m venv .venv
 python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@8e389eb210aef7fb4ef75788b0475403023a0216#subdirectory=sdk/python'
 ```
 
+### Reuse an existing virtual environment
+
+If the quick start raises `ImportError: cannot import name 'compile_html'`,
+pip may have kept an older 0.4.1 build. Activate the environment where you
+installed Plasmate and replace just the SDK, keeping its dependencies.
+
+```bash
+python -m pip install --force-reinstall --no-deps 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@8e389eb210aef7fb4ef75788b0475403023a0216#subdirectory=sdk/python'
+python -m pip check
+```
+
 ## Quick Start
 
 Check the engine and SDK together with a local page. This prints `Books`
