@@ -22,6 +22,17 @@ python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.
 
 Run `. .venv/bin/activate` again when you open a new shell in this directory.
 
+### Upgrade an existing 0.4.1 environment
+
+If you already installed 0.4.1 from PyPI or an earlier Git revision, pip can
+keep the old package because the version number is unchanged. If importing
+`compile_html` fails, activate that environment and replace just the SDK,
+keeping its installed dependencies.
+
+```sh
+python -m pip install --force-reinstall --no-deps 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@8e389eb210aef7fb4ef75788b0475403023a0216#subdirectory=sdk/python'
+```
+
 ## Quick Start
 
 ### Query local HTML

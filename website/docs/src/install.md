@@ -66,6 +66,9 @@ with the standalone example before setting up a project.
 
 ### Python virtual environment
 
+Already using an older 0.4.1 build? [Upgrade your existing environment](sdk-python#upgrade-an-existing-041-environment)
+if Python cannot import `compile_html`.
+
 From a new project directory on macOS or Linux, install the SDK without
 modifying the Python installation managed by your operating system or Homebrew.
 
