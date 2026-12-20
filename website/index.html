@@ -871,9 +871,26 @@
 
             <div class="mode-grid">
               <div class="mode-item">
+                <div class="mode-label">CLI / Binary</div>
+                <p class="mode-desc">On macOS or Linux, install in your home directory and compile a link offline. Look for a <code>link</code> with the text <code>Read docs</code> and the path <code>/docs</code> in the JSON.</p>
+                <pre class="mode-cmd" style="white-space: pre-wrap;">installer=$(curl -fsSL https://plasmate.app/install.sh) &amp;&amp;
+[ -n "$installer" ] &amp;&amp;
+PLASMATE_INSTALL_DIR="$HOME/.local/bin" sh -c "$installer" &amp;&amp;
+export PATH="$HOME/.local/bin:$PATH" &amp;&amp;
+printf '%s\n' '&lt;main&gt;&lt;a href="/docs"&gt;Read docs&lt;/a&gt;&lt;/main&gt;' | "$HOME/.local/bin/plasmate" compile</pre>
+              </div>
+              <div class="mode-item">
                 <div class="mode-label">Claude Code</div>
-                <p class="mode-desc">On macOS or Linux, <a href="https://docs.plasmate.app/quickstart-mcp" style="color: var(--ember);">install the native engine</a>. In the same terminal, open your project directory and run this command. Restart Claude Code and check <code>/mcp</code> for Plasmate.</p>
-                <p class="mode-cmd">claude mcp add plasmate -- "$(command -v plasmate)" mcp</p>
+                <p class="mode-desc">After the CLI example prints the link, run this in your project directory. Restart Claude Code and check <code>/mcp</code> for Plasmate. For other install locations, see the <a href="https://docs.plasmate.app/quickstart-mcp" style="color: var(--ember);">MCP setup guide</a>.</p>
+                <pre class="mode-cmd" style="white-space: pre-wrap;">"$HOME/.local/bin/plasmate" --version &amp;&amp;
+claude mcp add plasmate -- "$HOME/.local/bin/plasmate" mcp</pre>
+              </div>
+              <div class="mode-item">
+                <div class="mode-label">Codex CLI</div>
+                <p class="mode-desc">After the CLI example prints the link, register that binary globally with Codex CLI. Check that the saved command points to your home directory and the argument is <code>mcp</code>.</p>
+                <pre class="mode-cmd" style="white-space: pre-wrap;">"$HOME/.local/bin/plasmate" --version &amp;&amp;
+codex mcp add plasmate -- "$HOME/.local/bin/plasmate" mcp &amp;&amp;
+codex mcp get plasmate</pre>
               </div>
               <div class="mode-item">
                 <div class="mode-label">OpenClaw</div>
@@ -891,11 +908,6 @@
     }
   }
 }</pre>
-              </div>
-              <div class="mode-item">
-                <div class="mode-label">CLI / Binary</div>
-                <p class="mode-desc">For scripts, pipelines, and direct use.</p>
-                <p class="mode-cmd">curl -fsSL https://plasmate.app/install.sh | sh</p>
               </div>
             </div>
 
