@@ -9,10 +9,10 @@ directory. In an existing Go module, skip the first line.
 
 ```bash
 go mod init example.com/plasmate-demo
-go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261220090218-a957dda71d0a
+go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261220120125-d3703b84f807
 ```
 
-This revision includes `CompileHTML`. Keep the version recorded in `go.mod`
+This revision includes `CompileHTML` and `CompileFile`. Keep the version recorded in `go.mod`
 and the checksums in `go.sum` to reproduce the build.
 
 To fetch pages or compile HTML, [install the native engine](https://plasmate.app/docs/install)
@@ -57,6 +57,19 @@ go run "$demo/main.go"
 
 Expect `Demo 1 link`. The compiler reads the HTML from stdin and uses the
 URL for stable IDs. It never visits the URL or opens an MCP session.
+
+### Compile a saved page
+
+If you already have a UTF-8 HTML file, replace the `html :=` and
+`client.CompileHTML` lines above with this line and run the program from
+the directory containing `saved page.html`.
+
+```go
+som, err := client.CompileFile("saved page.html", "https://demo.invalid/")
+```
+
+The native compiler reads the file directly. Use the original page URL for
+stable IDs even when working offline.
 
 ## Extract links from local HTML
 
