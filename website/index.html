@@ -894,8 +894,10 @@
               </div>
               <div class="mode-item">
                 <div class="mode-label">CLI / Binary</div>
-                <p class="mode-desc">For scripts, pipelines, and direct use.</p>
-                <p class="mode-cmd">curl -fsSL https://plasmate.app/install.sh | sh</p>
+                <p class="mode-desc">On macOS or Linux, install in your home directory and compile a link offline. Look for a <code>link</code> with the text <code>Read docs</code> and the path <code>/docs</code> in the JSON.</p>
+                <pre class="mode-cmd" style="white-space: pre-wrap;">curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR="$HOME/.local/bin" sh
+export PATH="$HOME/.local/bin:$PATH"
+printf '%s\n' '&lt;main&gt;&lt;a href="/docs"&gt;Read docs&lt;/a&gt;&lt;/main&gt;' | plasmate compile</pre>
               </div>
             </div>
 
