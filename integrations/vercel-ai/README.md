@@ -126,6 +126,10 @@ Run the [first extraction](examples/extract-http.mjs) from that directory:
 node examples/extract-http.mjs
 ```
 
+If your server uses a different `--port`, match it in the example. For
+a server on port 19272, run `PLASMATE_MCP_HTTP_PORT=19272 node examples/extract-http.mjs`.
+The example always connects to `127.0.0.1`.
+
 You should see the start of the Plasmate installation guide. The example
 calls `extract_text` directly without a model account. It requests
 `https://docs.plasmate.app/install` with JavaScript disabled and limits

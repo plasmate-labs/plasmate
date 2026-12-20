@@ -9,13 +9,18 @@ if (page.protocol !== 'https:' || page.username || page.password) {
   throw new Error('Use a public HTTPS page URL without embedded credentials')
 }
 
+const port = process.env.PLASMATE_MCP_HTTP_PORT ?? '9272'
+if (!/^[1-9][0-9]{0,4}$/.test(port) || Number(port) > 65535) {
+  throw new Error('Set PLASMATE_MCP_HTTP_PORT to a port from 1 to 65535')
+}
+
 const token = process.env.PLASMATE_MCP_HTTP_TOKEN
 if (!token) throw new Error('Set PLASMATE_MCP_HTTP_TOKEN first')
 
 const { tools, close } = await createPlasmateTools({
   transport: {
     type: 'http',
-    url: 'http://127.0.0.1:9272/mcp',
+    url: `http://127.0.0.1:${port}/mcp`,
     headers: { Authorization: `Bearer ${token}` },
     redirect: 'error',
   },
