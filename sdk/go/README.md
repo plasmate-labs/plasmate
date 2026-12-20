@@ -15,7 +15,7 @@ go get github.com/plasmate-labs/plasmate/sdk/go@latest
 The SDK is a separate Go module. Keep the version recorded in `go.mod`
 and the checksums in `go.sum` to reproduce the build.
 
-To fetch pages, [install the native engine](https://plasmate.app/docs/install)
+To fetch pages or compile HTML, [install the native engine](https://plasmate.app/docs/install)
 and check that `plasmate --version` works in the same shell. If the binary
 is outside your PATH, pass its path with `plasmate.WithBinary`:
 
@@ -23,6 +23,40 @@ is outside your PATH, pass its path with `plasmate.WithBinary`:
 client := plasmate.NewClient(plasmate.WithBinary("/path/to/plasmate"))
 defer client.Close()
 ```
+
+## Compile HTML offline from a source checkout
+
+From `sdk/go` in this checkout, run the following with the native engine on
+PATH. This uses the local SDK so you can try `CompileHTML` before it appears
+in a tagged release.
+
+```bash
+demo=$(mktemp -d)
+cat > "$demo/main.go" <<'GO'
+package main
+
+import (
+    "fmt"
+    "log"
+
+    plasmate "github.com/plasmate-labs/plasmate/sdk/go"
+)
+
+func main() {
+    client := plasmate.NewClient()
+    html := `<title>Demo</title><main><a href="/plans">Plans</a></main>`
+    som, err := client.CompileHTML(html, "https://demo.invalid/")
+    if err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(som.Title, len(plasmate.FindByTag(som, "link")), "link")
+}
+GO
+go run "$demo/main.go"
+```
+
+Expect `Demo 1 link`. The compiler reads the HTML from stdin and uses the
+URL for stable IDs. It never visits the URL or opens an MCP session.
 
 ## Extract links from local HTML
 
