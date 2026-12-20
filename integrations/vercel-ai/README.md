@@ -97,18 +97,51 @@ plans before passing them to the model.
 
 ### `createPlasmateTools(options?)`
 
-Spawns `plasmate mcp` as a stdio MCP server and returns tools ready for use with `generateText`, `streamText`, etc.
+By default, starts `plasmate mcp` over stdio and returns tools for `generateText` and `streamText`.
 
 **Options:**
 
 | Option    | Type     | Default       | Description                              |
 |-----------|----------|---------------|------------------------------------------|
 | `binary`  | `string` | `'plasmate'`  | Path to the plasmate binary (if not in PATH) |
+| `transport` (source build only) | `MCPClientConfig['transport']` | none | Connect through an MCP transport. Omit `binary` when using this option. |
 
 **Returns:** `Promise<{ tools, close }>`
 
 - `tools` — `Record<string, CoreTool>` ready to pass directly to `generateText` / `streamText`
-- `close()` — Call this when done to terminate the MCP subprocess
+- `close()` — Call this when done to close the connection or terminate the local subprocess.
+
+### Connect to an existing local MCP server
+
+If your host already runs Plasmate over Streamable HTTP, the Node app can
+use that server without a `plasmate` executable on its PATH. This option
+requires the repository source. From `integrations/vercel-ai` run `npm ci`
+and `npm run build` with Node.js 22. With the server listening on
+`http://127.0.0.1:9272/mcp`, set the same `PLASMATE_MCP_HTTP_TOKEN` in
+your Node environment. Keep the token on the server side.
+
+Run the [first extraction](examples/extract-http.mjs) from that directory:
+
+```bash
+node examples/extract-http.mjs
+```
+
+If your server uses a different `--port`, match it in the example. For
+a server on port 19272, run `PLASMATE_MCP_HTTP_PORT=19272 node examples/extract-http.mjs`.
+The example always connects to `127.0.0.1`.
+
+You should see the start of the Plasmate installation guide. The example
+calls `extract_text` directly without a model account. It requests
+`https://docs.plasmate.app/install` with JavaScript disabled and limits
+the preview with `max_chars: 600`. To preview your own public page, pass
+its HTTPS URL as the only argument. For example, try the comparison page.
+
+```bash
+node examples/extract-http.mjs 'https://plasmate.app/compare'
+```
+
+The page URL goes to `extract_text`. The MCP connection stays on loopback.
+Closing the session leaves the host’s server running.
 
 ### `plasmateActionGuidance`
 
