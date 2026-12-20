@@ -1,0 +1,78 @@
+import shutil
+import subprocess
+from unittest.mock import patch
+
+import pytest
+
+from plasmate import Som, compile_file, compile_html, find_by_role
+
+
+@pytest.mark.skipif(shutil.which("plasmate") is None, reason="requires native engine")
+def test_compile_local_html():
+    url = "https://library.invalid/catalog"
+    som = compile_html('<main><a href="/books">Bücher</a></main>', url=url)
+
+    assert isinstance(som, Som)
+    assert som.url == url
+    link = find_by_role(som, "main")[0].elements[0]
+    assert link.text == "Bücher"
+    assert link.attrs.href == "/books"
+
+
+def test_compile_preserves_engine_error():
+    error = subprocess.CalledProcessError(1, "plasmate", stderr=b"compile failed")
+    with patch("plasmate.compiler.subprocess.run", side_effect=error) as run:
+        with pytest.raises(subprocess.CalledProcessError) as caught:
+            compile_html("Bücher", binary="/custom path/plasmate", timeout=5)
+    assert caught.value.stderr == b"compile failed"
+    run.assert_called_once_with(
+        ["/custom path/plasmate", "compile", "--url", "https://localhost"],
+        input="Bücher".encode(),
+        capture_output=True,
+        check=True,
+        timeout=5,
+    )
+
+
+@pytest.mark.skipif(shutil.which("plasmate") is None, reason="requires native engine")
+def test_compile_saved_page(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    page = tmp_path / "-saved catalog.html"
+    html = '<main><a href="/books">Bücher</a></main>'
+    page.write_text(html, encoding="utf-8")
+    url = "https://library.invalid/catalog"
+    saved = compile_file(page.relative_to(tmp_path), url=url)
+    assert saved.url == url
+    assert saved.regions == compile_html(html, url=url).regions
+
+    page.unlink()
+    with pytest.raises(subprocess.CalledProcessError) as caught:
+        compile_file(page.name)
+    assert caught.value.stderr
+
+
+@pytest.mark.skipif(shutil.which("plasmate") is None, reason="requires native engine")
+def test_compile_saved_markdown(tmp_path):
+    from plasmate import compile_file_markdown
+
+    page = tmp_path / "saved catalog.html"
+    page.write_text(
+        '<main><h1>Library</h1><a href="/books">Bücher</a></main>',
+        encoding="utf-8",
+    )
+    markdown = compile_file_markdown(page)
+    assert "## Library" in markdown
+    assert "[Bücher](/books)" in markdown
+
+
+@pytest.mark.skipif(shutil.which("plasmate") is None, reason="requires native engine")
+def test_compile_html_markdown(tmp_path):
+    from plasmate import compile_file_markdown, compile_html_markdown
+
+    html = '<main><h1>Library</h1><a href="/books">Bücher</a></main>'
+    page = tmp_path / "catalog.html"
+    page.write_text(html, encoding="utf-8")
+    url = "https://library.invalid/catalog"
+    markdown = compile_html_markdown(html, url=url)
+    assert "[Bücher](/books)" in markdown
+    assert markdown == compile_file_markdown(page, url=url)

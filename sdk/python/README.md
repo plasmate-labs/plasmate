@@ -19,7 +19,7 @@ builds report version 0.4.1, so start with a fresh virtual environment.
 plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@b93a8a2cf8e51ef1d2b91528d9fee66953a00876#subdirectory=sdk/python'
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@8e389eb210aef7fb4ef75788b0475403023a0216#subdirectory=sdk/python'
 ```
 
 ## Quick Start
@@ -29,17 +29,54 @@ without making a network request.
 
 ```bash
 python - <<'PYTHON'
-import subprocess
-from plasmate import Som, find_by_role
+from plasmate import compile_html, find_by_role
 
 html = '<main><a href="/books">Books</a></main>'
-snapshot = subprocess.check_output(["plasmate", "compile"], input=html, text=True)
-som = Som.model_validate_json(snapshot)
+som = compile_html(html)
 for region in find_by_role(som, "main"):
     for element in region.elements:
         print(element.text)
 PYTHON
 ```
+
+### Convert HTML in memory to Markdown
+
+If your parser or crawler already gives you an HTML string, pass it directly
+to the native engine without creating a temporary file. This example requires
+an engine with `plasmate compile --format markdown` and prints a Markdown link.
+
+```python
+from plasmate import compile_html_markdown
+
+html = '<main><a href="/books">Bücher</a></main>'
+print(compile_html_markdown(html))
+```
+
+### Compile a saved page
+
+To try your own UTF-8 HTML file, replace `catalog.html` with its path and
+supply the original URL for stable element IDs. The engine reads the file
+directly and never fetches the URL.
+
+```python
+from plasmate import compile_file
+
+som = compile_file("catalog.html", url="https://example.org/catalog")
+print(som.title)
+```
+
+For a Markdown string you can pass to a model, use the same saved page
+with a native engine that supports `plasmate compile --format markdown`.
+
+```python
+from plasmate import compile_file_markdown
+
+print(compile_file_markdown("catalog.html"))
+```
+
+`compile_html` and `compile_file` return a validated `Som`. All three helpers
+accept `binary=` for a custom executable path and `timeout=` to change the
+30-second limit. They require the pinned SDK above and are absent from PyPI 0.4.1.
 
 ### Fetch a live page
 
