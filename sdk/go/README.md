@@ -9,10 +9,10 @@ directory. In an existing Go module, skip the first line.
 
 ```bash
 go mod init example.com/plasmate-demo
-go get github.com/plasmate-labs/plasmate/sdk/go@latest
+go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261220090218-a957dda71d0a
 ```
 
-The SDK is a separate Go module. Keep the version recorded in `go.mod`
+This revision includes `CompileHTML`. Keep the version recorded in `go.mod`
 and the checksums in `go.sum` to reproduce the build.
 
 To fetch pages or compile HTML, [install the native engine](https://plasmate.app/docs/install)
@@ -24,11 +24,11 @@ client := plasmate.NewClient(plasmate.WithBinary("/path/to/plasmate"))
 defer client.Close()
 ```
 
-## Compile HTML offline from a source checkout
+## Compile HTML offline
 
-From `sdk/go` in this checkout, run the following with the native engine on
-PATH. This uses the local SDK so you can try `CompileHTML` before it appears
-in a tagged release.
+Run this in the module directory where you installed the SDK. The example
+writes its Go source to a temporary directory so it leaves your project
+files untouched.
 
 ```bash
 demo=$(mktemp -d)
