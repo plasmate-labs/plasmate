@@ -69,18 +69,26 @@ for (const link of getLinks(som)) {
 ### Plan agent actions (source checkout only)
 
 The npm 0.3.0 release lacks the action helpers below and `getTokenEstimate`.
-To try them in your own Node project, start in the Plasmate repository root.
-Build the parser first so npm can find `tsup` when it links the local package.
+To use them without keeping a linked checkout, start in the Plasmate
+repository root. Replace the project path with the directory containing
+your Node project's `package.json`. Build and pack the parser there as a
+local dependency.
 
 ```bash
-parser="$PWD/packages/som-parser-node"
-(cd "$parser" && npm ci --include=dev)
-cd /path/to/your/node-project
-npm install "$parser"
+project="/absolute/path/to/your/node-project"
+(
+  set -e
+  cd packages/som-parser-node
+  npm ci --include=dev
+  archive=$(npm pack --foreground-scripts=false --silent --pack-destination "$project")
+  cd "$project"
+  npm install "./$archive"
+)
 ```
 
-Keep the checkout in place while using the link. Run `npm run build` in
-`packages/som-parser-node` after changing the parser source.
+Keep the generated `.tgz` beside `package.json` for future `npm ci` runs.
+Include it with your project when copying it to another machine. You can
+now move or remove the Plasmate checkout.
 
 Append this to the first `links.mjs` example and run `node links.mjs` again.
 The extra line shows the action and destination, `click /cart`.
