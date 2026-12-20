@@ -49,3 +49,17 @@ def test_compile_saved_page(tmp_path, monkeypatch):
     with pytest.raises(subprocess.CalledProcessError) as caught:
         compile_file(page.name)
     assert caught.value.stderr
+
+
+@pytest.mark.skipif(shutil.which("plasmate") is None, reason="requires native engine")
+def test_compile_saved_markdown(tmp_path):
+    from plasmate import compile_file_markdown
+
+    page = tmp_path / "saved catalog.html"
+    page.write_text(
+        '<main><h1>Library</h1><a href="/books">Bücher</a></main>',
+        encoding="utf-8",
+    )
+    markdown = compile_file_markdown(page)
+    assert "## Library" in markdown
+    assert "[Bücher](/books)" in markdown

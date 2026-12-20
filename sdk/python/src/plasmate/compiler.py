@@ -19,7 +19,8 @@ def compile_html(
     Raises subprocess.CalledProcessError on engine failure (see stderr) or
     subprocess.TimeoutExpired if compilation exceeds the timeout in seconds.
     """
-    return _compile([binary, "compile", "--url", url], timeout, html.encode("utf-8"))
+    output = _run_compile([binary, "compile", "--url", url], timeout, html.encode("utf-8"))
+    return Som.model_validate_json(output)
 
 
 def compile_file(
@@ -34,10 +35,26 @@ def compile_file(
     Pass the original page URL for stable IDs. File errors raise
     subprocess.CalledProcessError with the engine diagnostic in stderr.
     """
-    return _compile([binary, "compile", "--url", url, f"--file={os.fspath(path)}"], timeout)
+    return Som.model_validate_json(_run_compile(_file_command(binary, url, path), timeout))
 
 
-def _compile(command: list[str], timeout: float, data: Optional[bytes] = None) -> Som:
+def compile_file_markdown(
+    path: Union[str, os.PathLike[str]],
+    *,
+    url: str = "https://localhost",
+    binary: str = "plasmate",
+    timeout: float = 30,
+) -> str:
+    """Convert a saved UTF-8 HTML file to Markdown offline using the native engine."""
+    command = _file_command(binary, url, path) + ["--format", "markdown"]
+    return _run_compile(command, timeout).decode("utf-8")
+
+
+def _file_command(binary: str, url: str, path: Union[str, os.PathLike[str]]) -> list[str]:
+    return [binary, "compile", "--url", url, f"--file={os.fspath(path)}"]
+
+
+def _run_compile(command: list[str], timeout: float, data: Optional[bytes] = None) -> bytes:
     result = subprocess.run(
         command,
         input=data,
@@ -45,4 +62,4 @@ def _compile(command: list[str], timeout: float, data: Optional[bytes] = None) -
         check=True,
         timeout=timeout,
     )
-    return Som.model_validate_json(result.stdout)
+    return result.stdout
