@@ -50,6 +50,66 @@ main().catch(error => {
 Run `node first-page.cjs`. Look for the Plasmate page title and a count of
 regions extracted from the HTML. The count can change as the site evolves.
 
+### Try saved HTML offline from a source checkout
+
+With the native engine on PATH, run the following from `sdk/node` in this
+repository using Node.js 22. The published `plasmate@0.4.0` package does
+not include `compileHtml`, `compileFile` or `compileStream`.
+
+```bash
+npm ci
+npx tsc
+node --input-type=commonjs <<'JS'
+const { Plasmate } = require('./dist/index.js');
+const html = '<title>Store</title><main><a href="/cart">View cart</a></main>';
+new Plasmate().compileHtml(html, { url: 'https://store.invalid/' })
+  .then(som => console.log(som.title, som.regions[0].elements[0].attrs.href));
+JS
+```
+
+Expect `Store /cart`. If you already have a saved page, run this in the
+same directory with the path to your file. The native engine reads the
+file directly, so Node doesn't need to load the HTML into a string.
+
+```bash
+node -e 'const { Plasmate } = require("./dist/index.js");
+new Plasmate().compileFile(process.argv[1]).then(som => console.log(som.title, som.regions.length))' "page.html"
+```
+
+For HTML from a shell pipeline, pass a Node readable stream. This prints
+`Store` without saving a temporary file or building an HTML string in Node.
+
+```bash
+printf '%s' '<title>Store</title><main>Cart</main>' | node -e '
+const { Plasmate } = require("./dist/index.js");
+new Plasmate().compileStream(process.stdin).then(som => console.log(som.title))'
+```
+
+Use a dedicated UTF-8 stream. Compilation consumes it and can destroy it
+on failure. The native engine still reads the whole document before returning SOM.
+
+All three methods accept an optional second argument such as
+`{ url: 'https://store.invalid/' }` for stable IDs. None visits the URL
+or starts an MCP session. Output is limited to 16 MiB.
+
+### Turn a saved page into Markdown
+
+From the same source checkout, use the native engine (tested with 0.6.0)
+to prepare a document for a retrieval pipeline. This example prints a
+Markdown heading and a link without contacting the store.
+
+```bash
+node --input-type=commonjs <<'JS'
+const { Plasmate } = require('./dist/index.js');
+const html = '<title>Store</title><main><a href="/cart">View cart</a></main>';
+new Plasmate().compileHtml(html, { format: 'markdown' })
+  .then(markdown => process.stdout.write(markdown));
+JS
+```
+
+The same option works with `compileFile` and `compileStream`. Omit
+`format` or use `'json'` to get the parsed SOM instead.
+
 ## API
 
 This reference describes the repository source. The published `plasmate@0.4.0`

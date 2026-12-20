@@ -23,8 +23,10 @@
  * ```
  */
 
-import { ChildProcess, spawn } from 'child_process';
+import { ChildProcess, execFile, spawn } from 'child_process';
 import { createInterface, Interface } from 'readline';
+import type { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { EventEmitter } from 'events';
 
 /** Runtime version reported to the Plasmate MCP server and available to integrations. */
@@ -86,6 +88,10 @@ export {
 } from './query.js';
 
 import type { Som } from './types';
+
+type SomCompileOptions = { url?: string; format?: 'json' };
+type MarkdownCompileOptions = { url?: string; format: 'markdown' };
+type CompileOptions = SomCompileOptions | MarkdownCompileOptions;
 
 export interface PageSession {
   sessionId: string;
@@ -683,6 +689,71 @@ export class Plasmate extends EventEmitter {
   }
 
   // ---- Stateless Tools ----
+
+  /** Compile local HTML via stdin. The optional URL seeds IDs and is never fetched. */
+  compileHtml(html: string, options: MarkdownCompileOptions): Promise<string>;
+  compileHtml(html: string, options?: SomCompileOptions): Promise<Som>;
+  compileHtml(html: string, options?: CompileOptions): Promise<Som | string>;
+  compileHtml(html: string, options?: CompileOptions): Promise<Som | string> {
+    return this.runCompile({ html }, options);
+  }
+
+  /** Compile a local HTML file directly in the native engine, without fetching the URL. */
+  compileFile(path: string, options: MarkdownCompileOptions): Promise<string>;
+  compileFile(path: string, options?: SomCompileOptions): Promise<Som>;
+  compileFile(path: string, options?: CompileOptions): Promise<Som | string>;
+  compileFile(path: string, options?: CompileOptions): Promise<Som | string> {
+    return this.runCompile({ path }, options);
+  }
+
+  /** Pipe a UTF-8 HTML stream to the native compiler without buffering it in Node. */
+  compileStream(stream: Readable, options: MarkdownCompileOptions): Promise<string>;
+  compileStream(stream: Readable, options?: SomCompileOptions): Promise<Som>;
+  compileStream(stream: Readable, options?: CompileOptions): Promise<Som | string>;
+  compileStream(stream: Readable, options?: CompileOptions): Promise<Som | string> {
+    return this.runCompile({ stream }, options);
+  }
+
+  private runCompile(
+    input: { html: string } | { path: string } | { stream: Readable },
+    { url, format }: CompileOptions = {},
+  ): Promise<Som | string> {
+    const args = ['compile'];
+    if (format === 'markdown') args.push('--format', 'markdown');
+    if ('path' in input) args.push(`--file=${input.path}`);
+    if (url !== undefined) args.push('--url', url);
+
+    return new Promise((resolve, reject) => {
+      let sent: Promise<void> = Promise.resolve();
+      const child = execFile(this.binary, args, {
+        timeout: this.timeout,
+        maxBuffer: 16 * 1024 * 1024,
+        encoding: 'utf8',
+      }, (error, stdout) => {
+        if (error) {
+          reject(error);
+          if ('stream' in input) input.stream.destroy();
+          return;
+        }
+        try {
+          const result = format === 'markdown' ? stdout : JSON.parse(stdout);
+          resolve(sent.then(() => result));
+        } catch {
+          reject(new Error('plasmate compile returned invalid JSON'));
+        }
+      });
+      if ('stream' in input) {
+        sent = pipeline(input.stream, child.stdin!);
+        sent.catch(error => {
+          reject(error);
+          child.kill();
+        });
+        return;
+      }
+      child.stdin!.on('error', reject);
+      child.stdin!.end('html' in input ? input.html : undefined);
+    });
+  }
 
   /**
    * Convenience alias for `fetchPage` — fetch a page and return its typed SOM.

@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { PassThrough, Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
@@ -16,6 +17,96 @@ type ToolCall = { name: string; args: Record<string, unknown> };
 describe('SDK version', () => {
   it('exports the runtime client version', () => {
     assert.equal(SDK_VERSION, '0.4.1');
+  });
+});
+
+describe('compileHtml, compileFile and compileStream', () => {
+  it('compiles saved HTML without starting MCP', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'plasmate-compile-'));
+    const binary = join(directory, 'local engine');
+    try {
+      writeFileSync(binary, `#!/usr/bin/env node
+const assert = require('node:assert/strict');
+assert.deepEqual(process.argv.slice(2), ['compile', '--url', 'https://store.invalid/']);
+assert.equal(require('node:fs').readFileSync(0, 'utf8'), '<title>Café</title>');
+console.log(JSON.stringify({ title: 'Café', regions: [] }));
+`, { mode: 0o755 });
+      const client = new Plasmate({ binary });
+      const som = await client.compileHtml('<title>Café</title>', { url: 'https://store.invalid/' });
+      assert.equal(som.title, 'Café');
+      const stream = Readable.from(['<title>', Buffer.from('Café'), '</title>']);
+      assert.deepEqual(await client.compileStream(stream, { url: 'https://store.invalid/' }), som);
+      assert.equal(client.isStarted, false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('returns native Markdown verbatim for local HTML, files and streams', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'plasmate-markdown-'));
+    const binary = join(directory, 'engine');
+    try {
+      writeFileSync(binary, `#!/usr/bin/env node
+const assert = require('node:assert/strict');
+assert.deepEqual(process.argv.slice(2, 5), ['compile', '--format', 'markdown']);
+require('node:fs').readFileSync(0);
+console.log('# Café');
+`, { mode: 0o755 });
+      const client = new Plasmate({ binary });
+      const options = { format: 'markdown' } as const;
+      const html = '<title>Café</title>';
+      const markdown: string = await client.compileHtml(html, options);
+      assert.equal(markdown, '# Café\n');
+      assert.equal(await client.compileFile('page.html', options), markdown);
+      assert.equal(await client.compileStream(Readable.from([html]), options), markdown);
+      assert.equal(client.isStarted, false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('passes a saved file directly to the engine and propagates read failures', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'plasmate-file-'));
+    const binary = join(directory, 'local engine');
+    const path = join(directory, 'saved page.html');
+    try {
+      writeFileSync(path, '<title>Store</title>');
+      writeFileSync(binary, `#!/usr/bin/env node
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = ${JSON.stringify(path)};
+assert.deepEqual(process.argv.slice(2), ['compile', '--file=' + path, '--url', 'https://store.invalid/']);
+assert.equal(fs.readFileSync(0, 'utf8'), '');
+assert.equal(fs.readFileSync(path, 'utf8'), '<title>Store</title>');
+console.log(JSON.stringify({ title: 'Store', regions: [] }));
+`, { mode: 0o755 });
+      const client = new Plasmate({ binary });
+      const options = { url: 'https://store.invalid/' };
+      assert.equal((await client.compileFile(path, options)).title, 'Store');
+      rmSync(path);
+      await assert.rejects(client.compileFile(path, options), /ENOENT/);
+      assert.equal(client.isStarted, false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects a broken stream instead of returning a partial document', async () => {
+    const client = new Plasmate({ binary: process.execPath });
+    const source = Readable.from((async function* () {
+      yield '<main>';
+      throw new Error('source interrupted');
+    })());
+    await assert.rejects(client.compileStream(source), /source interrupted/);
+    assert.equal(client.isStarted, false);
+  });
+
+  it('rejects when the native engine is missing', async () => {
+    const client = new Plasmate({ binary: '/missing/plasmate' });
+    await assert.rejects(client.compileHtml('<main>Store</main>'), { code: 'ENOENT' });
+    const stalled = new PassThrough();
+    await assert.rejects(client.compileStream(stalled), { code: 'ENOENT' });
+    assert.equal(stalled.destroyed, true);
   });
 });
 
