@@ -10,13 +10,14 @@ empty directory with Git and Python 3.9 or later.
 Use a fresh virtual environment for the pinned SDK below. The PyPI release
 of plasmate 0.4.1 can return `None` on the first `fetch_page()` call because
 it reads the MCP initialization reply as the page. The pinned revision fixes
-that handshake but reports the same version.
+that handshake and includes `compile_html()` for the offline example below.
+Both builds report version 0.4.1.
 
 ```sh
 plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@b93a8a2cf8e51ef1d2b91528d9fee66953a00876#subdirectory=sdk/python'
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@8e389eb210aef7fb4ef75788b0475403023a0216#subdirectory=sdk/python'
 ```
 
 Run `. .venv/bin/activate` again when you open a new shell in this directory.
@@ -30,13 +31,10 @@ its output without making a network request.
 
 ```sh
 python - <<'PYTHON'
-import subprocess
-from plasmate import Som
-from plasmate.query import find_by_role
+from plasmate import compile_html, find_by_role
 
 html = '<main><a href="/books">Books</a></main>'
-snapshot = subprocess.check_output(["plasmate", "compile"], input=html, text=True)
-som = Som.model_validate_json(snapshot)
+som = compile_html(html)
 for region in find_by_role(som, "main"):
     for element in region.elements:
         print(element.text)
