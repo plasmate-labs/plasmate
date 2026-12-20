@@ -20,6 +20,25 @@ func (c *Client) CompileHTML(html, pageURL string) (*Som, error) {
 	}
 	cmd := exec.Command(c.binary, "compile", "--url", documentURL)
 	cmd.Stdin = strings.NewReader(html)
+	return compiledSOM(cmd)
+}
+
+// CompileFile compiles a saved UTF-8 HTML file without fetching pageURL.
+// Relative paths resolve from the calling process's working directory.
+func (c *Client) CompileFile(path, pageURL string) (*Som, error) {
+	documentURL, err := normalizedURL(pageURL)
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(c.binary, "compile", "--url", documentURL, "--file="+path)
+	som, err := compiledSOM(cmd)
+	if err != nil {
+		return nil, fmt.Errorf("file %q: %w", path, err)
+	}
+	return som, nil
+}
+
+func compiledSOM(cmd *exec.Cmd) (*Som, error) {
 	data, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("plasmate: compile HTML: %w", err)

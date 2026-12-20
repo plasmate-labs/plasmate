@@ -1,6 +1,7 @@
 package plasmate
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -43,5 +44,31 @@ func TestCompileHTMLRejectsInvalidInput(t *testing.T) {
 		if _, err := c.CompileHTML(tc.html, tc.url); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("expected %q before launching compiler, got %v", tc.want, err)
 		}
+	}
+}
+
+func TestCompileFile(t *testing.T) {
+	binary, err := exec.LookPath("plasmate")
+	if err != nil {
+		t.Skip("native plasmate required")
+	}
+	path := filepath.Join(t.TempDir(), "saved page.html")
+	if err := os.WriteFile(path, []byte(`<title>Saved</title><main><a href="/docs">Docs</a></main>`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	c := NewClient(WithBinary(binary))
+	const url = "https://demo.invalid/docs/"
+	som, err := c.CompileFile(path, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if som.Title != "Saved" || som.URL != url || len(FindByTag(som, "link")) != 1 {
+		t.Fatalf("unexpected document: %+v", som)
+	}
+	if c.cmd != nil {
+		t.Fatal("offline compile started MCP")
+	}
+	if _, err := c.CompileFile(path+".missing", url); err == nil {
+		t.Fatal("expected missing file error")
 	}
 }
