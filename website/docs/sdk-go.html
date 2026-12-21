@@ -469,10 +469,16 @@ replace the part before <code>| go run</code> with <code>plasmate compile --file
 <h2 id="installation">Installation</h2><p>With Go 1.21 or later, start in an empty directory. If your project already
 has a <code>go.mod</code> file, skip the first command.</p>
 <pre><code class="language-sh">go mod init example.com/plasmate-demo
-go get github.com/plasmate-labs/plasmate/sdk/go@latest
+go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261221100144-b237cb98e6f5
 </code></pre>
 <p>Keep <code>go.mod</code> and <code>go.sum</code> so subsequent builds use the same SDK version.</p>
-<h2 id="quick-start">Quick Start</h2><p>Save this program as <code>main.go</code> in the module directory.</p>
+<h2 id="quick-start">Quick Start</h2><p><a href="https://plasmate.app/docs/install">Install the native engine</a>, then save this
+program as <code>main.go</code> in the module directory. It compiles a local page
+without making a network request.</p>
+<p>On macOS and Linux, this SDK checks an absolute <code>PLASMATE_INSTALL_DIR</code>
+if exported, then uses PATH when no directory is configured. If PATH
+lookup fails, it checks <code>$HOME/.local/bin</code>. On Windows, put the engine
+on PATH.</p>
 <pre><code class="language-go">package main
 
 import (
@@ -486,22 +492,22 @@ func main() {
     client := plasmate.NewClient()
     defer client.Close()
 
-    som, err := client.FetchPage(&quot;https://example.com&quot;)
+    html := `&lt;title&gt;Demo&lt;/title&gt;&lt;main&gt;&lt;a href=&quot;/plans&quot;&gt;Plans&lt;/a&gt;&lt;/main&gt;`
+    som, err := client.CompileHTML(html, &quot;https://demo.invalid/&quot;)
     if err != nil {
         log.Fatal(err)
     }
 
-    fmt.Println(som.Title)
-    fmt.Printf(&quot;Regions: %d, Elements: %d\n&quot;, len(som.Regions), som.Meta.ElementCount)
+    fmt.Println(som.Title, len(plasmate.FindByTag(som, &quot;link&quot;)), &quot;link&quot;)
 }
 </code></pre>
-<p>Run <code>go build .</code> to check that the SDK compiles with your project.
-To fetch a page, <a href="https://plasmate.app/docs/install">install the native Plasmate engine</a>
-and run these commands in the same shell:</p>
-<pre><code class="language-sh">plasmate --version
-go run .
+<p>Run the program from the module directory.</p>
+<pre><code class="language-sh">go run .
 </code></pre>
-<p>The program prints the page title and the region and element counts.</p>
+<p>Expect <code>Demo 1 link</code>. To fetch a live page, replace the <code>html :=</code> and
+<code>client.CompileHTML</code> lines with the following line and run <code>go run .</code> again.</p>
+<pre><code class="language-go">som, err := client.FetchPage(&quot;https://example.com&quot;)
+</code></pre>
 <h2 id="extract-a-link-from-local-html">Extract a link from local HTML</h2><p>To check the engine and SDK without fetching a page, start in the module
 directory with the native engine installed. Compile a small HTML sample to
 SOM JSON and create a separate directory for the Go program.</p>

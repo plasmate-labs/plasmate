@@ -59,7 +59,7 @@ client for your language.
 |--------|-------------------------|
 | [Python 3.9+](sdk-python) | [Create a virtual environment](#python-virtual-environment) |
 | [Node.js](sdk-node) | `npm install plasmate` |
-| [Go 1.21+](sdk-go#installation) | `go get github.com/plasmate-labs/plasmate/sdk/go@latest` inside a Go module |
+| [Go 1.21+](sdk-go#installation) | `go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261221100144-b237cb98e6f5` inside a Go module |
 
 If you don’t have a Go module yet, [extract links from local HTML](sdk-go#try-the-sdk-before-creating-a-project)
 with the standalone example before setting up a project.
