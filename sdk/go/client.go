@@ -24,7 +24,7 @@ const SDKVersion = "0.1.0"
 // ClientOption configures a Client.
 type ClientOption func(*Client)
 
-// WithBinary sets the path to the plasmate binary. It overrides PATH and home lookup.
+// WithBinary sets the path to the plasmate binary. It overrides automatic engine lookup.
 func WithBinary(path string) ClientOption {
 	return func(c *Client) { c.binary = path }
 }
@@ -46,6 +46,9 @@ func defaultBinary() string {
 	const name = "plasmate"
 	if runtime.GOOS == "windows" {
 		return name
+	}
+	if dir := os.Getenv("PLASMATE_INSTALL_DIR"); filepath.IsAbs(dir) {
+		return filepath.Join(dir, name)
 	}
 	if _, err := exec.LookPath(name); !errors.Is(err, exec.ErrNotFound) {
 		return name
