@@ -8,26 +8,26 @@ indexes it.
 ## Installation
 
 [Install the native engine](install) first. In a new directory on macOS or
-Linux with Python 3.12, run
+Linux with Git and Python 3.12, install LlamaIndex and the pinned Python SDK.
+The SDK finds a home install in `$HOME/.local/bin` even when that directory
+is missing from PATH.
 
 ```sh
-plasmate --version
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install llama-index-core==0.14.26
+python -m pip install llama-index-core==0.14.26 \
+  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
 ```
 
 ## Retrieve a policy locally
 
-Run this in the same shell. The compiler reads HTML from stdin. The simple
+Run this in the same shell. The SDK compiles both pages locally. The simple
 keyword index and retriever work without embeddings or a model API key.
 
 ```sh
 python - <<'PYTHON'
-import json
-import subprocess
-
 from llama_index.core import Document, Settings, SimpleKeywordTableIndex
+from plasmate import compile_html, find_by_role
 
 pages = {
     "policy-a.html": "<nav>Returns</nav><main><p>Shipping is free.</p></main>",
@@ -35,15 +35,12 @@ pages = {
 }
 documents = []
 for source, html in pages.items():
-    snapshot = subprocess.check_output(
-        ["plasmate", "compile"], input=html, text=True
-    )
+    som = compile_html(html)
     text = "\n".join(
-        element["text"]
-        for region in json.loads(snapshot)["regions"]
-        if region["role"] == "main"
-        for element in region.get("elements", [])
-        if element.get("text")
+        element.text
+        for region in find_by_role(som, "main")
+        for element in region.elements
+        if element.text
     )
     if text:
         documents.append(Document(text=text, metadata={"source": source}))
