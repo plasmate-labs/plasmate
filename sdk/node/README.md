@@ -52,18 +52,22 @@ regions extracted from the HTML. The count can change as the site evolves.
 
 ### Try saved HTML offline from a source checkout
 
-With the native engine on PATH, run the following from `sdk/node` in this
-repository using Node.js 22. The published `plasmate@0.4.0` package does
-not include `compileHtml`, `compileFile` or `compileStream`.
+The published `plasmate@0.4.0` package lacks `compileHtml`, `compileFile`
+and `compileStream`. To try these methods in a new Node.js 22 project,
+start at the repository root with the native engine on PATH. The first
+command installs the SDK dependencies and builds both module formats.
 
 ```bash
-npm ci
-npx tsc
-node --input-type=commonjs <<'JS'
-const { Plasmate } = require('./dist/index.js');
+npm ci --prefix sdk/node
+mkdir plasmate-offline
+cd plasmate-offline
+npm init -y
+npm install ../sdk/node
+node --input-type=module <<'JS'
+import { Plasmate } from 'plasmate';
 const html = '<title>Store</title><main><a href="/cart">View cart</a></main>';
-new Plasmate().compileHtml(html, { url: 'https://store.invalid/' })
-  .then(som => console.log(som.title, som.regions[0].elements[0].attrs.href));
+const som = await new Plasmate().compileHtml(html, { url: 'https://store.invalid/' });
+console.log(som.title, som.regions[0].elements[0].attrs.href);
 JS
 ```
 
@@ -72,7 +76,7 @@ same directory with the path to your file. The native engine reads the
 file directly, so Node doesn't need to load the HTML into a string.
 
 ```bash
-node -e 'const { Plasmate } = require("./dist/index.js");
+node -e 'const { Plasmate } = require("plasmate");
 new Plasmate().compileFile(process.argv[1]).then(som => console.log(som.title, som.regions.length))' "page.html"
 ```
 
@@ -81,7 +85,7 @@ For HTML from a shell pipeline, pass a Node readable stream. This prints
 
 ```bash
 printf '%s' '<title>Store</title><main>Cart</main>' | node -e '
-const { Plasmate } = require("./dist/index.js");
+const { Plasmate } = require("plasmate");
 new Plasmate().compileStream(process.stdin).then(som => console.log(som.title))'
 ```
 
@@ -94,13 +98,13 @@ or starts an MCP session. Output is limited to 16 MiB.
 
 ### Turn a saved page into Markdown
 
-From the same source checkout, use the native engine (tested with 0.6.0)
+From the same `plasmate-offline` directory, use the native engine (tested with 0.6.0)
 to prepare a document for a retrieval pipeline. This example prints a
 Markdown heading and a link without contacting the store.
 
 ```bash
 node --input-type=commonjs <<'JS'
-const { Plasmate } = require('./dist/index.js');
+const { Plasmate } = require('plasmate');
 const html = '<title>Store</title><main><a href="/cart">View cart</a></main>';
 new Plasmate().compileHtml(html, { format: 'markdown' })
   .then(markdown => process.stdout.write(markdown));

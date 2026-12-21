@@ -18,7 +18,7 @@
   "scripts": {
     "build": "tsc && tsc -p tsconfig.esm.json && node -e \"require('node:fs').copyFileSync('esm-package.json', 'dist/esm/package.json')\"",
     "test": "npm run build && node --test dist/query.test.js dist/client.test.js",
-    "prepack": "npm run build"
+    "prepare": "npm run build"
   },
   "keywords": [
     "browser",
