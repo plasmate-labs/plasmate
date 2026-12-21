@@ -14,23 +14,26 @@ that handshake and includes `compile_html()` for the offline example below.
 Both builds report version 0.4.1.
 
 ```sh
-plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@8e389eb210aef7fb4ef75788b0475403023a0216#subdirectory=sdk/python'
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
 ```
 
-Run `. .venv/bin/activate` again when you open a new shell in this directory.
+In a new terminal, run `. .venv/bin/activate` again. The pinned SDK checks
+an exported absolute `PLASMATE_INSTALL_DIR`, then `PATH`, then
+`$HOME/.local/bin`. If you installed there, Python can run the engine even
+when your shell cannot find `plasmate`.
 
 ### Upgrade an existing 0.4.1 environment
 
 If you already installed 0.4.1 from PyPI or an earlier Git revision, pip can
-keep the old package because the version number is unchanged. If importing
-`compile_html` fails, activate that environment and replace just the SDK,
-keeping its installed dependencies.
+keep the old package because the version number is unchanged. If the example
+raises `ImportError` for `compile_html` or `FileNotFoundError` for a
+home-installed engine, activate that environment and replace just the SDK
+while keeping its dependencies.
 
 ```sh
-python -m pip install --force-reinstall --no-deps 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@8e389eb210aef7fb4ef75788b0475403023a0216#subdirectory=sdk/python'
+python -m pip install --force-reinstall --no-deps 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
 ```
 
 ## Quick Start
