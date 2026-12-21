@@ -5,16 +5,33 @@ The official Go SDK for Plasmate, with typed structs and SOM query functions.
 ## Try the SDK before creating a project
 
 With Go 1.21 or later and the [native engine](https://plasmate.app/docs/install)
-on your PATH, run this in an empty directory. Go downloads the pinned example
-and runs it without creating a `go.mod` file.
+installed, run this in an empty directory. Go downloads the pinned example
+without creating a `go.mod` file. On macOS and Linux, the SDK can find
+`$HOME/.local/bin/plasmate` even if that directory isn’t on PATH.
 
 ```sh
-printf '%s' '<main><a href="/plans">Plans</a></main>' | plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
+printf '%s' '<title>Demo</title><main><a href="/plans">Plans</a></main>' | go run github.com/plasmate-labs/plasmate/sdk/go/examples/compile@v0.0.0-20261221100144-b237cb98e6f5
 ```
 
-You should see `/plans`. The engine compiles the HTML locally and the Go
-example reads the resulting SOM from standard input. To try your own page,
-replace the part before `| go run` with `plasmate compile --file index.html`.
+The SDK compiles the HTML locally. Expect two lines:
+
+```text
+Title: Demo
+Links: 1
+```
+
+To print link destinations on macOS or Linux, pipe the compiler’s SOM
+output to the Go links example. This command looks in the exported
+`PLASMATE_INSTALL_DIR` or the default home install directory before
+searching PATH. It leaves your shell and module dependencies unchanged.
+
+```sh
+printf '%s' '<main><a href="/plans">Plans</a></main>' | PATH="${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH" plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
+```
+
+Expect `/plans`. To read a saved page, remove the `printf` command and
+the first pipe, then replace `plasmate compile` with
+`plasmate compile --file "my page.html"`.
 
 ## Installation
 
@@ -23,14 +40,21 @@ has a `go.mod` file, skip the first command.
 
 ```sh
 go mod init example.com/plasmate-demo
-go get github.com/plasmate-labs/plasmate/sdk/go@latest
+go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261221100144-b237cb98e6f5
 ```
 
 Keep `go.mod` and `go.sum` so subsequent builds use the same SDK version.
 
 ## Quick Start
 
-Save this program as `main.go` in the module directory.
+[Install the native engine](https://plasmate.app/docs/install), then save this
+program as `main.go` in the module directory. It compiles a local page
+without making a network request.
+
+On macOS and Linux, this SDK checks an absolute `PLASMATE_INSTALL_DIR`
+if exported, then uses PATH when no directory is configured. If PATH
+lookup fails, it checks `$HOME/.local/bin`. On Windows, put the engine
+on PATH.
 
 ```go
 package main
@@ -46,40 +70,41 @@ func main() {
     client := plasmate.NewClient()
     defer client.Close()
 
-    som, err := client.FetchPage("https://example.com")
+    html := `<title>Demo</title><main><a href="/plans">Plans</a></main>`
+    som, err := client.CompileHTML(html, "https://demo.invalid/")
     if err != nil {
         log.Fatal(err)
     }
 
-    fmt.Println(som.Title)
-    fmt.Printf("Regions: %d, Elements: %d\n", len(som.Regions), som.Meta.ElementCount)
+    fmt.Println(som.Title, len(plasmate.FindByTag(som, "link")), "link")
 }
 ```
 
-Run `go build .` to check that the SDK compiles with your project.
-To fetch a page, [install the native Plasmate engine](https://plasmate.app/docs/install)
-and run these commands in the same shell:
+Run the program from the module directory.
 
 ```sh
-plasmate --version
 go run .
 ```
 
-The program prints the page title and the region and element counts.
+Expect `Demo 1 link`. To fetch a live page, replace the `html :=` and
+`client.CompileHTML` lines with the following line and run `go run .` again.
+
+```go
+som, err := client.FetchPage("https://example.com")
+```
 
 ## Extract a link from local HTML
 
-To check the engine and SDK without fetching a page, start in the module
-directory with the native engine installed. Compile a small HTML sample to
-SOM JSON and create a separate directory for the Go program.
+From the module directory, save a sample page for the Go SDK to compile.
+The SDK uses the same engine lookup as the quick start.
 
 ```sh
 mkdir -p links
-printf '%s' '<main><a href="/plans">Plans</a></main>' | plasmate compile > links/page.json
+printf '%s' '<main><a href="/plans">Plans</a></main>' > links/page.html
 ```
 
-Save this as `links/main.go`. The program reads the saved SOM and prints
-the destination of each link.
+Save this as `links/main.go`. It compiles the file locally and prints each
+link destination. The URL supplies the document identity for stable IDs.
 
 ```go
 package main
@@ -93,11 +118,13 @@ import (
 )
 
 func main() {
-    data, err := os.ReadFile("links/page.json")
-    if err != nil {
-        log.Fatal(err)
+    if len(os.Args) != 2 {
+        log.Fatal("usage: go run ./links <file.html>")
     }
-    som, err := plasmate.Parse(data)
+    client := plasmate.NewClient()
+    defer client.Close()
+
+    som, err := client.CompileFile(os.Args[1], "https://demo.invalid/")
     if err != nil {
         log.Fatal(err)
     }
@@ -112,11 +139,11 @@ func main() {
 Run the program from the module directory.
 
 ```sh
-go run ./links
+go run ./links links/page.html
 ```
 
-The sample prints `/plans`. To try your own file, run
-`plasmate compile --file index.html > links/page.json` and repeat the Go command.
+The sample prints `/plans`. To inspect your own saved page, pass its path
+in quotes, for example `go run ./links "my page.html"`.
 
 ## Go Structs
 
