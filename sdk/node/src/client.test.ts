@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { PassThrough, Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -21,6 +21,31 @@ describe('SDK version', () => {
 });
 
 describe('compileHtml, compileFile and compileStream', () => {
+  it('finds a home install in a fresh shell but prefers PATH', () => {
+    const home = mkdtempSync(join(tmpdir(), 'plasmate home '));
+    const local = join(home, '.local', 'bin');
+    const bin = join(home, 'bin');
+    try {
+      mkdirSync(local, { recursive: true });
+      mkdirSync(bin);
+      const install = (dir: string, title: string) => writeFileSync(join(dir, 'plasmate'),
+        `#!/bin/sh
+/bin/cat >/dev/null
+echo '{"title":"${title}","regions":[]}'
+`, { mode: 0o755 });
+      const compile = () => execFileSync(process.execPath, ['-e', `
+        const { Plasmate } = require('./index.js');
+        new Plasmate().compileHtml('<main/>').then(som => console.log(som.title));
+      `], { cwd: __dirname, env: { HOME: home, PATH: bin }, encoding: 'utf8' }).trim();
+      install(local, 'Home');
+      assert.equal(compile(), 'Home');
+      install(bin, 'Path');
+      assert.equal(compile(), 'Path');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it('uses the exported installer directory unless a binary is specified', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'plasmate install '));
     const previous = process.env.PLASMATE_INSTALL_DIR;

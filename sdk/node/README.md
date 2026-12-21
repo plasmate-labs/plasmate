@@ -58,10 +58,10 @@ start at the repository root. Use `--include=dev` to install the TypeScript
 compiler for the SDK build even when `NODE_ENV=production`. The example
 app installs the built package without needing TypeScript.
 
-If the engine is outside PATH, export its directory before running Node,
-for example `export PLASMATE_INSTALL_DIR="$HOME/.local/bin"`. The source
-SDK looks for `plasmate` there when the directory is absolute. Passing
-`new Plasmate({ binary: "/path/to/plasmate" })` takes precedence.
+In a new terminal on macOS or Linux, the source SDK checks PATH and then
+`~/.local/bin` for the engine installed above. For a custom install, export
+an absolute `PLASMATE_INSTALL_DIR` to override PATH. Passing
+`new Plasmate({ binary: "/path/to/plasmate" })` takes precedence over both.
 
 ```bash
 npm ci --include=dev --prefix sdk/node

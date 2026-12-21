@@ -350,7 +350,7 @@ function evaluateResult(payload: unknown): unknown {
 }
 
 export interface PlasmateOptions {
-  /** Engine path. Defaults to plasmate in an absolute PLASMATE_INSTALL_DIR, otherwise PATH. */
+  /** Engine path. Defaults to plasmate in an absolute PLASMATE_INSTALL_DIR, then PATH, then ~/.local/bin on macOS and Linux. */
   binary?: string;
   /** Maximum time to wait for a response, in milliseconds. Default: 30000 */
   timeout?: number;
@@ -506,6 +506,7 @@ export class Plasmate extends EventEmitter {
   private initialized = false;
   private initPromise: Promise<void> | null = null;
   private binary: string;
+  private readonly useHomeFallback: boolean;
   private timeout: number;
 
   constructor(options: PlasmateOptions = {}) {
@@ -514,7 +515,19 @@ export class Plasmate extends EventEmitter {
     this.binary = options.binary ?? (
       installDir && isAbsolute(installDir) ? join(installDir, 'plasmate') : 'plasmate'
     );
+    this.useHomeFallback = options.binary === undefined && this.binary === 'plasmate';
     this.timeout = options.timeout ?? 30000;
+  }
+
+  private engineEnv(): NodeJS.ProcessEnv {
+    const { HOME, PATH } = process.env;
+    // An installer invocation can set PLASMATE_INSTALL_DIR for just one shell command.
+    // Append only for default lookup, without changing the parent process or splitting HOME.
+    if (!this.useHomeFallback || process.platform === 'win32' ||
+        !HOME || !isAbsolute(HOME) || HOME.includes(':')) return process.env;
+    const local = join(HOME, '.local', 'bin');
+    const path = PATH ?? '/usr/bin:/bin';
+    return { ...process.env, PATH: path ? `${path}:${local}` : local };
   }
 
   /** Whether the MCP transport is currently initialized and running. */
@@ -560,6 +573,7 @@ export class Plasmate extends EventEmitter {
 
   private async startTransport(): Promise<void> {
     const child = spawn(this.binary, ['mcp'], {
+      env: this.engineEnv(),
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     this.process = child;
@@ -730,6 +744,7 @@ export class Plasmate extends EventEmitter {
     return new Promise((resolve, reject) => {
       let sent: Promise<void> = Promise.resolve();
       const child = execFile(this.binary, args, {
+        env: this.engineEnv(),
         timeout: this.timeout,
         maxBuffer: 16 * 1024 * 1024,
         encoding: 'utf8',
