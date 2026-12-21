@@ -4,6 +4,7 @@ import os
 import subprocess
 from typing import Optional, Union
 
+from ._engine import resolve_binary
 from .types import Som
 
 
@@ -11,7 +12,7 @@ def compile_html(
     html: str,
     *,
     url: str = "https://localhost",
-    binary: str = "plasmate",
+    binary: Optional[str] = None,
     timeout: float = 30,
 ) -> Som:
     """Compile HTML from memory. The URL seeds stable IDs and is never fetched.
@@ -19,7 +20,8 @@ def compile_html(
     Raises subprocess.CalledProcessError on engine failure (see stderr) or
     subprocess.TimeoutExpired if compilation exceeds the timeout in seconds.
     """
-    output = _run_compile([binary, "compile", "--url", url], timeout, html.encode("utf-8"))
+    command = [resolve_binary(binary), "compile", "--url", url]
+    output = _run_compile(command, timeout, html.encode("utf-8"))
     return Som.model_validate_json(output)
 
 
@@ -27,11 +29,11 @@ def compile_html_markdown(
     html: str,
     *,
     url: str = "https://localhost",
-    binary: str = "plasmate",
+    binary: Optional[str] = None,
     timeout: float = 30,
 ) -> str:
     """Convert HTML from memory to Markdown offline using the native engine."""
-    command = [binary, "compile", "--url", url, "--format", "markdown"]
+    command = [resolve_binary(binary), "compile", "--url", url, "--format", "markdown"]
     return _run_compile(command, timeout, html.encode("utf-8")).decode("utf-8")
 
 
@@ -39,7 +41,7 @@ def compile_file(
     path: Union[str, os.PathLike[str]],
     *,
     url: str = "https://localhost",
-    binary: str = "plasmate",
+    binary: Optional[str] = None,
     timeout: float = 30,
 ) -> Som:
     """Compile a saved UTF-8 HTML file offline with the native engine.
@@ -54,7 +56,7 @@ def compile_file_markdown(
     path: Union[str, os.PathLike[str]],
     *,
     url: str = "https://localhost",
-    binary: str = "plasmate",
+    binary: Optional[str] = None,
     timeout: float = 30,
 ) -> str:
     """Convert a saved UTF-8 HTML file to Markdown offline using the native engine."""
@@ -62,8 +64,8 @@ def compile_file_markdown(
     return _run_compile(command, timeout).decode("utf-8")
 
 
-def _file_command(binary: str, url: str, path: Union[str, os.PathLike[str]]) -> list[str]:
-    return [binary, "compile", "--url", url, f"--file={os.fspath(path)}"]
+def _file_command(binary: Optional[str], url: str, path: Union[str, os.PathLike[str]]) -> list[str]:
+    return [resolve_binary(binary), "compile", "--url", url, f"--file={os.fspath(path)}"]
 
 
 def _run_compile(command: list[str], timeout: float, data: Optional[bytes] = None) -> bytes:

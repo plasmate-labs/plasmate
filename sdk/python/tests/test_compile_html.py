@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 from unittest.mock import patch
@@ -76,3 +77,38 @@ def test_compile_html_markdown(tmp_path):
     markdown = compile_html_markdown(html, url=url)
     assert "[Bücher](/books)" in markdown
     assert markdown == compile_file_markdown(page, url=url)
+
+
+@pytest.mark.skipif(shutil.which("plasmate") is None, reason="requires native engine")
+@pytest.mark.skipif(os.name != "posix", reason="POSIX installer")
+def test_first_compile_after_home_install(tmp_path, monkeypatch):
+    local = tmp_path / ".local" / "bin"
+    local.mkdir(parents=True)
+    (local / "plasmate").symlink_to(shutil.which("plasmate"))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.delenv("PLASMATE_INSTALL_DIR", raising=False)
+
+    som = compile_html('<main><a href="/books">Books</a></main>')
+    assert find_by_role(som, "main")[0].elements[0].text == "Books"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX installer")
+def test_engine_precedence(tmp_path, monkeypatch):
+    from plasmate import AsyncPlasmate, Plasmate
+    from plasmate._engine import resolve_binary
+
+    for directory in ("custom dir", "bin", ".local/bin"):
+        engine = tmp_path / directory / "plasmate"
+        engine.parent.mkdir(parents=True)
+        engine.touch(mode=0o755)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    monkeypatch.setenv("PLASMATE_INSTALL_DIR", "relative")
+    assert resolve_binary(None) == "plasmate"
+
+    custom = tmp_path / "custom dir"
+    monkeypatch.setenv("PLASMATE_INSTALL_DIR", str(custom))
+    for client in (Plasmate, AsyncPlasmate):
+        assert client()._binary == str(custom / "plasmate")
+        assert client(binary="other")._binary == "other"

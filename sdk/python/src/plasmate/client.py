@@ -12,6 +12,8 @@ import subprocess
 import threading
 from typing import Any, Literal, Optional, TypedDict
 
+from ._engine import resolve_binary
+
 SDK_VERSION = "0.4.1"
 
 VisualMode = Literal["never", "auto", "always"]
@@ -289,7 +291,7 @@ class Plasmate:
     Spawns a `plasmate mcp` child process and communicates via JSON-RPC 2.0.
 
     Args:
-        binary: Path to the plasmate binary. Default: "plasmate"
+        binary: Path to the plasmate binary. Defaults to automatic discovery.
         timeout: Response timeout in seconds. Default: 30
 
     Example::
@@ -300,8 +302,8 @@ class Plasmate:
         browser.close()
     """
 
-    def __init__(self, binary: str = "plasmate", timeout: float = 30):
-        self._binary = binary
+    def __init__(self, binary: Optional[str] = None, timeout: float = 30):
+        self._binary = resolve_binary(binary)
         self._timeout = timeout
         self._process: Optional[subprocess.Popen] = None
         self._next_id = 1
@@ -755,8 +757,8 @@ class AsyncPlasmate:
             print(som["title"])
     """
 
-    def __init__(self, binary: str = "plasmate", timeout: float = 30):
-        self._binary = binary
+    def __init__(self, binary: Optional[str] = None, timeout: float = 30):
+        self._binary = resolve_binary(binary)
         self._timeout = timeout
         self._process: Optional[asyncio.subprocess.Process] = None
         self._next_id = 1
