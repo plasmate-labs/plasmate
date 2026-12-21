@@ -463,47 +463,44 @@ Scrapy. Start with local HTML, then use the same spider with the
 <h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. In an empty directory on macOS
 or Linux, use Git and Python 3.11 or later to set up a fresh virtual environment.</p>
 <p>The command uses the same SDK revision as the <a href="sdk-python#query-local-html">offline Python quick start</a>,
-so you can run <code>compile_html()</code> in this environment. The PyPI
+which finds the engine in <code>$HOME/.local/bin</code> even in a new terminal. The PyPI
 release of plasmate 0.4.1 can mistake the MCP initialization reply for the
 page and leave the feed empty. Both builds report the same version, so use
 a new environment even if you already have the SDK.</p>
-<pre><code class="language-bash">plasmate --version
-python3 -m venv .venv
+<pre><code class="language-bash">python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install scrapy==2.20.0 \
-  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@8e389eb210aef7fb4ef75788b0475403023a0216#subdirectory=sdk/python&#39;
+  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python&#39;
 </code></pre>
 <h2 id="quick-start">Quick Start</h2><p>Save this as <code>example_spider.py</code>. The asynchronous
 <code>start()</code> method can yield items directly. Leave out <code>start_urls</code>
 so Scrapy does not download a second copy of the page.</p>
-<pre><code class="language-python">import json
-from pathlib import Path
-
-import scrapy
-from plasmate import AsyncPlasmate
+<pre><code class="language-python">import scrapy
+from plasmate import AsyncPlasmate, compile_file
 
 
 class ExampleSpider(scrapy.Spider):
     name = &quot;example&quot;
-    snapshot = None
+    html_file = None
+    url = &quot;https://example.com&quot;
 
     async def start(self):
-        if self.snapshot:
-            som = json.loads(Path(self.snapshot).read_text(encoding=&quot;utf-8&quot;))
+        if self.html_file:
+            page = compile_file(self.html_file, url=self.url)
+            som = page.model_dump(mode=&quot;json&quot;, exclude_none=True)
         else:
             async with AsyncPlasmate() as client:
-                som = await client.fetch_page(&quot;https://example.com&quot;)
+                som = await client.fetch_page(self.url)
         yield {
             &quot;url&quot;: som[&quot;url&quot;],
             &quot;title&quot;: som[&quot;title&quot;],
             &quot;regions&quot;: som[&quot;regions&quot;],
         }
 </code></pre>
-<p>Compile a small catalog page and pass the saved SOM to the spider with
-<code>-a snapshot=shop.json</code>. This works offline. Use fresh filenames because
-<code>--output</code> and <code>-O</code> overwrite existing files.</p>
-<pre><code class="language-bash">printf &#39;%s&#39; &#39;&lt;title&gt;Bookshop&lt;/title&gt;&lt;main&gt;&lt;a href=&quot;/books&quot;&gt;Books&lt;/a&gt;&lt;/main&gt;&#39; | plasmate compile --url https://shop.example/catalog --output shop.json
-python -m scrapy runspider example_spider.py -a snapshot=shop.json -O shop.jl
+<p>Save a small catalog page and let the spider compile it offline. Use fresh
+filenames because <code>&gt;</code> and <code>-O</code> overwrite existing files.</p>
+<pre><code class="language-bash">printf &#39;%s&#39; &#39;&lt;title&gt;Bookshop&lt;/title&gt;&lt;main&gt;&lt;a href=&quot;/books&quot;&gt;Books&lt;/a&gt;&lt;/main&gt;&#39; &gt; shop.html
+python -m scrapy runspider example_spider.py -a html_file=shop.html -a url=https://shop.example/catalog -O shop.jl
 python - &lt;&lt;&#39;PY&#39;
 import json
 from urllib.parse import urljoin
@@ -514,15 +511,12 @@ link = item[&quot;regions&quot;][0][&quot;elements&quot;][0]
 print(item[&quot;title&quot;], link[&quot;text&quot;], urljoin(item[&quot;url&quot;], link[&quot;attrs&quot;][&quot;href&quot;]))
 PY
 </code></pre>
-<p>Look for <code>Bookshop Books https://shop.example/books</code>. The compiler stores
-<code>--url</code> as the page address without fetching it. Without that option the
-address defaults to <code>https://localhost</code>, so relative links resolve against
-your machine.</p>
-<p>For your own saved HTML, replace the first command with
-<code>plasmate compile --file index.html --url https://shop.example/catalog --output shop.json</code>
-and substitute the original page URL. The last command assumes the first
-element is a link, as in the sample.</p>
-<h2 id="fetch-a-live-page">Fetch a live page</h2><p>Omit the snapshot argument to let the SDK fetch the page once.</p>
+<p>Look for <code>Bookshop Books https://shop.example/books</code>. The compiler
+stores the original page URL without downloading the page. The feed reader
+uses that address to resolve relative links.</p>
+<p>For your own UTF-8 HTML, set <code>html_file</code> to the file path and <code>url</code> to the
+original address. The last command assumes the first element is a link.</p>
+<h2 id="fetch-a-live-page">Fetch a live page</h2><p>Omit the <code>html_file</code> argument to let the SDK fetch the page once.</p>
 <pre><code class="language-bash">python -m scrapy runspider example_spider.py -O example.jl
 python -c &#39;import json; print(json.loads(open(&quot;example.jl&quot;).readline())[&quot;title&quot;])&#39;
 </code></pre>
