@@ -9,15 +9,25 @@ directory. In an existing Go module, skip the first line.
 
 ```bash
 go mod init example.com/plasmate-demo
-go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261220120125-d3703b84f807
+go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261221100144-b237cb98e6f5
 ```
 
-This revision includes `CompileHTML` and `CompileFile`. Keep the version recorded in `go.mod`
-and the checksums in `go.sum` to reproduce the build.
+Keep `go.mod` and `go.sum` to reproduce the build.
 
-To fetch pages or compile HTML, [install the native engine](https://plasmate.app/docs/install)
-and check that `plasmate --version` works in the same shell. If the binary
-is outside your PATH, pass its path with `plasmate.WithBinary`:
+To fetch pages or compile HTML, [install the native engine](https://plasmate.app/docs/install).
+On macOS and Linux, `NewClient()` uses an absolute `PLASMATE_INSTALL_DIR`
+if exported. Otherwise it looks for `plasmate` on PATH, then in
+`$HOME/.local/bin`. You can run the offline example below in a new
+terminal after a home install.
+
+For a custom install, export the directory before running your Go program.
+
+```bash
+export PLASMATE_INSTALL_DIR="$HOME/tools/plasmate/bin"
+```
+
+On Windows, put the engine on PATH. On any platform, use
+`plasmate.WithBinary` to override lookup with the executable's full path.
 
 ```go
 client := plasmate.NewClient(plasmate.WithBinary("/path/to/plasmate"))
