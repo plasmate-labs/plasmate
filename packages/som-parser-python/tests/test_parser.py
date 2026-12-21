@@ -166,6 +166,11 @@ def som_json() -> str:
 
 
 class TestParseSom:
+    def test_saved_json_bytes(self):
+        data = json.dumps(FIXTURE_SOM).encode("utf-8")
+        assert is_valid_som(data)
+        assert parse_som(data).title == "Example Domain"
+
     def test_parse_dict(self, som: Som):
         assert isinstance(som, Som)
         assert som.title == "Example Domain"
@@ -324,6 +329,12 @@ class TestIsValidSom:
 
 
 class TestFromPlasmate:
+    def test_subprocess_bytes(self):
+        page = {**FIXTURE_SOM, "title": "Café"}
+        payload = json.dumps({"som": page}, ensure_ascii=False)
+        output = f"Starting...\n{payload}\nDone.".encode("utf-8")
+        assert from_plasmate(output).title == "Café"
+
     def test_direct_som(self):
         result = from_plasmate(json.dumps(FIXTURE_SOM))
         assert result.title == "Example Domain"

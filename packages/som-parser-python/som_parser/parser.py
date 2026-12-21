@@ -10,11 +10,11 @@ from pydantic import ValidationError
 from .types import Som
 
 
-def parse_som(input: Union[str, dict]) -> Som:
-    """Parse a JSON string or dict into a validated Som object.
+def parse_som(input: Union[str, bytes, dict]) -> Som:
+    """Parse JSON text, bytes, or a dict into a validated Som object.
 
     Args:
-        input: A JSON string or a dictionary conforming to the SOM schema.
+        input: JSON text, encoded JSON bytes, or a dictionary conforming to the SOM schema.
 
     Returns:
         A validated Som instance.
@@ -23,7 +23,7 @@ def parse_som(input: Union[str, dict]) -> Som:
         ValueError: If the input is not valid JSON.
         ValidationError: If the input does not conform to the SOM schema.
     """
-    if isinstance(input, str):
+    if isinstance(input, (str, bytes)):
         try:
             data = json.loads(input)
         except json.JSONDecodeError as e:
@@ -31,7 +31,7 @@ def parse_som(input: Union[str, dict]) -> Som:
     elif isinstance(input, dict):
         data = input
     else:
-        raise TypeError(f"Expected str or dict, got {type(input).__name__}")
+        raise TypeError(f"Expected str, bytes, or dict, got {type(input).__name__}")
 
     return Som.model_validate(data)
 
@@ -71,7 +71,7 @@ def _extract_json_objects(text: str) -> list[Any]:
     return objects
 
 
-def from_plasmate(json_output: str) -> Som:
+def from_plasmate(json_output: Union[str, bytes]) -> Som:
     """Parse raw Plasmate CLI JSON output into a Som object.
 
     Plasmate CLI outputs JSON that may be the SOM directly or wrapped
@@ -79,7 +79,7 @@ def from_plasmate(json_output: str) -> Som:
     lines before or after the JSON payload.
 
     Args:
-        json_output: Raw JSON string from Plasmate CLI.
+        json_output: Plasmate CLI output as text or UTF-8 bytes.
 
     Returns:
         A validated Som instance.
@@ -87,6 +87,8 @@ def from_plasmate(json_output: str) -> Som:
     Raises:
         ValueError: If the output cannot be parsed.
     """
+    if isinstance(json_output, bytes):
+        json_output = json_output.decode("utf-8")
     objects = _extract_json_objects(json_output)
     if not objects:
         raise ValueError("No JSON object found in Plasmate output")

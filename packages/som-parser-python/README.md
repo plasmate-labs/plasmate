@@ -98,6 +98,12 @@ Store
 View cart /cart
 ```
 
+If you installed from this checkout with
+`python -m pip install ./packages/som-parser-python` at the repository root,
+you can also pass the bytes from `subprocess.check_output` directly to
+`from_plasmate` or `parse_som` for this example. The pinned archive above
+requires text, so keep `text=True` with that version.
+
 To try your own page, replace `html` with the contents of a saved HTML file
 and set `--url` to its original address. For full link elements, import
 `find_by_role` from `som_parser` and call `find_by_role(som, "link")`.
