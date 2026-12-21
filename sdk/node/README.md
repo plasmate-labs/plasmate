@@ -54,8 +54,9 @@ regions extracted from the HTML. The count can change as the site evolves.
 
 The published `plasmate@0.4.0` package lacks `compileHtml`, `compileFile`
 and `compileStream`. To try these methods in a new Node.js 22 project,
-start at the repository root. The first command installs the SDK
-dependencies and builds both module formats.
+start at the repository root. Use `--include=dev` to install the TypeScript
+compiler for the SDK build even when `NODE_ENV=production`. The example
+app installs the built package without needing TypeScript.
 
 If the engine is outside PATH, export its directory before running Node,
 for example `export PLASMATE_INSTALL_DIR="$HOME/.local/bin"`. The source
@@ -63,11 +64,12 @@ SDK looks for `plasmate` there when the directory is absolute. Passing
 `new Plasmate({ binary: "/path/to/plasmate" })` takes precedence.
 
 ```bash
-npm ci --prefix sdk/node
+npm ci --include=dev --prefix sdk/node
 mkdir plasmate-offline
 cd plasmate-offline
 npm init -y
-npm install ../sdk/node
+npm pack ../sdk/node --silent
+npm install ./plasmate-*.tgz
 node --input-type=module <<'JS'
 import { Plasmate } from 'plasmate';
 const html = '<title>Store</title><main><a href="/cart">View cart</a></main>';
@@ -76,7 +78,11 @@ console.log(som.title, som.regions[0].elements[0].attrs.href);
 JS
 ```
 
-Expect `Store /cart`. If you already have a saved page, run this in the
+Expect `Store /cart`. Keep the generated `.tgz` alongside `package.json`
+and `package-lock.json` to reinstall with `npm ci --omit=dev` without the
+SDK checkout. The native engine is still required.
+
+If you already have a saved page, run this in the
 same directory with the path to your file. The native engine reads the
 file directly, so Node doesn't need to load the HTML into a string.
 
