@@ -20,16 +20,18 @@ Title: Demo
 Links: 1
 ```
 
-To print the link destination instead, put `plasmate` on PATH and pipe
-the compiler’s SOM output to the links example.
+To print link destinations on macOS or Linux, pipe the compiler’s SOM
+output to the Go links example. This command looks in the exported
+`PLASMATE_INSTALL_DIR` or the default home install directory before
+searching PATH. It leaves your shell and module dependencies unchanged.
 
 ```sh
-printf '%s' '<main><a href="/plans">Plans</a></main>' | plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
+printf '%s' '<main><a href="/plans">Plans</a></main>' | PATH="${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH" plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
 ```
 
-You should see `/plans`. The engine compiles the HTML locally and the Go
-example reads the resulting SOM from standard input. To try your own page,
-replace the part before `| go run` with `plasmate compile --file index.html`.
+Expect `/plans`. To read a saved page, remove the `printf` command and
+the first pipe, then replace `plasmate compile` with
+`plasmate compile --file "my page.html"`.
 
 ## Installation
 

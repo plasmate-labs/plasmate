@@ -83,17 +83,18 @@ stable IDs even when working offline.
 
 ## Extract links from local HTML
 
-With the native engine on your PATH, run this pipeline from the module
-directory. It passes SOM JSON to the [links example](examples/links/main.go).
-The version suffix runs a revision that includes the example even if your
-project uses an older SDK. It leaves your module dependencies unchanged.
+To print link destinations on macOS or Linux, pipe the compiler’s SOM
+output to the [Go links example](examples/links/main.go). This command looks in the exported
+`PLASMATE_INSTALL_DIR` or the default home install directory before
+searching PATH. It leaves your shell and module dependencies unchanged.
 
-```bash
-printf '%s' '<main><a href="/plans">Plans</a></main>' | plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
+```sh
+printf '%s' '<main><a href="/plans">Plans</a></main>' | PATH="${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH" plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
 ```
 
-The sample prints `/plans`. To inspect your own page, replace everything
-before `| go run` with `plasmate compile --file index.html`.
+Expect `/plans`. To read a saved page, remove the `printf` command and
+the first pipe, then replace `plasmate compile` with
+`plasmate compile --file "my page.html"`.
 
 ## Quick Start
 
