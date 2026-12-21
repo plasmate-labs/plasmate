@@ -7,42 +7,41 @@ buttons marked disabled and ignores links, even when both expose a click action.
 ## Installation
 
 [Install the native engine](install) first. In an empty directory on macOS
-or Linux with Python 3.12, run
+or Linux with Git and Python 3.12, install AutoGen and the [Python SDK](sdk-python).
+The pinned SDK revision finds the engine in `$HOME/.local/bin` even when
+you open a new terminal without that directory on PATH.
 
 ```sh
-plasmate --version
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install autogen-core==0.7.5
+python -m pip install autogen-core==0.7.5 \
+  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
 ```
 
 ## Run a tool without a model
 
 Run this in the same shell. AutoGen's `FunctionTool` accepts a JSON object
-with an `html` field. The function sends that HTML to the native compiler
-on stdin, so you don't need a Python adapter or an API key.
+with an `html` field. The SDK passes that HTML to the local compiler.
+You can run this example without an API key.
 
 ```sh
 python - <<'PYTHON'
 import asyncio
-import json
-import subprocess
 
 from autogen_core import CancellationToken
 from autogen_core.tools import FunctionTool
+from plasmate import compile_html
 
 
 def button_labels(html: str) -> list[str]:
-    snapshot = subprocess.check_output(
-        ["plasmate", "compile"], input=html, text=True
-    )
+    page = compile_html(html)
     return [
-        element["text"]
-        for region in json.loads(snapshot)["regions"]
-        for element in region.get("elements", [])
-        if element["role"] == "button"
-        and element.get("text")
-        and not element.get("attrs", {}).get("disabled")
+        element.text
+        for region in page.regions
+        for element in region.elements
+        if element.role == "button"
+        and element.text
+        and not (element.attrs and element.attrs.disabled)
     ]
 
 
