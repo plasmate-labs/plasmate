@@ -10,17 +10,16 @@ Scrapy. Start with local HTML, then use the same spider with the
 or Linux, use Git and Python 3.11 or later to set up a fresh virtual environment.
 
 The command uses the same SDK revision as the [offline Python quick start](sdk-python#query-local-html),
-so you can run `compile_html()` in this environment. The PyPI
+which finds the engine in `$HOME/.local/bin` even in a new terminal. The PyPI
 release of plasmate 0.4.1 can mistake the MCP initialization reply for the
 page and leave the feed empty. Both builds report the same version, so use
 a new environment even if you already have the SDK.
 
 ```bash
-plasmate --version
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install scrapy==2.20.0 \
-  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@8e389eb210aef7fb4ef75788b0475403023a0216#subdirectory=sdk/python'
+  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
 ```
 
 ## Quick Start
@@ -30,23 +29,22 @@ Save this as `example_spider.py`. The asynchronous
 so Scrapy does not download a second copy of the page.
 
 ```python
-import json
-from pathlib import Path
-
 import scrapy
-from plasmate import AsyncPlasmate
+from plasmate import AsyncPlasmate, compile_file
 
 
 class ExampleSpider(scrapy.Spider):
     name = "example"
-    snapshot = None
+    html_file = None
+    url = "https://example.com"
 
     async def start(self):
-        if self.snapshot:
-            som = json.loads(Path(self.snapshot).read_text(encoding="utf-8"))
+        if self.html_file:
+            page = compile_file(self.html_file, url=self.url)
+            som = page.model_dump(mode="json", exclude_none=True)
         else:
             async with AsyncPlasmate() as client:
-                som = await client.fetch_page("https://example.com")
+                som = await client.fetch_page(self.url)
         yield {
             "url": som["url"],
             "title": som["title"],
@@ -54,13 +52,12 @@ class ExampleSpider(scrapy.Spider):
         }
 ```
 
-Compile a small catalog page and pass the saved SOM to the spider with
-`-a snapshot=shop.json`. This works offline. Use fresh filenames because
-`--output` and `-O` overwrite existing files.
+Save a small catalog page and let the spider compile it offline. Use fresh
+filenames because `>` and `-O` overwrite existing files.
 
 ```bash
-printf '%s' '<title>Bookshop</title><main><a href="/books">Books</a></main>' | plasmate compile --url https://shop.example/catalog --output shop.json
-python -m scrapy runspider example_spider.py -a snapshot=shop.json -O shop.jl
+printf '%s' '<title>Bookshop</title><main><a href="/books">Books</a></main>' > shop.html
+python -m scrapy runspider example_spider.py -a html_file=shop.html -a url=https://shop.example/catalog -O shop.jl
 python - <<'PY'
 import json
 from urllib.parse import urljoin
@@ -72,19 +69,16 @@ print(item["title"], link["text"], urljoin(item["url"], link["attrs"]["href"]))
 PY
 ```
 
-Look for `Bookshop Books https://shop.example/books`. The compiler stores
-`--url` as the page address without fetching it. Without that option the
-address defaults to `https://localhost`, so relative links resolve against
-your machine.
+Look for `Bookshop Books https://shop.example/books`. The compiler
+stores the original page URL without downloading the page. The feed reader
+uses that address to resolve relative links.
 
-For your own saved HTML, replace the first command with
-`plasmate compile --file index.html --url https://shop.example/catalog --output shop.json`
-and substitute the original page URL. The last command assumes the first
-element is a link, as in the sample.
+For your own UTF-8 HTML, set `html_file` to the file path and `url` to the
+original address. The last command assumes the first element is a link.
 
 ## Fetch a live page
 
-Omit the snapshot argument to let the SDK fetch the page once.
+Omit the `html_file` argument to let the SDK fetch the page once.
 
 ```bash
 python -m scrapy runspider example_spider.py -O example.jl
