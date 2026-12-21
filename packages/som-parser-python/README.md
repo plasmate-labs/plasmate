@@ -12,7 +12,7 @@ builds only the parser, so you don't need Git or Rust.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install 'som-parser @ https://github.com/plasmate-labs/plasmate/archive/bf537bddcdceb12f87d2262a6d3e67f576e012e0.zip#subdirectory=packages/som-parser-python'
+python -m pip install 'som-parser @ https://github.com/plasmate-labs/plasmate/archive/448d107681513b895b4bce6860d6d70dcd8e0e59.zip#subdirectory=packages/som-parser-python'
 ```
 
 If you only need the first saved JSON example, `python -m pip install som-parser`
@@ -61,6 +61,24 @@ for region in som.regions:
     for element in region.elements:
         if element.role == ElementRole.LINK and element.attrs:
             print(element.attrs.href)  # /cart
+```
+
+### Query a saved MCP response
+
+If you already called Plasmate’s `fetch_page`, save the JSON-RPC response
+or just its `result` object as `page.json`. With the pinned parser, you can
+find the first clickable link without fetching the page again.
+
+```python
+from pathlib import Path
+from som_parser import from_plasmate, find_action_targets_by_role
+
+page = from_plasmate(Path("page.json").read_bytes())
+links = find_action_targets_by_role(page, "link", enabled_only=True)
+for link in links:
+    if "click" in link["actions"]:
+        print(link["id"], link.get("label") or link.get("href"))
+        break
 ```
 
 ### Compile HTML and find links offline
@@ -147,9 +165,9 @@ print(to_markdown(som))
 
 | Function | Description |
 |----------|-------------|
-| `parse_som(input: str \| dict) -> Som` | Parse JSON string or dict into a validated Som object |
+| `parse_som(input: str \| bytes \| dict) -> Som` | Parse JSON text, bytes or dict into a validated Som object |
 | `is_valid_som(input) -> bool` | Check if input conforms to the SOM schema |
-| `from_plasmate(json_output: str) -> Som` | Parse raw Plasmate CLI JSON output |
+| `from_plasmate(json_output: str \| bytes) -> Som` | Parse CLI output or a saved MCP `fetch_page` response |
 
 ### Query Utilities
 
