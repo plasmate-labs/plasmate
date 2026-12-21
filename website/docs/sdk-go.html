@@ -517,14 +517,13 @@ func main() {
 <code>client.CompileHTML</code> lines with the following line and run <code>go run .</code> again.</p>
 <pre><code class="language-go">som, err := client.FetchPage(&quot;https://example.com&quot;)
 </code></pre>
-<h2 id="extract-a-link-from-local-html">Extract a link from local HTML</h2><p>To check the engine and SDK without fetching a page, start in the module
-directory with the native engine installed. Compile a small HTML sample to
-SOM JSON and create a separate directory for the Go program.</p>
+<h2 id="extract-a-link-from-local-html">Extract a link from local HTML</h2><p>From the module directory, save a sample page for the Go SDK to compile.
+The SDK uses the same engine lookup as the quick start.</p>
 <pre><code class="language-sh">mkdir -p links
-printf &#39;%s&#39; &#39;&lt;main&gt;&lt;a href=&quot;/plans&quot;&gt;Plans&lt;/a&gt;&lt;/main&gt;&#39; | plasmate compile &gt; links/page.json
+printf &#39;%s&#39; &#39;&lt;main&gt;&lt;a href=&quot;/plans&quot;&gt;Plans&lt;/a&gt;&lt;/main&gt;&#39; &gt; links/page.html
 </code></pre>
-<p>Save this as <code>links/main.go</code>. The program reads the saved SOM and prints
-the destination of each link.</p>
+<p>Save this as <code>links/main.go</code>. It compiles the file locally and prints each
+link destination. The URL supplies the document identity for stable IDs.</p>
 <pre><code class="language-go">package main
 
 import (
@@ -536,11 +535,13 @@ import (
 )
 
 func main() {
-    data, err := os.ReadFile(&quot;links/page.json&quot;)
-    if err != nil {
-        log.Fatal(err)
+    if len(os.Args) != 2 {
+        log.Fatal(&quot;usage: go run ./links &lt;file.html&gt;&quot;)
     }
-    som, err := plasmate.Parse(data)
+    client := plasmate.NewClient()
+    defer client.Close()
+
+    som, err := client.CompileFile(os.Args[1], &quot;https://demo.invalid/&quot;)
     if err != nil {
         log.Fatal(err)
     }
@@ -552,10 +553,10 @@ func main() {
 }
 </code></pre>
 <p>Run the program from the module directory.</p>
-<pre><code class="language-sh">go run ./links
+<pre><code class="language-sh">go run ./links links/page.html
 </code></pre>
-<p>The sample prints <code>/plans</code>. To try your own file, run
-<code>plasmate compile --file index.html &gt; links/page.json</code> and repeat the Go command.</p>
+<p>The sample prints <code>/plans</code>. To inspect your own saved page, pass its path
+in quotes, for example <code>go run ./links &quot;my page.html&quot;</code>.</p>
 <h2 id="go-structs">Go Structs</h2><h3 id="som">`Som`</h3><pre><code class="language-go">type Som struct {
     SOMVersion     string          `json:&quot;som_version&quot;`
     URL            string          `json:&quot;url&quot;`

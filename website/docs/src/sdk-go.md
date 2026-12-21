@@ -93,17 +93,16 @@ som, err := client.FetchPage("https://example.com")
 
 ## Extract a link from local HTML
 
-To check the engine and SDK without fetching a page, start in the module
-directory with the native engine installed. Compile a small HTML sample to
-SOM JSON and create a separate directory for the Go program.
+From the module directory, save a sample page for the Go SDK to compile.
+The SDK uses the same engine lookup as the quick start.
 
 ```sh
 mkdir -p links
-printf '%s' '<main><a href="/plans">Plans</a></main>' | plasmate compile > links/page.json
+printf '%s' '<main><a href="/plans">Plans</a></main>' > links/page.html
 ```
 
-Save this as `links/main.go`. The program reads the saved SOM and prints
-the destination of each link.
+Save this as `links/main.go`. It compiles the file locally and prints each
+link destination. The URL supplies the document identity for stable IDs.
 
 ```go
 package main
@@ -117,11 +116,13 @@ import (
 )
 
 func main() {
-    data, err := os.ReadFile("links/page.json")
-    if err != nil {
-        log.Fatal(err)
+    if len(os.Args) != 2 {
+        log.Fatal("usage: go run ./links <file.html>")
     }
-    som, err := plasmate.Parse(data)
+    client := plasmate.NewClient()
+    defer client.Close()
+
+    som, err := client.CompileFile(os.Args[1], "https://demo.invalid/")
     if err != nil {
         log.Fatal(err)
     }
@@ -136,11 +137,11 @@ func main() {
 Run the program from the module directory.
 
 ```sh
-go run ./links
+go run ./links links/page.html
 ```
 
-The sample prints `/plans`. To try your own file, run
-`plasmate compile --file index.html > links/page.json` and repeat the Go command.
+The sample prints `/plans`. To inspect your own saved page, pass its path
+in quotes, for example `go run ./links "my page.html"`.
 
 ## Go Structs
 
