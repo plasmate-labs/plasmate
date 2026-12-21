@@ -329,6 +329,23 @@ class TestIsValidSom:
 
 
 class TestFromPlasmate:
+    @pytest.mark.parametrize("envelope", [False, True])
+    def test_saved_fetch_page_response(self, envelope):
+        result = {"content": [{"type": "text", "text": json.dumps(FIXTURE_SOM)}]}
+        response = {"jsonrpc": "2.0", "id": 1, "result": result} if envelope else result
+        som = from_plasmate(json.dumps(response).encode())
+        assert find_action_target(som, "home-link", by="html_id")["id"] == "e_1"
+
+    def test_rejects_failed_fetch_page(self):
+        result = {"isError": True, "content": [{"type": "text", "text": json.dumps(FIXTURE_SOM)}]}
+        with pytest.raises(ValueError):
+            from_plasmate(json.dumps(result))
+
+    def test_non_json_tool_text_does_not_hide_a_valid_page(self):
+        log = {"content": [{"type": "text", "text": "Done."}]}
+        output = json.dumps(FIXTURE_SOM) + "\n" + json.dumps(log)
+        assert from_plasmate(output).title == "Example Domain"
+
     def test_subprocess_bytes(self):
         page = {**FIXTURE_SOM, "title": "Café"}
         payload = json.dumps({"som": page}, ensure_ascii=False)

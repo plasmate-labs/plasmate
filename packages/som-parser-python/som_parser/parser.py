@@ -71,15 +71,32 @@ def _extract_json_objects(text: str) -> list[Any]:
     return objects
 
 
+def _unwrap_fetch_page(data: dict) -> Any:
+    """Read the text block shared by legacy and modern MCP fetch_page results."""
+    result = data.get("result") if data.get("jsonrpc") == "2.0" else data
+    if not isinstance(result, dict) or result.get("isError"):
+        return data
+    content = result.get("content")
+    if not isinstance(content, list) or len(content) != 1:
+        return data
+    block = content[0]
+    if not isinstance(block, dict) or block.get("type") != "text":
+        return data
+    try:
+        return json.loads(block.get("text"))
+    except (TypeError, json.JSONDecodeError):
+        return data
+
+
 def from_plasmate(json_output: Union[str, bytes]) -> Som:
-    """Parse raw Plasmate CLI JSON output into a Som object.
+    """Parse CLI output or a saved MCP fetch_page result or response into a Som.
 
     Plasmate CLI outputs JSON that may be the SOM directly or wrapped
     in a container object with a ``som`` key. It may also include progress
     lines before or after the JSON payload.
 
     Args:
-        json_output: Plasmate CLI output as text or UTF-8 bytes.
+        json_output: Plasmate output as text or UTF-8 bytes.
 
     Returns:
         A validated Som instance.
@@ -96,9 +113,8 @@ def from_plasmate(json_output: Union[str, bytes]) -> Som:
     last_error: Optional[ValidationError] = None
     result: Optional[Som] = None
     for data in objects:
-        # Handle wrapped output: {"som": {...}}
-        if isinstance(data, dict) and "som" in data and "som_version" not in data:
-            data = data["som"]
+        if isinstance(data, dict) and "som_version" not in data:
+            data = data["som"] if "som" in data else _unwrap_fetch_page(data)
 
         try:
             result = Som.model_validate(data)
