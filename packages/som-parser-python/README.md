@@ -12,7 +12,7 @@ builds only the parser, so you don't need Git or Rust.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install 'som-parser @ https://github.com/plasmate-labs/plasmate/archive/4e7b17df595679d8278232694cea515fb9b09ecb.zip#subdirectory=packages/som-parser-python'
+python -m pip install 'som-parser @ https://github.com/plasmate-labs/plasmate/archive/bf537bddcdceb12f87d2262a6d3e67f576e012e0.zip#subdirectory=packages/som-parser-python'
 ```
 
 If you only need the first saved JSON example, `python -m pip install som-parser`
@@ -80,11 +80,10 @@ html = (
     '<details open><summary>Options</summary>Delivery</details>'
     '<a id="cart" data-testid="cart-link" href="/cart">View cart</a></main>'
 )
-result = subprocess.run(
+data = subprocess.check_output(
     ["plasmate", "compile", "--url", "https://example.com/"],
-    input=html, text=True, stdout=subprocess.PIPE, check=True,
+    input=html.encode("utf-8"),
 )
-data = result.stdout
 som = from_plasmate(data)
 print(som.title)
 for link in get_links(som):
@@ -98,11 +97,10 @@ Store
 View cart /cart
 ```
 
-If you installed from this checkout with
-`python -m pip install ./packages/som-parser-python` at the repository root,
-you can also pass the bytes from `subprocess.check_output` directly to
-`from_plasmate` or `parse_som` for this example. The pinned archive above
-requires text, so keep `text=True` with that version.
+The pinned parser accepts the UTF-8 bytes returned by
+`subprocess.check_output` directly. If an older snapshot raises a
+`TypeError` in `text.find`, pass `data.decode("utf-8")` to both
+`from_plasmate` and `parse_som`, or reinstall the snapshot above.
 
 To try your own page, replace `html` with the contents of a saved HTML file
 and set `--url` to its original address. For full link elements, import
