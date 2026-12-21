@@ -8,7 +8,10 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -21,7 +24,7 @@ const SDKVersion = "0.1.0"
 // ClientOption configures a Client.
 type ClientOption func(*Client)
 
-// WithBinary sets the path to the plasmate binary. Default: "plasmate".
+// WithBinary sets the path to the plasmate binary. It overrides automatic engine lookup.
 func WithBinary(path string) ClientOption {
 	return func(c *Client) { c.binary = path }
 }
@@ -38,11 +41,32 @@ type Client struct {
 	initialized bool
 }
 
+// The Unix installer can put the engine outside a fresh shell's PATH.
+func defaultBinary() string {
+	const name = "plasmate"
+	if runtime.GOOS == "windows" {
+		return name
+	}
+	if dir := os.Getenv("PLASMATE_INSTALL_DIR"); filepath.IsAbs(dir) {
+		return filepath.Join(dir, name)
+	}
+	if _, err := exec.LookPath(name); !errors.Is(err, exec.ErrNotFound) {
+		return name
+	}
+	home, err := os.UserHomeDir()
+	if err == nil && filepath.IsAbs(home) {
+		if path, err := exec.LookPath(filepath.Join(home, ".local", "bin", name)); err == nil {
+			return path
+		}
+	}
+	return name
+}
+
 // NewClient creates a new Plasmate client. The subprocess is not started
 // until the first API call.
 func NewClient(opts ...ClientOption) *Client {
 	c := &Client{
-		binary: "plasmate",
+		binary: defaultBinary(),
 		nextID: 1,
 	}
 	for _, opt := range opts {

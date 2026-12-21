@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -70,5 +71,79 @@ func TestCompileFile(t *testing.T) {
 	}
 	if _, err := c.CompileFile(path+".missing", url); err == nil {
 		t.Fatal("expected missing file error")
+	}
+}
+
+func TestCompileHTMLHomeInstall(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix installer layout")
+	}
+	binary, err := exec.LookPath("plasmate")
+	if err != nil {
+		t.Skip("native plasmate required")
+	}
+	home := t.TempDir()
+	dir := filepath.Join(home, ".local", "bin")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(binary, filepath.Join(dir, "plasmate")); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PLASMATE_INSTALL_DIR", "")
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", t.TempDir())
+	if got := NewClient(WithBinary("custom")).binary; got != "custom" {
+		t.Fatalf("expected explicit binary, got %q", got)
+	}
+	som, err := NewClient().CompileHTML("<title>Demo</title>", "https://demo.invalid/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if som.Title != "Demo" {
+		t.Fatalf("unexpected title %q", som.Title)
+	}
+	t.Setenv("PATH", filepath.Dir(binary))
+	if got := NewClient().binary; got != "plasmate" {
+		t.Fatalf("expected PATH lookup, got %q", got)
+	}
+}
+
+func TestCompileHTMLInstallDir(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix installer layout")
+	}
+	binary, err := exec.LookPath("plasmate")
+	if err != nil {
+		t.Skip("native plasmate required")
+	}
+	dir := filepath.Join(t.TempDir(), "custom install")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	engine := filepath.Join(dir, "plasmate")
+	if err := os.Symlink(binary, engine); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PLASMATE_INSTALL_DIR", dir)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+	som, err := NewClient().CompileHTML("<title>Custom</title>", "https://demo.invalid/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if som.Title != "Custom" {
+		t.Fatalf("unexpected title %q", som.Title)
+	}
+	t.Setenv("PATH", filepath.Dir(binary))
+	if got := NewClient().binary; got != engine {
+		t.Fatalf("expected installer path, got %q", got)
+	}
+	if got := NewClient(WithBinary("custom")).binary; got != "custom" {
+		t.Fatalf("expected explicit binary, got %q", got)
+	}
+	t.Setenv("PLASMATE_INSTALL_DIR", "relative")
+	if got := NewClient().binary; got != "plasmate" {
+		t.Fatalf("expected PATH lookup, got %q", got)
 	}
 }
