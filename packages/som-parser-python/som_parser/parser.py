@@ -10,11 +10,11 @@ from pydantic import ValidationError
 from .types import Som
 
 
-def parse_som(input: Union[str, dict]) -> Som:
-    """Parse a JSON string or dict into a validated Som object.
+def parse_som(input: Union[str, bytes, dict]) -> Som:
+    """Parse JSON text, bytes, or a dict into a validated Som object.
 
     Args:
-        input: A JSON string or a dictionary conforming to the SOM schema.
+        input: JSON text, encoded JSON bytes, or a dictionary conforming to the SOM schema.
 
     Returns:
         A validated Som instance.
@@ -23,7 +23,7 @@ def parse_som(input: Union[str, dict]) -> Som:
         ValueError: If the input is not valid JSON.
         ValidationError: If the input does not conform to the SOM schema.
     """
-    if isinstance(input, str):
+    if isinstance(input, (str, bytes)):
         try:
             data = json.loads(input)
         except json.JSONDecodeError as e:
@@ -31,7 +31,7 @@ def parse_som(input: Union[str, dict]) -> Som:
     elif isinstance(input, dict):
         data = input
     else:
-        raise TypeError(f"Expected str or dict, got {type(input).__name__}")
+        raise TypeError(f"Expected str, bytes, or dict, got {type(input).__name__}")
 
     return Som.model_validate(data)
 
@@ -71,15 +71,32 @@ def _extract_json_objects(text: str) -> list[Any]:
     return objects
 
 
-def from_plasmate(json_output: str) -> Som:
-    """Parse raw Plasmate CLI JSON output into a Som object.
+def _unwrap_fetch_page(data: dict) -> Any:
+    """Read the text block shared by legacy and modern MCP fetch_page results."""
+    result = data.get("result") if data.get("jsonrpc") == "2.0" else data
+    if not isinstance(result, dict) or result.get("isError"):
+        return data
+    content = result.get("content")
+    if not isinstance(content, list) or len(content) != 1:
+        return data
+    block = content[0]
+    if not isinstance(block, dict) or block.get("type") != "text":
+        return data
+    try:
+        return json.loads(block.get("text"))
+    except (TypeError, json.JSONDecodeError):
+        return data
+
+
+def from_plasmate(json_output: Union[str, bytes]) -> Som:
+    """Parse CLI output or a saved MCP fetch_page result or response into a Som.
 
     Plasmate CLI outputs JSON that may be the SOM directly or wrapped
     in a container object with a ``som`` key. It may also include progress
     lines before or after the JSON payload.
 
     Args:
-        json_output: Raw JSON string from Plasmate CLI.
+        json_output: Plasmate output as text or UTF-8 bytes.
 
     Returns:
         A validated Som instance.
@@ -87,6 +104,8 @@ def from_plasmate(json_output: str) -> Som:
     Raises:
         ValueError: If the output cannot be parsed.
     """
+    if isinstance(json_output, bytes):
+        json_output = json_output.decode("utf-8")
     objects = _extract_json_objects(json_output)
     if not objects:
         raise ValueError("No JSON object found in Plasmate output")
@@ -94,9 +113,8 @@ def from_plasmate(json_output: str) -> Som:
     last_error: Optional[ValidationError] = None
     result: Optional[Som] = None
     for data in objects:
-        # Handle wrapped output: {"som": {...}}
-        if isinstance(data, dict) and "som" in data and "som_version" not in data:
-            data = data["som"]
+        if isinstance(data, dict) and "som_version" not in data:
+            data = data["som"] if "som" in data else _unwrap_fetch_page(data)
 
         try:
             result = Som.model_validate(data)
