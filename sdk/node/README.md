@@ -54,8 +54,13 @@ regions extracted from the HTML. The count can change as the site evolves.
 
 The published `plasmate@0.4.0` package lacks `compileHtml`, `compileFile`
 and `compileStream`. To try these methods in a new Node.js 22 project,
-start at the repository root with the native engine on PATH. The first
-command installs the SDK dependencies and builds both module formats.
+start at the repository root. The first command installs the SDK
+dependencies and builds both module formats.
+
+If the engine is outside PATH, export its directory before running Node,
+for example `export PLASMATE_INSTALL_DIR="$HOME/.local/bin"`. The source
+SDK looks for `plasmate` there when the directory is absolute. Passing
+`new Plasmate({ binary: "/path/to/plasmate" })` takes precedence.
 
 ```bash
 npm ci --prefix sdk/node

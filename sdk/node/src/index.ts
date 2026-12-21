@@ -24,6 +24,7 @@
  */
 
 import { ChildProcess, execFile, spawn } from 'child_process';
+import { isAbsolute, join } from 'node:path';
 import { createInterface, Interface } from 'readline';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -349,7 +350,7 @@ function evaluateResult(payload: unknown): unknown {
 }
 
 export interface PlasmateOptions {
-  /** Path to the plasmate binary. Default: "plasmate" (found in PATH) */
+  /** Engine path. Defaults to plasmate in an absolute PLASMATE_INSTALL_DIR, otherwise PATH. */
   binary?: string;
   /** Maximum time to wait for a response, in milliseconds. Default: 30000 */
   timeout?: number;
@@ -509,7 +510,10 @@ export class Plasmate extends EventEmitter {
 
   constructor(options: PlasmateOptions = {}) {
     super();
-    this.binary = options.binary ?? 'plasmate';
+    const installDir = process.env.PLASMATE_INSTALL_DIR;
+    this.binary = options.binary ?? (
+      installDir && isAbsolute(installDir) ? join(installDir, 'plasmate') : 'plasmate'
+    );
     this.timeout = options.timeout ?? 30000;
   }
 

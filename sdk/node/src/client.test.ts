@@ -21,6 +21,26 @@ describe('SDK version', () => {
 });
 
 describe('compileHtml, compileFile and compileStream', () => {
+  it('uses the exported installer directory unless a binary is specified', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'plasmate install '));
+    const previous = process.env.PLASMATE_INSTALL_DIR;
+    try {
+      writeFileSync(join(directory, 'plasmate'), `#!/usr/bin/env node
+require('node:fs').readFileSync(0);
+console.log(JSON.stringify({ title: 'Local engine', regions: [] }));
+`, { mode: 0o755 });
+      process.env.PLASMATE_INSTALL_DIR = directory;
+      const client = new Plasmate();
+      assert.equal((await client.compileHtml('<main/>')).title, 'Local engine');
+      const explicit = new Plasmate({ binary: join(directory, 'missing') });
+      await assert.rejects(explicit.compileHtml('<main/>'), { code: 'ENOENT' });
+    } finally {
+      if (previous === undefined) delete process.env.PLASMATE_INSTALL_DIR;
+      else process.env.PLASMATE_INSTALL_DIR = previous;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it('compiles saved HTML without starting MCP', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'plasmate-compile-'));
     const binary = join(directory, 'local engine');
