@@ -27,10 +27,11 @@ from som_parser import (
 
 
 _CLI_ERROR_DETAIL_LIMIT = 200
+_SYSTEM_BIN = Path("/usr/local/bin")
 
 
 def _default_binary() -> str:
-    """Prefer an exported installer directory, then PATH and home defaults."""
+    """Prefer an exported installer directory, then PATH and standard installs."""
     if os.name != "posix":
         return "plasmate"
 
@@ -48,8 +49,8 @@ def _default_binary() -> str:
     if not cargo_home.is_absolute():
         cargo_home = home / ".cargo"
 
-    for directory in (home / ".local", cargo_home):
-        candidate = directory / "bin" / "plasmate"
+    for directory in (home / ".local/bin", cargo_home / "bin", _SYSTEM_BIN):
+        candidate = directory / "plasmate"
         if candidate.is_absolute() and candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)
     return "plasmate"
