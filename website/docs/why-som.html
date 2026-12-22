@@ -629,14 +629,21 @@ cat &gt; links.cjs &lt;&lt;'JS'
 const { parseSom, getLinks } = require("som-parser");
 const page = parseSom(require("./page.json"));
 for (const link of getLinks(page)) {
-  console.log(link.text, new URL(link.href, page.url).href);
+  let destination;
+  try {
+    destination = new URL(link.href, page.url);
+  } catch {
+    console.warn("Skipping invalid link:", link.href);
+    continue;
+  }
+  console.log(link.text, destination.href);
 }
 JS
 node links.cjs</code></pre>
 
       <p>You should see <code>Plans https://example.org/docs/plans</code>. Open <code>page.json</code> to see the original <code>attrs.href</code> value, <code>plans</code>. The compiler saves the address from <code>--url</code> in <code>page.url</code>, which the script uses to resolve relative links.</p>
 
-      <p>To extract links from a saved page, stay in <code>som-demo</code> and replace the file path and original page URL below. Keep the trailing slash if the original address has one.</p>
+      <p>To extract links from a saved page, stay in <code>som-demo</code> and replace the file path and original page URL below. Keep the trailing slash if the original address has one. If a link cannot be parsed, the script warns on stderr and continues with the remaining links.</p>
 
       <pre><code>plasmate compile --file "your-page.html" --url https://example.org/docs/ &gt; page.json &amp;&amp;
 node links.cjs</code></pre>
