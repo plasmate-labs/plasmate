@@ -8,8 +8,18 @@ Plasmate is a headless browser MCP server that gives AI models structured access
 
 Install the [native Plasmate engine](https://docs.plasmate.app/install) first.
 The npm package named `plasmate` is a client SDK and supplies no executable.
-Check that Node can find the engine by running `plasmate --version` in the
-same shell you'll use for the example.
+The published adapter looks for the engine on PATH. If you used the
+[home install](https://github.com/plasmate-labs/plasmate#install) on macOS or Linux, run this in
+each new shell before starting Node. Appending the directory keeps any
+existing Plasmate installation on PATH first.
+
+```sh
+export PATH="$PATH:$HOME/.local/bin"
+plasmate --version
+```
+
+For other install locations, run `plasmate --version` in the same shell
+or [pass the executable path](#custom-binary-path) to the adapter.
 
 In an empty directory with Node.js 22, run:
 
