@@ -24,10 +24,12 @@ cd plasmate
 python -m pip install ./packages/som-parser-python ./integrations/browser-use
 ```
 
-On macOS and Linux, the extractor checks `PATH` first, then
-`$HOME/.local/bin/plasmate`, then `$HOME/.cargo/bin/plasmate`. This lets
-editors that start without your shell configuration find a default
-`cargo install plasmate` installation.
+On macOS and Linux, if you installed the engine in a custom directory,
+export its absolute path before running the example, for instance
+`export PLASMATE_INSTALL_DIR="$HOME/tools/bin"`. The extractor looks for
+an executable there first, then checks `PATH`, `$HOME/.local/bin` and
+`$HOME/.cargo/bin`. Passing `plasmate_bin` to `PlasmateExtractor` overrides
+discovery.
 
 ## Quick Start
 

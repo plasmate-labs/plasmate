@@ -803,6 +803,7 @@ def test_find_action_target_resolves_replay_identifiers():
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX installer")
 def test_home_engine_fallback_respects_path_and_explicit_binary(tmp_path, monkeypatch):
+    monkeypatch.delenv("PLASMATE_INSTALL_DIR", raising=False)
     engine = tmp_path / ".local" / "bin" / "plasmate"
     engine.parent.mkdir(parents=True)
     engine.touch(mode=0o755)
@@ -818,6 +819,7 @@ def test_home_engine_fallback_respects_path_and_explicit_binary(tmp_path, monkey
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX executable discovery")
 def test_cargo_engine_without_shell_path(tmp_path, monkeypatch):
+    monkeypatch.delenv("PLASMATE_INSTALL_DIR", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PATH", str(tmp_path))
     cargo = tmp_path / ".cargo" / "bin" / "plasmate"
@@ -831,3 +833,22 @@ def test_cargo_engine_without_shell_path(tmp_path, monkeypatch):
         assert PlasmateExtractor().plasmate_bin == str(cargo)
         local.chmod(0o755)
         assert PlasmateExtractor().plasmate_bin == str(local)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX installer")
+def test_exported_install_dir_without_shell_path(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path))
+    engine = tmp_path / "custom bin" / "plasmate"
+    engine.parent.mkdir()
+    engine.touch(mode=0o755)
+    monkeypatch.setenv("PLASMATE_INSTALL_DIR", str(engine.parent))
+
+    with patch.object(PlasmateExtractor, "_verify_binary"):
+        assert PlasmateExtractor().plasmate_bin == str(engine)
+        assert PlasmateExtractor("custom").plasmate_bin == "custom"
+        (tmp_path / "plasmate").touch(mode=0o755)
+        assert PlasmateExtractor().plasmate_bin == str(engine)
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("PLASMATE_INSTALL_DIR", "custom bin")
+        assert PlasmateExtractor().plasmate_bin == "plasmate"

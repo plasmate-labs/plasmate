@@ -30,8 +30,17 @@ _CLI_ERROR_DETAIL_LIMIT = 200
 
 
 def _default_binary() -> str:
-    """Try the installer and Cargo defaults when PATH has no engine."""
-    if os.name == "posix" and not shutil.which("plasmate"):
+    """Prefer an exported installer directory, then PATH and home defaults."""
+    if os.name != "posix":
+        return "plasmate"
+
+    install_dir = Path(os.environ.get("PLASMATE_INSTALL_DIR", ""))
+    if install_dir.is_absolute():
+        candidate = install_dir / "plasmate"
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+
+    if not shutil.which("plasmate"):
         home = Path(os.environ.get("HOME", ""))
         if home.is_absolute():
             for directory in (".local", ".cargo"):
