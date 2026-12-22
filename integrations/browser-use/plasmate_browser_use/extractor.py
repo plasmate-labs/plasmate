@@ -27,15 +27,32 @@ from som_parser import (
 
 
 _CLI_ERROR_DETAIL_LIMIT = 200
+_SYSTEM_BIN = Path("/usr/local/bin")
 
 
 def _default_binary() -> str:
-    """Try the installer's home directory when PATH has no engine."""
-    if os.name == "posix" and not shutil.which("plasmate"):
-        home = Path(os.environ.get("HOME", ""))
-        local = home / ".local" / "bin" / "plasmate"
-        if home.is_absolute() and local.is_file() and os.access(local, os.X_OK):
-            return str(local)
+    """Prefer an exported installer directory, then PATH and standard installs."""
+    if os.name != "posix":
+        return "plasmate"
+
+    install_dir = Path(os.environ.get("PLASMATE_INSTALL_DIR", ""))
+    if install_dir.is_absolute():
+        candidate = install_dir / "plasmate"
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+
+    if shutil.which("plasmate"):
+        return "plasmate"
+
+    home = Path(os.environ.get("HOME", ""))
+    cargo_home = Path(os.environ.get("CARGO_HOME", ""))
+    if not cargo_home.is_absolute():
+        cargo_home = home / ".cargo"
+
+    for directory in (home / ".local/bin", cargo_home / "bin", _SYSTEM_BIN):
+        candidate = directory / "plasmate"
+        if candidate.is_absolute() and candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
     return "plasmate"
 
 
