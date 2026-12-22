@@ -137,6 +137,8 @@ def test_first_compile_after_cargo_install(tmp_path, monkeypatch, cargo_dir):
 def test_cargo_lookup_respects_install_order(tmp_path, monkeypatch):
     from plasmate._engine import resolve_binary
 
+    system_bin = tmp_path / "system"
+    monkeypatch.setattr("plasmate._engine._SYSTEM_BIN", system_bin)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
@@ -147,9 +149,33 @@ def test_cargo_lookup_respects_install_order(tmp_path, monkeypatch):
     cargo.touch(mode=0o755)
     assert resolve_binary(None) == "plasmate"
 
+    system_bin.mkdir()
+    system = system_bin / "plasmate"
+    system.touch(mode=0o644)
+    assert resolve_binary(None) == "plasmate"
+    system.chmod(0o755)
+    assert resolve_binary(None) == str(system)
+
     monkeypatch.delenv("CARGO_HOME")
     assert resolve_binary(None) == str(cargo)
     local = tmp_path / ".local/bin/plasmate"
     local.parent.mkdir(parents=True)
     local.touch(mode=0o755)
     assert resolve_binary(None) == str(local)
+
+
+@pytest.mark.skipif(
+    os.name != "posix" or not shutil.which("plasmate"), reason="requires POSIX engine"
+)
+def test_first_compile_after_system_install(tmp_path, monkeypatch):
+    system_bin = tmp_path / "usr/local/bin"
+    system_bin.mkdir(parents=True)
+    (system_bin / "plasmate").symlink_to(shutil.which("plasmate"))
+    monkeypatch.setattr("plasmate._engine._SYSTEM_BIN", system_bin)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.delenv("PLASMATE_INSTALL_DIR", raising=False)
+    monkeypatch.delenv("CARGO_HOME", raising=False)
+
+    som = compile_html('<main><a href="/books">Books</a></main>')
+    assert find_by_role(som, "main")[0].elements[0].text == "Books"

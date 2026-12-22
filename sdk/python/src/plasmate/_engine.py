@@ -5,6 +5,8 @@ import shutil
 from pathlib import Path
 from typing import Optional
 
+_SYSTEM_BIN = Path("/usr/local/bin")
+
 
 def resolve_binary(binary: Optional[str]) -> str:
     if binary is not None:
@@ -33,4 +35,8 @@ def resolve_binary(binary: Optional[str]) -> str:
         cargo = Path(cargo_home) / "bin" / "plasmate"
         if cargo.is_file() and os.access(cargo, os.X_OK):
             return str(cargo)
+
+    system = _SYSTEM_BIN / "plasmate"
+    if system.is_file() and os.access(system, os.X_OK):
+        return str(system)
     return "plasmate"
