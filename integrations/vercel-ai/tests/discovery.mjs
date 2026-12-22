@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createPlasmateTools } from '../dist/index.js'
 
@@ -9,6 +12,41 @@ const binary = fileURLToPath(
   new URL('./fixtures/reject-tools.cjs', import.meta.url)
 )
 await assert.rejects(createPlasmateTools({ binary }), /Discovery failed/)
+
+// Simulate a fresh shell with only Node on PATH and the engine in HOME.
+const home = mkdtempSync(join(tmpdir(), 'plasmate home '))
+const original = process.env
+try {
+  const local = join(home, '.local', 'bin')
+  mkdirSync(local, { recursive: true })
+  symlinkSync(process.execPath, join(home, 'node'))
+  writeFileSync(join(local, 'plasmate'), `#!/usr/bin/env node
+const lines = require('node:readline').createInterface({ input: process.stdin })
+lines.on('line', line => {
+  const { id, method, params } = JSON.parse(line)
+  if (id === undefined) return
+  const result = method === 'initialize'
+    ? { protocolVersion: params.protocolVersion, capabilities: { tools: {} },
+        serverInfo: { name: 'home', version: '1' } }
+    : { tools: [{ name: 'fetch_page', inputSchema: { type: 'object' } }] }
+  console.log(JSON.stringify({ jsonrpc: '2.0', id, result }))
+})
+`, { mode: 0o755 })
+  process.env = { HOME: home, PATH: home }
+  const { tools, close } = await createPlasmateTools()
+  try {
+    assert.ok(tools.fetch_page)
+    assert.equal(process.env.PATH, home)
+  } finally {
+    await close()
+  }
+  await assert.rejects(createPlasmateTools({ binary }), /Discovery failed/)
+  symlinkSync(binary, join(home, 'plasmate'))
+  await assert.rejects(createPlasmateTools(), /Discovery failed/)
+} finally {
+  process.env = original
+  rmSync(home, { recursive: true, force: true })
+}
 
 // A leaked stdio child keeps this process alive after the rejection.
 setTimeout(() => {

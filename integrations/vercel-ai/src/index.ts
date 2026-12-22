@@ -1,3 +1,5 @@
+import { accessSync, constants, statSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
 import { createMCPClient, type MCPClientConfig } from '@ai-sdk/mcp'
 import { Experimental_StdioMCPTransport } from '@ai-sdk/mcp/mcp-stdio'
 
@@ -7,7 +9,7 @@ import { Experimental_StdioMCPTransport } from '@ai-sdk/mcp/mcp-stdio'
 export interface CreatePlasmateToolsOptions {
   /**
    * Path to the plasmate binary.
-   * Defaults to 'plasmate' (resolved from PATH).
+   * Defaults to PATH, then ~/.local/bin on macOS and Linux.
    */
   binary?: string
   /** Connect through this MCP transport instead of spawning a local binary. */
@@ -1018,7 +1020,27 @@ export async function createPlasmateTools(
   }
 }
 
-async function startLocalClient(binary = 'plasmate') {
+function defaultBinary(): string {
+  const { HOME, PATH } = process.env
+  if (process.platform === 'win32' || !HOME || !isAbsolute(HOME)) return 'plasmate'
+
+  // The stdio transport inherits PATH from the parent even with a custom env.
+  // Keep native command lookup when PATH already supplies an executable.
+  const executable = (path: string) => {
+    try {
+      accessSync(path, constants.X_OK)
+      return statSync(path).isFile()
+    } catch {
+      return false
+    }
+  }
+  const dirs = (PATH ?? '/usr/bin:/bin').split(':')
+  if (dirs.some(dir => executable(join(dir, 'plasmate')))) return 'plasmate'
+  const local = join(HOME, '.local', 'bin', 'plasmate')
+  return executable(local) ? local : 'plasmate'
+}
+
+async function startLocalClient(binary = defaultBinary()) {
   let transport: Experimental_StdioMCPTransport
 
   try {
