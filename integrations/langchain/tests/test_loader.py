@@ -96,3 +96,30 @@ def test_document_keeps_options_beyond_tool_preview() -> None:
 
     assert "[Chair, Desk, Fan, Book, Vase, Desk lamp]" in som_to_document(som).page_content
     assert "[Chair, Desk, Fan, Book, Vase] (+1 more)" in som_to_text(som)
+
+
+def test_document_keeps_list_items_beyond_tool_preview() -> None:
+    from langchain_plasmate.som_output import som_to_text
+
+    items = [{"text": f"Product {n}"} for n in range(1, 7)]
+    listing = {"role": "list", "attrs": {"ordered": True, "items": items}}
+    som = {"regions": [{"role": "main", "elements": [listing]}]}
+
+    content = som_to_document(som).page_content
+    assert "6. Product 6" in content
+    assert "more items" not in content
+    preview = som_to_text(som)
+    assert "Product 6" not in preview
+    assert "[1 more items]" in preview
+
+
+def test_native_list_summary_keeps_omitted_count() -> None:
+    from langchain_plasmate.som_output import som_to_text
+
+    items = [{"text": str(n)} for n in range(5)] + [{"text": "[2 more items]"}]
+    listing = {"role": "list", "attrs": {"ordered": True, "items": items}}
+    som = {"regions": [{"role": "main", "elements": [listing]}]}
+
+    for content in (som_to_document(som).page_content, som_to_text(som)):
+        assert "[2 more items]" in content
+        assert "6. " not in content

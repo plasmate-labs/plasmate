@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from plasmate import Som
@@ -24,7 +25,8 @@ def som_to_text(som: Som | dict[str, Any], *, preview: bool = True) -> str:
 
     Args:
         som: A compiled Som or a SOM dictionary.
-        preview: Limit tool responses to three rows per table and five options per select.
+        preview: Limit tool responses to three rows per table, five options per select,
+            and five items per list.
 
     Returns:
         A formatted text string suitable for LLM consumption.
@@ -187,7 +189,7 @@ def _element_to_text(
         alt = attrs.get("alt", "")
         return f"{prefix}image: {alt}" if alt else f"{prefix}image"
     if role == "list":
-        return _list_to_text(attrs, prefix)
+        return _list_to_text(attrs, prefix, preview=preview)
     if role == "table":
         return _table_to_text(attrs, prefix, preview=preview)
     if role == "separator":
@@ -526,16 +528,24 @@ def _action_state_to_text(elem: dict[str, Any], interactive: bool = False) -> st
     return " ".join(flags)
 
 
-def _list_to_text(attrs: dict[str, Any], prefix: str) -> str:
+def _list_to_text(attrs: dict[str, Any], prefix: str, *, preview: bool) -> str:
     items = attrs.get("items", [])
     ordered = attrs.get("ordered", False)
     if not items:
         return ""
     result: list[str] = []
-    for i, item in enumerate(items[:5]):
+    # Native compilation may already have summarized the omitted items.
+    summary = items[-1].get("text", "")
+    if len(items) == 6 and re.fullmatch(r"\[\d+ more items\]", summary):
+        items = items[:-1]
+    else:
+        summary = ""
+    for i, item in enumerate(items[:5] if preview else items):
         marker = f"{i + 1}." if ordered else "-"
         result.append(f"{prefix}{marker} {item.get('text', '')}")
-    if len(items) > 5:
+    if summary:
+        result.append(f"{prefix}  {summary}")
+    elif preview and len(items) > 5:
         result.append(f"{prefix}  [{len(items) - 5} more items]")
     return "\n".join(result)
 
