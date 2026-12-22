@@ -19,11 +19,13 @@ extractor together from the same checkout. The PyPI release of
 `som-parser` 0.3.0 lacks `find_action_target`, which the source extractor imports.
 
 ```bash
-plasmate --version
 git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
 cd plasmate
 python -m pip install ./packages/som-parser-python ./integrations/browser-use
 ```
+
+On macOS and Linux, the extractor checks `PATH` first and then
+`$HOME/.local/bin/plasmate` for the native engine.
 
 ## Quick Start
 

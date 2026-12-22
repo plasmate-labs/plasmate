@@ -465,11 +465,12 @@ Python 3.11 or newer in a virtual environment. Install the parser and
 extractor together from the same checkout. The PyPI release of
 <code>plasmate-browser-use</code> 0.5.0 rejects <code>selector</code>, and the PyPI release of
 <code>som-parser</code> 0.3.0 lacks <code>find_action_target</code>, which the source extractor imports.</p>
-<pre><code class="language-bash">plasmate --version
-git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+<pre><code class="language-bash">git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
 cd plasmate
 python -m pip install ./packages/som-parser-python ./integrations/browser-use
 </code></pre>
+<p>On macOS and Linux, the extractor checks <code>PATH</code> first and then
+<code>$HOME/.local/bin/plasmate</code> for the native engine.</p>
 <h2 id="quick-start">Quick Start</h2><h3 id="check-your-installation-offline">Check your installation offline</h3><p>From the repository root, turn the bundled store into agent context.
 This step needs no browser session, model key, or network connection.</p>
 <pre><code class="language-bash">python integrations/browser-use/examples/offline_context.py

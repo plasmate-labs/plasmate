@@ -6,7 +6,10 @@ depend on the page and workflow; measure the target workload before estimating.
 """
 
 import asyncio
+import os
+import shutil
 import subprocess
+from pathlib import Path
 from typing import Any, Optional
 
 from som_parser import (
@@ -24,6 +27,16 @@ from som_parser import (
 
 
 _CLI_ERROR_DETAIL_LIMIT = 200
+
+
+def _default_binary() -> str:
+    """Try the installer's home directory when PATH has no engine."""
+    if os.name == "posix" and not shutil.which("plasmate"):
+        home = Path(os.environ.get("HOME", ""))
+        local = home / ".local" / "bin" / "plasmate"
+        if home.is_absolute() and local.is_file() and os.access(local, os.X_OK):
+            return str(local)
+    return "plasmate"
 
 
 def _bounded_cli_detail(stderr: str) -> str:
@@ -253,8 +266,8 @@ class PlasmateExtractor:
     page representations instead of raw DOM serialization.
     """
 
-    def __init__(self, plasmate_bin: str = "plasmate"):
-        self.plasmate_bin = plasmate_bin
+    def __init__(self, plasmate_bin: Optional[str] = None):
+        self.plasmate_bin = _default_binary() if plasmate_bin is None else plasmate_bin
         self._verify_binary()
 
     def _verify_binary(self):
