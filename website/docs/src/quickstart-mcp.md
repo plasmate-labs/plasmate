@@ -20,11 +20,13 @@ unset plasmate_bin
 
 ## Existing installation
 
-If you installed with Cargo or already have Plasmate on PATH, run this instead.
+In a new terminal, run this to find an existing installation. It checks PATH
+first, then the home install above and Cargo’s default bin directory.
+The lookup leaves your terminal’s PATH unchanged.
 
 ```bash
 unset plasmate_bin
-candidate=$(command -v plasmate) &&
+candidate=$(PATH="$PATH:$HOME/.local/bin:$HOME/.cargo/bin" command -v plasmate) &&
   [ "${candidate#/}" != "$candidate" ] &&
   "$candidate" --version &&
   plasmate_bin="$candidate" &&

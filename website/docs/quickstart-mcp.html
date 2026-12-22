@@ -470,9 +470,11 @@ PATH differs from your terminal. The npm and PyPI packages are client SDKs.</p>
   plasmate_bin=&quot;$HOME/.local/bin/plasmate&quot; &amp;&amp;
   printf &#39;%s\n&#39; &quot;$plasmate_bin&quot;
 </code></pre>
-<h2 id="existing-installation">Existing installation</h2><p>If you installed with Cargo or already have Plasmate on PATH, run this instead.</p>
+<h2 id="existing-installation">Existing installation</h2><p>In a new terminal, run this to find an existing installation. It checks PATH
+first, then the home install above and Cargo’s default bin directory.
+The lookup leaves your terminal’s PATH unchanged.</p>
 <pre><code class="language-bash">unset plasmate_bin
-candidate=$(command -v plasmate) &amp;&amp;
+candidate=$(PATH=&quot;$PATH:$HOME/.local/bin:$HOME/.cargo/bin&quot; command -v plasmate) &amp;&amp;
   [ &quot;${candidate#/}&quot; != &quot;$candidate&quot; ] &amp;&amp;
   &quot;$candidate&quot; --version &amp;&amp;
   plasmate_bin=&quot;$candidate&quot; &amp;&amp;
