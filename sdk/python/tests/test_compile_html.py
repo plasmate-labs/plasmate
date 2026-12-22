@@ -112,3 +112,44 @@ def test_engine_precedence(tmp_path, monkeypatch):
     for client in (Plasmate, AsyncPlasmate):
         assert client()._binary == str(custom / "plasmate")
         assert client(binary="other")._binary == "other"
+
+
+@pytest.mark.skipif(
+    os.name != "posix" or not shutil.which("plasmate"), reason="requires POSIX engine"
+)
+@pytest.mark.parametrize("cargo_dir", [".cargo", "custom cargo"])
+def test_first_compile_after_cargo_install(tmp_path, monkeypatch, cargo_dir):
+    cargo = tmp_path / cargo_dir
+    (cargo / "bin").mkdir(parents=True)
+    (cargo / "bin" / "plasmate").symlink_to(shutil.which("plasmate"))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.delenv("PLASMATE_INSTALL_DIR", raising=False)
+    monkeypatch.delenv("CARGO_HOME", raising=False)
+    if cargo_dir != ".cargo":
+        monkeypatch.setenv("CARGO_HOME", str(cargo))
+
+    som = compile_html('<main><a href="/books">Books</a></main>')
+    assert find_by_role(som, "main")[0].elements[0].text == "Books"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX engine lookup")
+def test_cargo_lookup_respects_install_order(tmp_path, monkeypatch):
+    from plasmate._engine import resolve_binary
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.delenv("PLASMATE_INSTALL_DIR", raising=False)
+    monkeypatch.setenv("CARGO_HOME", ".cargo")
+    cargo = tmp_path / ".cargo/bin/plasmate"
+    cargo.parent.mkdir(parents=True)
+    cargo.touch(mode=0o755)
+    assert resolve_binary(None) == "plasmate"
+
+    monkeypatch.delenv("CARGO_HOME")
+    assert resolve_binary(None) == str(cargo)
+    local = tmp_path / ".local/bin/plasmate"
+    local.parent.mkdir(parents=True)
+    local.touch(mode=0o755)
+    assert resolve_binary(None) == str(local)

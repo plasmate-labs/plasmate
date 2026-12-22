@@ -20,9 +20,17 @@ def resolve_binary(binary: Optional[str]) -> str:
 
     if shutil.which("plasmate"):
         return "plasmate"
+    cargo_home = os.environ.get("CARGO_HOME")
     home = os.environ.get("HOME")
     if home and os.path.isabs(home):
         local = Path(home) / ".local" / "bin" / "plasmate"
         if local.is_file() and os.access(local, os.X_OK):
             return str(local)
+        if not cargo_home:
+            cargo_home = os.path.join(home, ".cargo")
+
+    if cargo_home and os.path.isabs(cargo_home):
+        cargo = Path(cargo_home) / "bin" / "plasmate"
+        if cargo.is_file() and os.access(cargo, os.X_OK):
+            return str(cargo)
     return "plasmate"
