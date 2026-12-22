@@ -24,8 +24,10 @@ cd plasmate
 python -m pip install ./packages/som-parser-python ./integrations/browser-use
 ```
 
-On macOS and Linux, the extractor checks `PATH` first and then
-`$HOME/.local/bin/plasmate` for the native engine.
+On macOS and Linux, the extractor checks `PATH` first, then
+`$HOME/.local/bin/plasmate`, then `$HOME/.cargo/bin/plasmate`. This lets
+editors that start without your shell configuration find a default
+`cargo install plasmate` installation.
 
 ## Quick Start
 

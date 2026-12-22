@@ -30,12 +30,14 @@ _CLI_ERROR_DETAIL_LIMIT = 200
 
 
 def _default_binary() -> str:
-    """Try the installer's home directory when PATH has no engine."""
+    """Try the installer and Cargo defaults when PATH has no engine."""
     if os.name == "posix" and not shutil.which("plasmate"):
         home = Path(os.environ.get("HOME", ""))
-        local = home / ".local" / "bin" / "plasmate"
-        if home.is_absolute() and local.is_file() and os.access(local, os.X_OK):
-            return str(local)
+        if home.is_absolute():
+            for directory in (".local", ".cargo"):
+                candidate = home / directory / "bin" / "plasmate"
+                if candidate.is_file() and os.access(candidate, os.X_OK):
+                    return str(candidate)
     return "plasmate"
 
 
