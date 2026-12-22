@@ -12,13 +12,28 @@ The published `plasmate` 0.4.1 client can read the initialization reply as
 the first page, and `langchain-plasmate` 0.5.0 lacks the action helpers below.
 
 ```sh
-plasmate --version
 git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
 cd plasmate
 python -m pip install ./sdk/python ./integrations/langchain
 ```
 
 ## Quick Start
+
+### Create your first LangChain document offline
+
+From the checkout, run this in the same virtual environment. The native
+compiler reads HTML from stdin. The URL identifies the source in the
+document metadata and is never fetched.
+
+```sh
+printf '%s\n' '<title>Catalog</title><main><p>Desk lamp</p></main>' |
+  python integrations/langchain/example.py --html - --url https://example.org/catalog
+```
+
+Look for `https://example.org/catalog`, `Page: Catalog` and `Desk lamp`.
+To read a saved file, replace `--html -` with `--html page.html` and omit
+the `printf` pipeline. On macOS and Linux, the SDK also checks
+`~/.local/bin` when the engine is missing from PATH.
 
 ### Fetch a page without a model or API key
 

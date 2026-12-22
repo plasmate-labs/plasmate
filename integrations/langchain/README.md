@@ -19,7 +19,6 @@ The published `plasmate` 0.4.1 client can read the initialization reply as
 the first page, and `langchain-plasmate` 0.5.0 lacks the action helpers below.
 
 ```sh
-plasmate --version
 git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
 cd plasmate
 python -m pip install ./sdk/python ./integrations/langchain
@@ -35,16 +34,17 @@ document metadata and is never fetched.
 
 ```sh
 printf '%s\n' '<title>Catalog</title><main><p>Desk lamp</p></main>' |
-  plasmate compile --url https://example.org/catalog |
-  python integrations/langchain/example.py --som -
+  python integrations/langchain/example.py --html - --url https://example.org/catalog
 ```
 
 Look for `https://example.org/catalog`, `Page: Catalog` and `Desk lamp`.
-To reuse a saved page across runs, compile it once and pass the JSON file
-to the example.
+To read a saved file, replace `--html -` with `--html page.html` and omit
+the `printf` pipeline. On macOS and Linux, the SDK also checks
+`~/.local/bin` when the engine is missing from PATH.
+
+If you already have compiled SOM JSON, read it without running the engine.
 
 ```sh
-plasmate compile --file page.html --url https://example.org/catalog > catalog.json
 python integrations/langchain/example.py --som catalog.json
 ```
 
