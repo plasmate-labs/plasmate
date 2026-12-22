@@ -818,11 +818,15 @@ def test_home_engine_fallback_respects_path_and_explicit_binary(tmp_path, monkey
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX executable discovery")
-def test_cargo_engine_without_shell_path(tmp_path, monkeypatch):
+@pytest.mark.parametrize("cargo_home", [None, "cargo home"])
+def test_cargo_engine_without_shell_path(tmp_path, monkeypatch, cargo_home):
+    monkeypatch.delenv("CARGO_HOME", raising=False)
+    if cargo_home:
+        monkeypatch.setenv("CARGO_HOME", str(tmp_path / cargo_home))
     monkeypatch.delenv("PLASMATE_INSTALL_DIR", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PATH", str(tmp_path))
-    cargo = tmp_path / ".cargo" / "bin" / "plasmate"
+    cargo = tmp_path / (cargo_home or ".cargo") / "bin" / "plasmate"
     cargo.parent.mkdir(parents=True)
     cargo.touch(mode=0o755)
     local = tmp_path / ".local" / "bin" / "plasmate"
@@ -831,6 +835,10 @@ def test_cargo_engine_without_shell_path(tmp_path, monkeypatch):
 
     with patch.object(PlasmateExtractor, "_verify_binary"):
         assert PlasmateExtractor().plasmate_bin == str(cargo)
+        if cargo_home:
+            monkeypatch.chdir(tmp_path)
+            monkeypatch.setenv("CARGO_HOME", cargo_home)
+            assert PlasmateExtractor().plasmate_bin == "plasmate"
         local.chmod(0o755)
         assert PlasmateExtractor().plasmate_bin == str(local)
 

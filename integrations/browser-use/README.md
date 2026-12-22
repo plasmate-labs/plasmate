@@ -28,8 +28,10 @@ On macOS and Linux, if you installed the engine in a custom directory,
 export its absolute path before running the example, for instance
 `export PLASMATE_INSTALL_DIR="$HOME/tools/bin"`. The extractor looks for
 an executable there first, then checks `PATH`, `$HOME/.local/bin` and
-`$HOME/.cargo/bin`. Passing `plasmate_bin` to `PlasmateExtractor` overrides
-discovery.
+`$HOME/.cargo/bin`. If you export an absolute
+`CARGO_HOME`, the Cargo lookup uses `$CARGO_HOME/bin` in place of
+`$HOME/.cargo/bin`. Passing `plasmate_bin` to `PlasmateExtractor`
+overrides discovery.
 
 ## Quick Start
 

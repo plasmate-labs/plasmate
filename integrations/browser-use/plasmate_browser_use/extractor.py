@@ -40,13 +40,18 @@ def _default_binary() -> str:
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)
 
-    if not shutil.which("plasmate"):
-        home = Path(os.environ.get("HOME", ""))
-        if home.is_absolute():
-            for directory in (".local", ".cargo"):
-                candidate = home / directory / "bin" / "plasmate"
-                if candidate.is_file() and os.access(candidate, os.X_OK):
-                    return str(candidate)
+    if shutil.which("plasmate"):
+        return "plasmate"
+
+    home = Path(os.environ.get("HOME", ""))
+    cargo_home = Path(os.environ.get("CARGO_HOME", ""))
+    if not cargo_home.is_absolute():
+        cargo_home = home / ".cargo"
+
+    for directory in (home / ".local", cargo_home):
+        candidate = directory / "bin" / "plasmate"
+        if candidate.is_absolute() and candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
     return "plasmate"
 
 
