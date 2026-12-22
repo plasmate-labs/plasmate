@@ -19,7 +19,6 @@ The published `plasmate` 0.4.1 client can read the initialization reply as
 the first page, and `langchain-plasmate` 0.5.0 lacks the action helpers below.
 
 ```sh
-plasmate --version
 git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
 cd plasmate
 python -m pip install ./sdk/python ./integrations/langchain
@@ -35,20 +34,36 @@ document metadata and is never fetched.
 
 ```sh
 printf '%s\n' '<title>Catalog</title><main><p>Desk lamp</p></main>' |
-  plasmate compile --url https://example.org/catalog |
-  python integrations/langchain/example.py --som -
+  python integrations/langchain/example.py --html - --url https://example.org/catalog
 ```
 
 Look for `https://example.org/catalog`, `Page: Catalog` and `Desk lamp`.
-To reuse a saved page across runs, compile it once and pass the JSON file
-to the example.
+To read a saved file, replace `--html -` with `--html page.html` and omit
+the `printf` pipeline. On macOS and Linux, the SDK also checks
+`~/.local/bin` when the engine is missing from PATH.
+
+In your own code, pass the SDK result directly to `som_to_document`.
+
+```python
+from langchain_plasmate import som_to_document
+from plasmate import compile_html
+
+page = compile_html(
+    "<title>Catalog</title><main><p>Desk lamp</p></main>",
+    url="https://example.org/catalog",
+)
+doc = som_to_document(page)
+print(doc.metadata["url"])
+print(doc.page_content)
+```
+
+If you already have compiled SOM JSON, read it without running the engine.
 
 ```sh
-plasmate compile --file page.html --url https://example.org/catalog > catalog.json
 python integrations/langchain/example.py --som catalog.json
 ```
 
-In your own code, use the same conversion as `PlasmateSOMLoader`. Both
+`som_to_document` also accepts a SOM dictionary. It and `PlasmateSOMLoader`
 keep every table row present in the SOM for indexing. The fetch tool
 previews only the first three rows of each table.
 
@@ -79,6 +94,18 @@ The tool returns text. For a structured SOM dictionary, call
 `client.fetch_page(url)` inside the same block.
 
 ## Find interactive elements
+
+Use the same compiled page to find controls offline. This example prints
+the HTML ID of the first enabled button.
+
+```python
+from langchain_plasmate import find_action_targets_by_role
+from plasmate import compile_html
+
+page = compile_html('<main><button id="save">Save</button></main>')
+buttons = find_action_targets_by_role(page, "button", enabled_only=True)
+print(buttons[0]["html_id"])  # save
+```
 
 Interactive form controls include action-state cues such as `[enabled]`,
 `[disabled]`, `[readonly]`, `[inert]`, `[blocked_reason=disabled]`,

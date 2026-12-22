@@ -3,11 +3,20 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
+from plasmate import Som
 
-def som_to_text(som: dict[str, Any], *, preview: bool = True) -> str:
-    """Convert a SOM dict to a concise text representation for LLM context.
+
+def _som_dict(som: Som | dict[str, Any]) -> dict[str, Any]:
+    if isinstance(som, Som):
+        return som.model_dump(mode="json", exclude_none=True)
+    return som
+
+
+def som_to_text(som: Som | dict[str, Any], *, preview: bool = True) -> str:
+    """Convert a SOM document to a concise text representation for LLM context.
 
     The output format is designed to be compact while preserving supported
     page structure, interactive elements with IDs, and content summaries.
@@ -15,12 +24,14 @@ def som_to_text(som: dict[str, Any], *, preview: bool = True) -> str:
     page, configuration, and selected content.
 
     Args:
-        som: A SOM document dict (as returned by Plasmate).
-        preview: Limit tool responses to three rows per table and five options per select.
+        som: A compiled Som or a SOM dictionary.
+        preview: Limit tool responses to three rows per table, five options per select,
+            and five items per list.
 
     Returns:
         A formatted text string suitable for LLM consumption.
     """
+    som = _som_dict(som)
     lines: list[str] = []
 
     # Page header
@@ -178,7 +189,7 @@ def _element_to_text(
         alt = attrs.get("alt", "")
         return f"{prefix}image: {alt}" if alt else f"{prefix}image"
     if role == "list":
-        return _list_to_text(attrs, prefix)
+        return _list_to_text(attrs, prefix, preview=preview)
     if role == "table":
         return _table_to_text(attrs, prefix, preview=preview)
     if role == "separator":
@@ -268,7 +279,7 @@ def _action_target_from_element(elem: dict[str, Any]) -> dict[str, Any]:
 
 
 def action_target_index(
-    som: dict[str, Any], *, enabled_only: bool = False
+    som: Som | dict[str, Any], *, enabled_only: bool = False
 ) -> dict[str, Any]:
     """Return compact action targets indexed for replay lookups.
 
@@ -276,6 +287,7 @@ def action_target_index(
     ``by_html_id``, and ``by_test_id`` resolve one cached target; ``by_role``
     and ``by_action`` group targets for plan scoping before replay.
     """
+    som = _som_dict(som)
     index: dict[str, Any] = {
         "by_id": {},
         "by_cache_key": {},
@@ -312,7 +324,7 @@ def action_target_index(
 
 
 def find_action_target(
-    som: dict[str, Any],
+    som: Som | dict[str, Any],
     value: str,
     *,
     by: str = "auto",
@@ -339,7 +351,7 @@ def find_action_target(
 
 
 def find_action_targets_by_role(
-    som: dict[str, Any], role: str, *, enabled_only: bool = False
+    som: Som | dict[str, Any], role: str, *, enabled_only: bool = False
 ) -> list[dict[str, Any]]:
     """Return compact action targets whose SOM role matches exactly."""
     results = action_target_index(som, enabled_only=enabled_only)["by_role"].get(
@@ -349,7 +361,7 @@ def find_action_targets_by_role(
 
 
 def find_action_targets_by_action(
-    som: dict[str, Any], action: str, *, enabled_only: bool = False
+    som: Som | dict[str, Any], action: str, *, enabled_only: bool = False
 ) -> list[dict[str, Any]]:
     """Return compact action targets that expose the requested action."""
     results = action_target_index(som, enabled_only=enabled_only)["by_action"].get(
@@ -516,16 +528,24 @@ def _action_state_to_text(elem: dict[str, Any], interactive: bool = False) -> st
     return " ".join(flags)
 
 
-def _list_to_text(attrs: dict[str, Any], prefix: str) -> str:
+def _list_to_text(attrs: dict[str, Any], prefix: str, *, preview: bool) -> str:
     items = attrs.get("items", [])
     ordered = attrs.get("ordered", False)
     if not items:
         return ""
     result: list[str] = []
-    for i, item in enumerate(items[:5]):
+    # Native compilation may already have summarized the omitted items.
+    summary = items[-1].get("text", "")
+    if len(items) == 6 and re.fullmatch(r"\[\d+ more items\]", summary):
+        items = items[:-1]
+    else:
+        summary = ""
+    for i, item in enumerate(items[:5] if preview else items):
         marker = f"{i + 1}." if ordered else "-"
         result.append(f"{prefix}{marker} {item.get('text', '')}")
-    if len(items) > 5:
+    if summary:
+        result.append(f"{prefix}  {summary}")
+    elif preview and len(items) > 5:
         result.append(f"{prefix}  [{len(items) - 5} more items]")
     return "\n".join(result)
 

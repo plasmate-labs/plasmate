@@ -463,12 +463,21 @@
 environment. Install the SDK and adapter together from the same checkout.
 The published <code>plasmate</code> 0.4.1 client can read the initialization reply as
 the first page, and <code>langchain-plasmate</code> 0.5.0 lacks the action helpers below.</p>
-<pre><code class="language-sh">plasmate --version
-git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
+<pre><code class="language-sh">git clone --depth 1 https://github.com/plasmate-labs/plasmate.git
 cd plasmate
 python -m pip install ./sdk/python ./integrations/langchain
 </code></pre>
-<h2 id="quick-start">Quick Start</h2><h3 id="fetch-a-page-without-a-model-or-api-key">Fetch a page without a model or API key</h3><pre><code class="language-python">from langchain_plasmate import PlasmateFetchTool
+<h2 id="quick-start">Quick Start</h2><h3 id="create-your-first-langchain-document-offline">Create your first LangChain document offline</h3><p>From the checkout, run this in the same virtual environment. The native
+compiler reads HTML from stdin. The URL identifies the source in the
+document metadata and is never fetched.</p>
+<pre><code class="language-sh">printf &#39;%s\n&#39; &#39;&lt;title&gt;Catalog&lt;/title&gt;&lt;main&gt;&lt;p&gt;Desk lamp&lt;/p&gt;&lt;/main&gt;&#39; |
+  python integrations/langchain/example.py --html - --url https://example.org/catalog
+</code></pre>
+<p>Look for <code>https://example.org/catalog</code>, <code>Page: Catalog</code> and <code>Desk lamp</code>.
+To read a saved file, replace <code>--html -</code> with <code>--html page.html</code> and omit
+the <code>printf</code> pipeline. On macOS and Linux, the SDK also checks
+<code>~/.local/bin</code> when the engine is missing from PATH.</p>
+<h3 id="fetch-a-page-without-a-model-or-api-key">Fetch a page without a model or API key</h3><pre><code class="language-python">from langchain_plasmate import PlasmateFetchTool
 from plasmate import Plasmate
 
 with Plasmate() as client:

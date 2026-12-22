@@ -7,9 +7,9 @@ from typing import Any, Iterator, Optional, Sequence
 from langchain_core.document_loaders import BaseLoader
 from langchain_core.documents import Document
 
-from plasmate import Plasmate
+from plasmate import Plasmate, Som
 
-from .som_output import som_to_text
+from .som_output import _som_dict, som_to_text
 
 
 class PlasmateSOMLoader(BaseLoader):
@@ -64,8 +64,11 @@ class PlasmateSOMLoader(BaseLoader):
             yield som_to_document(som, fallback_url=url)
 
 
-def som_to_document(som: dict[str, Any], *, fallback_url: str = "") -> Document:
+def som_to_document(
+    som: Som | dict[str, Any], *, fallback_url: str = ""
+) -> Document:
     """Convert a compiled or fetched SOM into a LangChain document without I/O."""
+    som = _som_dict(som)
     text = som_to_text(som, preview=False)
 
     meta = som.get("meta", {})
