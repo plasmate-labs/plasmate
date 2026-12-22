@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -798,3 +799,18 @@ def test_find_action_target_resolves_replay_identifiers():
         )
         is None
     )
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX installer")
+def test_home_engine_fallback_respects_path_and_explicit_binary(tmp_path, monkeypatch):
+    engine = tmp_path / ".local" / "bin" / "plasmate"
+    engine.parent.mkdir(parents=True)
+    engine.touch(mode=0o755)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    with patch.object(PlasmateExtractor, "_verify_binary"):
+        assert PlasmateExtractor().plasmate_bin == str(engine)
+        assert PlasmateExtractor("custom").plasmate_bin == "custom"
+        (tmp_path / "plasmate").touch(mode=0o755)
+        assert PlasmateExtractor().plasmate_bin == "plasmate"

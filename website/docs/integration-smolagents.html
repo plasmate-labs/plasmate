@@ -459,22 +459,21 @@
     <main class="content">
       <h1 id="smolagents-hugging-face-integration">Smolagents (Hugging Face) Integration</h1><p>Give a smolagents agent a tool that lists link labels from saved HTML. The
 native Plasmate compiler turns the markup into a Semantic Object Model
-(SOM). Python reads the JSON locally. You can test the tool
+(SOM). The Python SDK reads the result locally. You can test the tool
 without a model or API key.</p>
-<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. The Python package does not include
-the executable or a prebuilt <code>PlasmateWebTool</code>. In a new directory on macOS
-or Linux with Python 3.12, run</p>
-<pre><code class="language-sh">plasmate --version
-python3.12 -m venv .venv
+<h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. In an empty directory on macOS
+or Linux with Git and Python 3.12, install smolagents and the <a href="sdk-python">Python SDK</a>.
+The pinned SDK revision finds the engine in <code>$HOME/.local/bin</code> even when
+you open a new terminal without that directory on PATH.</p>
+<pre><code class="language-sh">python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install smolagents==1.26.1
+python -m pip install smolagents==1.26.1 \
+  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python&#39;
 </code></pre>
 <h2 id="run-the-tool-locally">Run the tool locally</h2><p>Use the same shell to save and run the tool. Keep the function in a file
 so the smolagents decorator can inspect its source.</p>
 <pre><code class="language-sh">cat &gt; page_links.py &lt;&lt;&#39;PYTHON&#39;
-import json
-import subprocess
-
+from plasmate import compile_html
 from smolagents import tool
 
 
@@ -485,16 +484,13 @@ def page_links(html: str) -&gt; str:
     Args:
         html: HTML markup to compile locally.
     &quot;&quot;&quot;
-    snapshot = subprocess.check_output(
-        [&quot;plasmate&quot;, &quot;compile&quot;], input=html, text=True
-    )
-    som = json.loads(snapshot)
+    page = compile_html(html)
     labels = [
-        element[&quot;text&quot;]
-        for region in som[&quot;regions&quot;]
-        if region[&quot;role&quot;] == &quot;main&quot;
-        for element in region.get(&quot;elements&quot;, [])
-        if element[&quot;role&quot;] == &quot;link&quot; and element.get(&quot;text&quot;)
+        element.text
+        for region in page.regions
+        if region.role == &quot;main&quot;
+        for element in region.elements
+        if element.role == &quot;link&quot; and element.text
     ]
     return &quot;\n&quot;.join(labels)
 

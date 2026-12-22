@@ -7,13 +7,15 @@ connecting it to an agent or paying for a model call.
 ## Installation
 
 [Install the native engine](install) first. In an empty directory on macOS
-or Linux with Python 3.12, run
+or Linux with Git and Python 3.12, install CrewAI and the [Python SDK](sdk-python).
+The pinned SDK revision finds the engine in `$HOME/.local/bin` even when
+you open a new terminal without that directory on PATH.
 
 ```sh
-plasmate --version
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install crewai==1.15.52
+python -m pip install crewai==1.15.52 \
+  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
 ```
 
 ## Quick Start
@@ -23,25 +25,22 @@ function as a tool. Calling its `run` method directly needs no model key.
 
 ```sh
 python - <<'PYTHON'
-import json
-import subprocess
-
 from crewai.tools import tool
+from plasmate import compile_html
 
 
 @tool("Required text fields")
 def required_fields(html: str) -> list[str]:
     """List labels of required text inputs in saved HTML."""
-    snapshot = subprocess.check_output(
-        ["plasmate", "compile"], input=html, text=True
-    )
+    page = compile_html(html)
     return [
-        element["label"]
-        for region in json.loads(snapshot)["regions"]
-        for element in region.get("elements", [])
-        if element["role"] == "text_input"
-        and element.get("attrs", {}).get("required")
-        and element.get("label")
+        element.label
+        for region in page.regions
+        for element in region.elements
+        if element.role == "text_input"
+        and element.attrs
+        and element.attrs.required
+        and element.label
     ]
 
 

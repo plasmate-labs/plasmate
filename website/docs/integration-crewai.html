@@ -461,34 +461,33 @@
 compiles the HTML locally, so you can check what the tool returns before
 connecting it to an agent or paying for a model call.</p>
 <h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. In an empty directory on macOS
-or Linux with Python 3.12, run</p>
-<pre><code class="language-sh">plasmate --version
-python3.12 -m venv .venv
+or Linux with Git and Python 3.12, install CrewAI and the <a href="sdk-python">Python SDK</a>.
+The pinned SDK revision finds the engine in <code>$HOME/.local/bin</code> even when
+you open a new terminal without that directory on PATH.</p>
+<pre><code class="language-sh">python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install crewai==1.15.52
+python -m pip install crewai==1.15.52 \
+  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python&#39;
 </code></pre>
 <h2 id="quick-start">Quick Start</h2><p>Run this in the same shell. The CrewAI <code>@tool</code> decorator exposes the
 function as a tool. Calling its <code>run</code> method directly needs no model key.</p>
 <pre><code class="language-sh">python - &lt;&lt;&#39;PYTHON&#39;
-import json
-import subprocess
-
 from crewai.tools import tool
+from plasmate import compile_html
 
 
 @tool(&quot;Required text fields&quot;)
 def required_fields(html: str) -&gt; list[str]:
     &quot;&quot;&quot;List labels of required text inputs in saved HTML.&quot;&quot;&quot;
-    snapshot = subprocess.check_output(
-        [&quot;plasmate&quot;, &quot;compile&quot;], input=html, text=True
-    )
+    page = compile_html(html)
     return [
-        element[&quot;label&quot;]
-        for region in json.loads(snapshot)[&quot;regions&quot;]
-        for element in region.get(&quot;elements&quot;, [])
-        if element[&quot;role&quot;] == &quot;text_input&quot;
-        and element.get(&quot;attrs&quot;, {}).get(&quot;required&quot;)
-        and element.get(&quot;label&quot;)
+        element.label
+        for region in page.regions
+        for element in region.elements
+        if element.role == &quot;text_input&quot;
+        and element.attrs
+        and element.attrs.required
+        and element.label
     ]
 
 

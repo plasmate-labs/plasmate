@@ -461,35 +461,34 @@
 it can offer for a form. Plasmate compiles the HTML locally. The tool skips
 buttons marked disabled and ignores links, even when both expose a click action.</p>
 <h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. In an empty directory on macOS
-or Linux with Python 3.12, run</p>
-<pre><code class="language-sh">plasmate --version
-python3.12 -m venv .venv
+or Linux with Git and Python 3.12, install AutoGen and the <a href="sdk-python">Python SDK</a>.
+The pinned SDK revision finds the engine in <code>$HOME/.local/bin</code> even when
+you open a new terminal without that directory on PATH.</p>
+<pre><code class="language-sh">python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install autogen-core==0.7.5
+python -m pip install autogen-core==0.7.5 \
+  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python&#39;
 </code></pre>
 <h2 id="run-a-tool-without-a-model">Run a tool without a model</h2><p>Run this in the same shell. AutoGen&#39;s <code>FunctionTool</code> accepts a JSON object
-with an <code>html</code> field. The function sends that HTML to the native compiler
-on stdin, so you don&#39;t need a Python adapter or an API key.</p>
+with an <code>html</code> field. The SDK passes that HTML to the local compiler.
+You can run this example without an API key.</p>
 <pre><code class="language-sh">python - &lt;&lt;&#39;PYTHON&#39;
 import asyncio
-import json
-import subprocess
 
 from autogen_core import CancellationToken
 from autogen_core.tools import FunctionTool
+from plasmate import compile_html
 
 
 def button_labels(html: str) -&gt; list[str]:
-    snapshot = subprocess.check_output(
-        [&quot;plasmate&quot;, &quot;compile&quot;], input=html, text=True
-    )
+    page = compile_html(html)
     return [
-        element[&quot;text&quot;]
-        for region in json.loads(snapshot)[&quot;regions&quot;]
-        for element in region.get(&quot;elements&quot;, [])
-        if element[&quot;role&quot;] == &quot;button&quot;
-        and element.get(&quot;text&quot;)
-        and not element.get(&quot;attrs&quot;, {}).get(&quot;disabled&quot;)
+        element.text
+        for region in page.regions
+        for element in region.elements
+        if element.role == &quot;button&quot;
+        and element.text
+        and not (element.attrs and element.attrs.disabled)
     ]
 
 
