@@ -283,8 +283,13 @@ console.log(text)
 
 ### Custom binary path
 
-With the source build on macOS or Linux, `createPlasmateTools()` checks PATH
-first, then `$HOME/.local/bin/plasmate`, then `$HOME/.cargo/bin/plasmate`.
+With the source build on macOS or Linux, export `PLASMATE_INSTALL_DIR`
+in the environment that starts Node to select a custom install. Use the
+absolute directory containing `plasmate`. An explicit `binary` takes priority.
+If the selected directory lacks the engine, discovery fails.
+
+Without either setting, `createPlasmateTools()` checks PATH first,
+then `$HOME/.local/bin/plasmate`, then `$HOME/.cargo/bin/plasmate`.
 This covers the default `cargo install plasmate` location when an editor
 starts Node without loading your shell profile.
 For the published 0.5.1 adapter, add the engine directory to PATH or pass the

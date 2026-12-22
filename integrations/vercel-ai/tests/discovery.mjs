@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createPlasmateTools } from '../dist/index.js'
 
@@ -53,6 +53,21 @@ lines.on('line', line => {
   }
   await assert.rejects(createPlasmateTools({ binary }), /Discovery failed/)
   symlinkSync(binary, join(home, 'plasmate'))
+  await assert.rejects(createPlasmateTools(), /Discovery failed/)
+
+  // An exported installer directory should select the new engine over stale PATH entries.
+  const custom = join(home, 'custom install')
+  mkdirSync(custom)
+  renameSync(join(cargo, 'plasmate'), join(custom, 'plasmate'))
+  process.env.PLASMATE_INSTALL_DIR = custom
+  const installed = await createPlasmateTools()
+  try {
+    assert.ok(installed.tools.fetch_page)
+  } finally {
+    await installed.close()
+  }
+  await assert.rejects(createPlasmateTools({ binary }), /Discovery failed/)
+  process.env.PLASMATE_INSTALL_DIR = relative(process.cwd(), custom)
   await assert.rejects(createPlasmateTools(), /Discovery failed/)
 } finally {
   process.env = original

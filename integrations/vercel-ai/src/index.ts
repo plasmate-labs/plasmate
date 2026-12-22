@@ -9,7 +9,7 @@ import { Experimental_StdioMCPTransport } from '@ai-sdk/mcp/mcp-stdio'
 export interface CreatePlasmateToolsOptions {
   /**
    * Path to the plasmate binary.
-   * Defaults to PATH, then ~/.local/bin and ~/.cargo/bin on macOS and Linux.
+   * On macOS and Linux, checks absolute PLASMATE_INSTALL_DIR, PATH, ~/.local/bin and ~/.cargo/bin in order.
    */
   binary?: string
   /** Connect through this MCP transport instead of spawning a local binary. */
@@ -1021,8 +1021,12 @@ export async function createPlasmateTools(
 }
 
 function defaultBinary(): string {
-  const { HOME, PATH } = process.env
-  if (process.platform === 'win32' || !HOME || !isAbsolute(HOME)) return 'plasmate'
+  if (process.platform === 'win32') return 'plasmate'
+  const { HOME, PATH, PLASMATE_INSTALL_DIR } = process.env
+  if (PLASMATE_INSTALL_DIR && isAbsolute(PLASMATE_INSTALL_DIR)) {
+    return join(PLASMATE_INSTALL_DIR, 'plasmate')
+  }
+  if (!HOME || !isAbsolute(HOME)) return 'plasmate'
 
   // The stdio transport inherits PATH from the parent even with a custom env.
   // Keep native command lookup when PATH already supplies an executable.
