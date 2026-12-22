@@ -42,13 +42,28 @@ To read a saved file, replace `--html -` with `--html page.html` and omit
 the `printf` pipeline. On macOS and Linux, the SDK also checks
 `~/.local/bin` when the engine is missing from PATH.
 
+In your own code, pass the SDK result directly to `som_to_document`.
+
+```python
+from langchain_plasmate import som_to_document
+from plasmate import compile_html
+
+page = compile_html(
+    "<title>Catalog</title><main><p>Desk lamp</p></main>",
+    url="https://example.org/catalog",
+)
+doc = som_to_document(page)
+print(doc.metadata["url"])
+print(doc.page_content)
+```
+
 If you already have compiled SOM JSON, read it without running the engine.
 
 ```sh
 python integrations/langchain/example.py --som catalog.json
 ```
 
-In your own code, use the same conversion as `PlasmateSOMLoader`. Both
+`som_to_document` also accepts a SOM dictionary. It and `PlasmateSOMLoader`
 keep every table row present in the SOM for indexing. The fetch tool
 previews only the first three rows of each table.
 

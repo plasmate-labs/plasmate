@@ -44,10 +44,9 @@ def main() -> None:
         from plasmate import compile_html
 
         try:
-            page = compile_html(args.html.read(), url=args.url or "https://localhost")
+            som = compile_html(args.html.read(), url=args.url or "https://localhost")
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             parser.error(f"Cannot compile HTML: {exc}")
-        som = page.model_dump(mode="json", exclude_none=True)
     elif args.som is not None:
         try:
             som = json.load(args.som)

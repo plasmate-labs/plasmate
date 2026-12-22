@@ -1,5 +1,7 @@
 from unittest.mock import Mock
 
+from plasmate import Som
+
 from langchain_plasmate import PlasmateSOMLoader, som_to_document
 
 
@@ -37,12 +39,18 @@ def test_loader_fetches_single_url_string_once() -> None:
 
 def test_compiled_document_matches_url_loader() -> None:
     som = {
+        "som_version": "1.0",
+        "lang": "en",
         "url": "https://example.org/catalog",
         "title": "Catalog",
         "regions": [
-            {"role": "main", "elements": [{"role": "paragraph", "text": "Desk lamp"}]}
+            {
+                "id": "main",
+                "role": "main",
+                "elements": [{"id": "item", "role": "paragraph", "text": "Desk lamp"}],
+            }
         ],
-        "meta": {"element_count": 1},
+        "meta": {"html_bytes": 72, "som_bytes": 300, "element_count": 1, "interactive_count": 0},
         "structured_data": {"meta": {"description": "Lighting"}},
     }
     client = Mock()
@@ -50,6 +58,7 @@ def test_compiled_document_matches_url_loader() -> None:
 
     doc = som_to_document(som)
 
+    assert som_to_document(Som.model_validate(som)) == doc
     assert doc == PlasmateSOMLoader(som["url"], client=client).load()[0]
     assert "Desk lamp" in doc.page_content
     assert doc.metadata["description"] == "Lighting"
