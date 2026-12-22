@@ -194,3 +194,23 @@ def test_first_compile_after_system_install(tmp_path, monkeypatch):
 
     som = compile_html('<main><a href="/books">Books</a></main>')
     assert find_by_role(som, "main")[0].elements[0].text == "Books"
+
+
+@pytest.mark.skipif(
+    os.name != "posix" or not shutil.which("plasmate"), reason="requires POSIX engine"
+)
+def test_first_compile_without_home_env(tmp_path, monkeypatch):
+    import pwd
+    from types import SimpleNamespace
+
+    engine = tmp_path / ".local/bin/plasmate"
+    engine.parent.mkdir(parents=True)
+    engine.symlink_to(shutil.which("plasmate"))
+    for name in ("HOME", "PLASMATE_INSTALL_DIR", "CARGO_HOME", "CARGO_INSTALL_ROOT"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.setattr("plasmate._engine._SYSTEM_BIN", tmp_path / "system")
+    monkeypatch.setattr(pwd, "getpwuid", lambda uid: SimpleNamespace(pw_dir=str(tmp_path)))
+
+    som = compile_html('<main><a href="/books">Books</a></main>')
+    assert find_by_role(som, "main")[0].elements[0].text == "Books"

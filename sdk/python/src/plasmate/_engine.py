@@ -24,6 +24,8 @@ def resolve_binary(binary: Optional[str]) -> str:
         return "plasmate"
     cargo_home = os.environ.get("CARGO_HOME")
     home = os.environ.get("HOME")
+    if home is None:
+        home = os.path.expanduser("~")
     if home and os.path.isabs(home):
         local = Path(home) / ".local" / "bin" / "plasmate"
         if local.is_file() and os.access(local, os.X_OK):
