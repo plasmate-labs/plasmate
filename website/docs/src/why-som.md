@@ -158,21 +158,43 @@
 
       <h2>Get Started</h2>
 
-      <p>Try SOM in under a minute:</p>
+      <h3>Extract your first link with Node.js</h3>
 
-      <pre><code># Install Plasmate
-cargo install plasmate
+      <p><a href="quickstart">Install the Plasmate CLI</a> and check that <code>plasmate --version</code> works. With Node.js and npm installed, run this in a macOS or Linux terminal. The compiler reads local HTML, so you can inspect the result without visiting a website.</p>
 
-# Fetch any URL as SOM
-plasmate fetch https://example.com</code></pre>
+      <pre><code>mkdir som-demo &amp;&amp; cd som-demo &amp;&amp;
+npm init -y &amp;&amp;
+npm install som-parser &amp;&amp;
+printf '%s\n' '&lt;main&gt;&lt;a href="plans"&gt;Plans&lt;/a&gt;&lt;/main&gt;' | plasmate compile --url https://example.org/docs/ &gt; page.json &amp;&amp;
+cat &gt; links.cjs &lt;&lt;'JS'
+const { parseSom, getLinks } = require("som-parser");
+const page = parseSom(require("./page.json"));
+const base = new URL(process.argv[2] ?? page.url, page.url);
+for (const link of getLinks(page)) {
+  let destination;
+  try {
+    destination = new URL(link.href, base);
+  } catch {
+    console.warn("Skipping invalid link:", link.href);
+    continue;
+  }
+  console.log(link.text, destination.href);
+}
+JS
+node links.cjs</code></pre>
 
-      <p>Use SOM in your project:</p>
+      <p>You should see <code>Plans https://example.org/docs/plans</code>. Open <code>page.json</code> to see the original <code>attrs.href</code> value, <code>plans</code>. The compiler saves the address from <code>--url</code> in <code>page.url</code>, which the script uses to resolve relative links.</p>
 
-      <pre><code># Node.js
-npm install som-parser
+      <p>To extract links from a saved page, stay in <code>som-demo</code> and replace the file path and original page URL below. Keep the trailing slash if the original address has one. If a link cannot be parsed, the script warns on stderr and continues with the remaining links.</p>
 
-# Python
-pip install som-parser</code></pre>
+      <pre><code>plasmate compile --file "your-page.html" --url https://example.org/docs/ &gt; page.json &amp;&amp;
+node links.cjs</code></pre>
+
+      <p>If the saved HTML sets a base URL, pass the first <code>&lt;base href&gt;</code> value to the script. The compiled JSON keeps the original page URL but omits the base tag. For example, with <code>&lt;base href="/shop/"&gt;</code>, run this after compiling the page. The link <code>plans</code> now resolves to <code>https://example.org/shop/plans</code>.</p>
+
+      <pre><code>node links.cjs '/shop/'</code></pre>
+
+      <p>Using Python? Follow the <a href="https://github.com/plasmate-labs/plasmate/tree/master/packages/som-parser-python#install">Python parser installation guide</a> for a version compatible with current compiler output.</p>
 
       <h3>Learn More</h3>
 
