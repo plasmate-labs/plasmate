@@ -457,20 +457,35 @@
       </div>
     </nav>
     <main class="content">
-      <h1 id="install-the-native-mcp-server">Install the Native MCP Server</h1><p>On macOS or Linux, install the native engine and print its full path.
-Desktop clients can start with a different PATH from your terminal.</p>
-<pre><code class="language-bash">curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR=&quot;$HOME/.local/bin&quot; sh
-export PATH=&quot;$HOME/.local/bin:$PATH&quot;
-plasmate --version
-command -v plasmate
+      <h1 id="install-the-native-mcp-server">Install the Native MCP Server</h1><p>On macOS or Linux, choose one of the two paths below. Both print the
+engine version and the full path your MCP client will use, even when its
+PATH differs from your terminal. The npm and PyPI packages are client SDKs.</p>
+<h2 id="new-installation">New installation</h2><pre><code class="language-bash">unset plasmate_bin
+(
+  installer=$(curl -fsSL https://plasmate.app/install.sh) &amp;&amp;
+    [ -n &quot;$installer&quot; ] &amp;&amp;
+    PLASMATE_INSTALL_DIR=&quot;$HOME/.local/bin&quot; sh -c &quot;$installer&quot;
+) &amp;&amp;
+  &quot;$HOME/.local/bin/plasmate&quot; --version &amp;&amp;
+  plasmate_bin=&quot;$HOME/.local/bin/plasmate&quot; &amp;&amp;
+  printf &#39;%s\n&#39; &quot;$plasmate_bin&quot;
 </code></pre>
-<p>If you already installed the engine with Cargo, run just the last two
-commands in a shell where the engine is available. The npm and PyPI
-packages named <code>plasmate</code> are client SDKs.</p>
-<h2 id="claude-code">Claude Code</h2><pre><code class="language-bash">claude mcp add plasmate -- &quot;$(command -v plasmate)&quot; mcp
+<h2 id="existing-installation">Existing installation</h2><p>If you installed with Cargo or already have Plasmate on PATH, run this instead.</p>
+<pre><code class="language-bash">unset plasmate_bin
+candidate=$(command -v plasmate) &amp;&amp;
+  [ &quot;${candidate#/}&quot; != &quot;$candidate&quot; ] &amp;&amp;
+  &quot;$candidate&quot; --version &amp;&amp;
+  plasmate_bin=&quot;$candidate&quot; &amp;&amp;
+  printf &#39;%s\n&#39; &quot;$plasmate_bin&quot;
 </code></pre>
-<h2 id="cursor-claude-desktop-windsurf-and-other-mcp-clients">Cursor, Claude Desktop, Windsurf, and other MCP clients</h2><p>Replace <code>/absolute/path/to/plasmate</code> with the full path printed by
-<code>command -v plasmate</code>. Use the literal path in JSON, without <code>~</code> or <code>$HOME</code>.</p>
+<p>Continue only if the last line is an absolute path. If the existing
+installation check prints nothing, put the directory containing the
+executable on PATH using its full path and try again.</p>
+<h2 id="claude-code">Claude Code</h2><p>Run this in the same terminal as the successful check.</p>
+<pre><code class="language-bash">[ -n &quot;${plasmate_bin:-}&quot; ] &amp;&amp; claude mcp add plasmate -- &quot;$plasmate_bin&quot; mcp
+</code></pre>
+<h2 id="cursor-claude-desktop-windsurf-and-other-mcp-clients">Cursor, Claude Desktop, Windsurf, and other MCP clients</h2><p>Replace <code>/absolute/path/to/plasmate</code> with the full path printed above.
+Use the literal path in JSON, without <code>~</code> or <code>$HOME</code>.</p>
 <pre><code class="language-json">{
   &quot;mcpServers&quot;: {
     &quot;plasmate&quot;: {
