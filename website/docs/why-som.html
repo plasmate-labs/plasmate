@@ -628,10 +628,11 @@ printf '%s\n' '&lt;main&gt;&lt;a href="plans"&gt;Plans&lt;/a&gt;&lt;/main&gt;' |
 cat &gt; links.cjs &lt;&lt;'JS'
 const { parseSom, getLinks } = require("som-parser");
 const page = parseSom(require("./page.json"));
+const base = new URL(process.argv[2] ?? page.url, page.url);
 for (const link of getLinks(page)) {
   let destination;
   try {
-    destination = new URL(link.href, page.url);
+    destination = new URL(link.href, base);
   } catch {
     console.warn("Skipping invalid link:", link.href);
     continue;
@@ -647,6 +648,10 @@ node links.cjs</code></pre>
 
       <pre><code>plasmate compile --file "your-page.html" --url https://example.org/docs/ &gt; page.json &amp;&amp;
 node links.cjs</code></pre>
+
+      <p>If the saved HTML sets a base URL, pass the first <code>&lt;base href&gt;</code> value to the script. The compiled JSON keeps the original page URL but omits the base tag. For example, with <code>&lt;base href="/shop/"&gt;</code>, run this after compiling the page. The link <code>plans</code> now resolves to <code>https://example.org/shop/plans</code>.</p>
+
+      <pre><code>node links.cjs '/shop/'</code></pre>
 
       <p>Using Python? Follow the <a href="https://github.com/plasmate-labs/plasmate/tree/master/packages/som-parser-python#install">Python parser installation guide</a> for a version compatible with current compiler output.</p>
 
