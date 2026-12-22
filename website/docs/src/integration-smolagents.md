@@ -2,20 +2,21 @@
 
 Give a smolagents agent a tool that lists link labels from saved HTML. The
 native Plasmate compiler turns the markup into a Semantic Object Model
-(SOM). Python reads the JSON locally. You can test the tool
+(SOM). The Python SDK reads the result locally. You can test the tool
 without a model or API key.
 
 ## Installation
 
-[Install the native engine](install) first. The Python package does not include
-the executable or a prebuilt `PlasmateWebTool`. In a new directory on macOS
-or Linux with Python 3.12, run
+[Install the native engine](install) first. In an empty directory on macOS
+or Linux with Git and Python 3.12, install smolagents and the [Python SDK](sdk-python).
+The pinned SDK revision finds the engine in `$HOME/.local/bin` even when
+you open a new terminal without that directory on PATH.
 
 ```sh
-plasmate --version
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install smolagents==1.26.1
+python -m pip install smolagents==1.26.1 \
+  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
 ```
 
 ## Run the tool locally
@@ -25,9 +26,7 @@ so the smolagents decorator can inspect its source.
 
 ```sh
 cat > page_links.py <<'PYTHON'
-import json
-import subprocess
-
+from plasmate import compile_html
 from smolagents import tool
 
 
@@ -38,16 +37,13 @@ def page_links(html: str) -> str:
     Args:
         html: HTML markup to compile locally.
     """
-    snapshot = subprocess.check_output(
-        ["plasmate", "compile"], input=html, text=True
-    )
-    som = json.loads(snapshot)
+    page = compile_html(html)
     labels = [
-        element["text"]
-        for region in som["regions"]
-        if region["role"] == "main"
-        for element in region.get("elements", [])
-        if element["role"] == "link" and element.get("text")
+        element.text
+        for region in page.regions
+        if region.role == "main"
+        for element in region.elements
+        if element.role == "link" and element.text
     ]
     return "\n".join(labels)
 
