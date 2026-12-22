@@ -31,8 +31,10 @@ def resolve_binary(binary: Optional[str]) -> str:
         if not cargo_home:
             cargo_home = os.path.join(home, ".cargo")
 
-    if cargo_home and os.path.isabs(cargo_home):
-        cargo = Path(cargo_home) / "bin" / "plasmate"
+    for root in (os.environ.get("CARGO_INSTALL_ROOT"), cargo_home):
+        if not root or not os.path.isabs(root):
+            continue
+        cargo = Path(root) / "bin" / "plasmate"
         if cargo.is_file() and os.access(cargo, os.X_OK):
             return str(cargo)
 

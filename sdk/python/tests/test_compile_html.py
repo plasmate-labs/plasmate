@@ -117,7 +117,7 @@ def test_engine_precedence(tmp_path, monkeypatch):
 @pytest.mark.skipif(
     os.name != "posix" or not shutil.which("plasmate"), reason="requires POSIX engine"
 )
-@pytest.mark.parametrize("cargo_dir", [".cargo", "custom cargo"])
+@pytest.mark.parametrize("cargo_dir", [".cargo", "custom cargo", "install root"])
 def test_first_compile_after_cargo_install(tmp_path, monkeypatch, cargo_dir):
     cargo = tmp_path / cargo_dir
     (cargo / "bin").mkdir(parents=True)
@@ -126,7 +126,11 @@ def test_first_compile_after_cargo_install(tmp_path, monkeypatch, cargo_dir):
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
     monkeypatch.delenv("PLASMATE_INSTALL_DIR", raising=False)
     monkeypatch.delenv("CARGO_HOME", raising=False)
-    if cargo_dir != ".cargo":
+    monkeypatch.delenv("CARGO_INSTALL_ROOT", raising=False)
+    monkeypatch.setattr("plasmate._engine._SYSTEM_BIN", tmp_path / "system")
+    if cargo_dir == "install root":
+        monkeypatch.setenv("CARGO_INSTALL_ROOT", str(cargo))
+    elif cargo_dir != ".cargo":
         monkeypatch.setenv("CARGO_HOME", str(cargo))
 
     som = compile_html('<main><a href="/books">Books</a></main>')
@@ -143,6 +147,7 @@ def test_cargo_lookup_respects_install_order(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
     monkeypatch.delenv("PLASMATE_INSTALL_DIR", raising=False)
+    monkeypatch.setenv("CARGO_INSTALL_ROOT", ".cargo")
     monkeypatch.setenv("CARGO_HOME", ".cargo")
     cargo = tmp_path / ".cargo/bin/plasmate"
     cargo.parent.mkdir(parents=True)
@@ -158,6 +163,15 @@ def test_cargo_lookup_respects_install_order(tmp_path, monkeypatch):
 
     monkeypatch.delenv("CARGO_HOME")
     assert resolve_binary(None) == str(cargo)
+    root = tmp_path / "install root"
+    installed = root / "bin/plasmate"
+    installed.parent.mkdir(parents=True)
+    installed.touch(mode=0o644)
+    monkeypatch.setenv("CARGO_INSTALL_ROOT", str(root))
+    assert resolve_binary(None) == str(cargo)
+    installed.chmod(0o755)
+    assert resolve_binary(None) == str(installed)
+
     local = tmp_path / ".local/bin/plasmate"
     local.parent.mkdir(parents=True)
     local.touch(mode=0o755)
@@ -176,6 +190,7 @@ def test_first_compile_after_system_install(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
     monkeypatch.delenv("PLASMATE_INSTALL_DIR", raising=False)
     monkeypatch.delenv("CARGO_HOME", raising=False)
+    monkeypatch.delenv("CARGO_INSTALL_ROOT", raising=False)
 
     som = compile_html('<main><a href="/books">Books</a></main>')
     assert find_by_role(som, "main")[0].elements[0].text == "Books"
