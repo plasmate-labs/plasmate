@@ -9,7 +9,7 @@ import { Experimental_StdioMCPTransport } from '@ai-sdk/mcp/mcp-stdio'
 export interface CreatePlasmateToolsOptions {
   /**
    * Path to the plasmate binary.
-   * Defaults to PATH, then ~/.local/bin on macOS and Linux.
+   * Defaults to PATH, then ~/.local/bin and ~/.cargo/bin on macOS and Linux.
    */
   binary?: string
   /** Connect through this MCP transport instead of spawning a local binary. */
@@ -1037,7 +1037,9 @@ function defaultBinary(): string {
   const dirs = (PATH ?? '/usr/bin:/bin').split(':')
   if (dirs.some(dir => executable(join(dir, 'plasmate')))) return 'plasmate'
   const local = join(HOME, '.local', 'bin', 'plasmate')
-  return executable(local) ? local : 'plasmate'
+  if (executable(local)) return local
+  const cargo = join(HOME, '.cargo', 'bin', 'plasmate')
+  return executable(cargo) ? cargo : 'plasmate'
 }
 
 async function startLocalClient(binary = defaultBinary()) {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -33,12 +33,23 @@ lines.on('line', line => {
 })
 `, { mode: 0o755 })
   process.env = { HOME: home, PATH: home }
+  const cargo = join(home, '.cargo', 'bin')
+  mkdirSync(cargo, { recursive: true })
+  symlinkSync(binary, join(cargo, 'plasmate'))
   const { tools, close } = await createPlasmateTools()
   try {
     assert.ok(tools.fetch_page)
     assert.equal(process.env.PATH, home)
   } finally {
     await close()
+  }
+  // A Cargo-only install must also work when Node starts outside a login shell.
+  renameSync(join(local, 'plasmate'), join(cargo, 'plasmate'))
+  const client = await createPlasmateTools()
+  try {
+    assert.ok(client.tools.fetch_page)
+  } finally {
+    await client.close()
   }
   await assert.rejects(createPlasmateTools({ binary }), /Discovery failed/)
   symlinkSync(binary, join(home, 'plasmate'))
