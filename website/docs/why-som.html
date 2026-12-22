@@ -624,14 +624,22 @@
       <pre><code>mkdir som-demo &amp;&amp; cd som-demo &amp;&amp;
 npm init -y &amp;&amp;
 npm install som-parser &amp;&amp;
-printf '%s\n' '&lt;main&gt;&lt;a href="/plans"&gt;Plans&lt;/a&gt;&lt;/main&gt;' | plasmate compile &gt; page.json &amp;&amp;
-node -e '
-  const { parseSom, getLinks } = require("som-parser");
-  const page = parseSom(require("./page.json"));
-  for (const link of getLinks(page)) console.log(link.text, link.href);
-'</code></pre>
+printf '%s\n' '&lt;main&gt;&lt;a href="plans"&gt;Plans&lt;/a&gt;&lt;/main&gt;' | plasmate compile --url https://example.org/docs/ &gt; page.json &amp;&amp;
+cat &gt; links.cjs &lt;&lt;'JS'
+const { parseSom, getLinks } = require("som-parser");
+const page = parseSom(require("./page.json"));
+for (const link of getLinks(page)) {
+  console.log(link.text, new URL(link.href, page.url).href);
+}
+JS
+node links.cjs</code></pre>
 
-      <p>You should see <code>Plans /plans</code>. Open <code>page.json</code> to see the link’s text and <code>attrs.href</code> in the main region. To try a saved page, run <code>plasmate compile --file "your-page.html" &gt; page.json</code> and repeat the Node command.</p>
+      <p>You should see <code>Plans https://example.org/docs/plans</code>. Open <code>page.json</code> to see the original <code>attrs.href</code> value, <code>plans</code>. The compiler saves the address from <code>--url</code> in <code>page.url</code>, which the script uses to resolve relative links.</p>
+
+      <p>To extract links from a saved page, stay in <code>som-demo</code> and replace the file path and original page URL below. Keep the trailing slash if the original address has one.</p>
+
+      <pre><code>plasmate compile --file "your-page.html" --url https://example.org/docs/ &gt; page.json &amp;&amp;
+node links.cjs</code></pre>
 
       <p>Using Python? Follow the <a href="https://github.com/plasmate-labs/plasmate/tree/master/packages/som-parser-python#install">Python parser installation guide</a> for a version compatible with current compiler output.</p>
 
