@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+from plasmate import Som
+
 from langchain_plasmate.som_output import (
     action_target_index,
     find_action_target,
@@ -204,6 +206,20 @@ def test_som_to_text_surfaces_interactive_state():
 
     cache_keys = [target["cache_key"] for target in expected_targets]
     assert len(cache_keys) == len(set(cache_keys))
+
+
+def test_compiled_page_action_lookups_match_json():
+    raw = load_action_availability_fixture()
+    page = Som.model_validate(raw)
+    assert som_to_text(page) == som_to_text(raw)
+    expected = action_target_index(raw)
+    assert action_target_index(page) == expected
+    target = expected["by_action"]["click"][0]
+    assert find_action_target(page, target["id"]) == target
+    assert target in find_action_targets_by_role(page, target["role"])
+    assert find_action_targets_by_action(page, "click", enabled_only=True) == (
+        find_action_targets_by_action(raw, "click", enabled_only=True)
+    )
 
 
 def test_action_target_index_resolves_replay_targets():

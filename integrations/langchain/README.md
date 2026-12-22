@@ -95,6 +95,18 @@ The tool returns text. For a structured SOM dictionary, call
 
 ## Find interactive elements
 
+Use the same compiled page to find controls offline. This example prints
+the HTML ID of the first enabled button.
+
+```python
+from langchain_plasmate import find_action_targets_by_role
+from plasmate import compile_html
+
+page = compile_html('<main><button id="save">Save</button></main>')
+buttons = find_action_targets_by_role(page, "button", enabled_only=True)
+print(buttons[0]["html_id"])  # save
+```
+
 Interactive form controls include action-state cues such as `[enabled]`,
 `[disabled]`, `[readonly]`, `[inert]`, `[blocked_reason=disabled]`,
 `[blocked_reason=readonly]`, `[blocked_reason=inert]`, `[cache_key=plasmate-action:v1:...]`, `[required]`, `[group="Billing"]`,

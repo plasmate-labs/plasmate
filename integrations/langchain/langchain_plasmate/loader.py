@@ -9,7 +9,7 @@ from langchain_core.documents import Document
 
 from plasmate import Plasmate, Som
 
-from .som_output import som_to_text
+from .som_output import _som_dict, som_to_text
 
 
 class PlasmateSOMLoader(BaseLoader):
@@ -68,8 +68,7 @@ def som_to_document(
     som: Som | dict[str, Any], *, fallback_url: str = ""
 ) -> Document:
     """Convert a compiled or fetched SOM into a LangChain document without I/O."""
-    if isinstance(som, Som):
-        som = som.model_dump(mode="json", exclude_none=True)
+    som = _som_dict(som)
     text = som_to_text(som, preview=False)
 
     meta = som.get("meta", {})
