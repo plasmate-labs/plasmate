@@ -462,12 +462,13 @@ compiles the HTML locally, so you can check what the tool returns before
 connecting it to an agent or paying for a model call.</p>
 <h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. In an empty directory on macOS
 or Linux with Git and Python 3.12, install CrewAI and the <a href="sdk-python">Python SDK</a>.
-The pinned SDK revision finds the engine in <code>$HOME/.local/bin</code> even when
-you open a new terminal without that directory on PATH.</p>
+If Plasmate is missing from PATH, the pinned SDK checks
+<code>$HOME/.local/bin</code> and then <code>$HOME/.cargo/bin</code>, the default location
+for <code>cargo install plasmate</code>.</p>
 <pre><code class="language-sh">python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install crewai==1.15.52 \
-  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python&#39;
+  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@12056bdf8bb66adb1dd03032f0f9c58c35f3aea6#subdirectory=sdk/python&#39;
 </code></pre>
 <h2 id="quick-start">Quick Start</h2><p>Run this in the same shell. The CrewAI <code>@tool</code> decorator exposes the
 function as a tool. Calling its <code>run</code> method directly needs no model key.</p>
