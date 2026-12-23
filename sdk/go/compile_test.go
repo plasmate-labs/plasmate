@@ -147,3 +147,48 @@ func TestCompileHTMLInstallDir(t *testing.T) {
 		t.Fatalf("expected PATH lookup, got %q", got)
 	}
 }
+
+func TestCompileHTMLCargoInstall(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix engine lookup")
+	}
+	binary, err := exec.LookPath("plasmate")
+	if err != nil {
+		t.Skip("native plasmate required")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("PLASMATE_INSTALL_DIR", "")
+	t.Setenv("CARGO_HOME", "")
+	t.Setenv("CARGO_INSTALL_ROOT", "")
+
+	for _, tc := range []struct{ env, dir string }{
+		{"", ".cargo"},
+		{"CARGO_HOME", "cargo home"},
+		{"CARGO_INSTALL_ROOT", "install root"},
+	} {
+		root := filepath.Join(home, tc.dir)
+		if tc.env != "" {
+			t.Setenv(tc.env, root)
+		}
+		engine := filepath.Join(root, "bin", "plasmate")
+		if err := os.MkdirAll(filepath.Dir(engine), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(binary, engine); err != nil {
+			t.Fatal(err)
+		}
+		client := NewClient()
+		if client.binary != engine {
+			t.Fatalf("expected %q, got %q", engine, client.binary)
+		}
+		som, err := client.CompileHTML("<title>Demo</title>", "https://demo.invalid/")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if som.Title != "Demo" {
+			t.Fatalf("unexpected title %q", som.Title)
+		}
+	}
+}

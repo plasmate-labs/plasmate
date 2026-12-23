@@ -53,9 +53,21 @@ func defaultBinary() string {
 	if _, err := exec.LookPath(name); !errors.Is(err, exec.ErrNotFound) {
 		return name
 	}
+	cargoHome := os.Getenv("CARGO_HOME")
 	home, err := os.UserHomeDir()
 	if err == nil && filepath.IsAbs(home) {
 		if path, err := exec.LookPath(filepath.Join(home, ".local", "bin", name)); err == nil {
+			return path
+		}
+		if cargoHome == "" {
+			cargoHome = filepath.Join(home, ".cargo")
+		}
+	}
+	for _, root := range []string{os.Getenv("CARGO_INSTALL_ROOT"), cargoHome} {
+		if !filepath.IsAbs(root) {
+			continue
+		}
+		if path, err := exec.LookPath(filepath.Join(root, "bin", name)); err == nil {
 			return path
 		}
 	}
