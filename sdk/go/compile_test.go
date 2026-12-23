@@ -190,5 +190,18 @@ func TestCompileHTMLCargoInstall(t *testing.T) {
 		if som.Title != "Demo" {
 			t.Fatalf("unexpected title %q", som.Title)
 		}
+
+		if tc.env == "" {
+			t.Run("ProjectCargoHome", func(t *testing.T) {
+				t.Setenv("CARGO_HOME", t.TempDir())
+				som, err := NewClient().CompileHTML("<title>Demo</title>", "https://demo.invalid/")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if som.Title != "Demo" {
+					t.Fatalf("unexpected title %q", som.Title)
+				}
+			})
+		}
 	}
 }

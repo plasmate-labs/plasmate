@@ -7,10 +7,15 @@ The official Go SDK for Plasmate, with typed structs and SOM query functions.
 With Go 1.21 or later and the [native engine](https://plasmate.app/docs/install)
 installed, run this in an empty directory. Go downloads the pinned example
 without creating a `go.mod` file. On macOS and Linux, the SDK can find
-`$HOME/.local/bin/plasmate` even if that directory isn’t on PATH.
+`plasmate` in `$HOME/.local/bin` or `$HOME/.cargo/bin` even when neither
+directory is on PATH.
+
+If your project sets `CARGO_HOME` but you installed Plasmate in
+`$HOME/.cargo/bin`, run `export PLASMATE_INSTALL_DIR="$HOME/.cargo/bin"`
+in the same shell before using the pinned SDK.
 
 ```sh
-printf '%s' '<title>Demo</title><main><a href="/plans">Plans</a></main>' | go run github.com/plasmate-labs/plasmate/sdk/go/examples/compile@v0.0.0-20261221100144-b237cb98e6f5
+printf '%s' '<title>Demo</title><main><a href="/plans">Plans</a></main>' | go run github.com/plasmate-labs/plasmate/sdk/go/examples/compile@v0.0.0-20261223020556-5c816f19825e
 ```
 
 The SDK compiles the HTML locally. Expect two lines:
@@ -21,12 +26,14 @@ Links: 1
 ```
 
 To print link destinations on macOS or Linux, pipe the compiler’s SOM
-output to the Go links example. This command looks in the exported
-`PLASMATE_INSTALL_DIR` or the default home install directory before
-searching PATH. It leaves your shell and module dependencies unchanged.
+output to the Go links example. The compiler command checks
+`PLASMATE_INSTALL_DIR` (default `$HOME/.local/bin`), then PATH, then
+Cargo’s bin directory. The PATH change applies only to `plasmate compile`.
 
 ```sh
-printf '%s' '<main><a href="/plans">Plans</a></main>' | PATH="${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH" plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
+printf '%s' '<main><a href="/plans">Plans</a></main>' |
+  PATH="${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH:${CARGO_INSTALL_ROOT:+$CARGO_INSTALL_ROOT/bin:}${CARGO_HOME:+$CARGO_HOME/bin:}$HOME/.cargo/bin" plasmate compile |
+  go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
 ```
 
 Expect `/plans`. To read a saved page, remove the `printf` command and
@@ -40,7 +47,7 @@ has a `go.mod` file, skip the first command.
 
 ```sh
 go mod init example.com/plasmate-demo
-go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261221100144-b237cb98e6f5
+go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261223020556-5c816f19825e
 ```
 
 Keep `go.mod` and `go.sum` so subsequent builds use the same SDK version.
@@ -53,8 +60,9 @@ without making a network request.
 
 On macOS and Linux, this SDK checks an absolute `PLASMATE_INSTALL_DIR`
 if exported, then uses PATH when no directory is configured. If PATH
-lookup fails, it checks `$HOME/.local/bin`. On Windows, put the engine
-on PATH.
+lookup fails, it checks `$HOME/.local/bin`, then `$CARGO_INSTALL_ROOT/bin`
+if configured, then `$CARGO_HOME/bin` (default `$HOME/.cargo/bin`). Use
+absolute paths for custom Cargo directories. On Windows, put the engine on PATH.
 
 ```go
 package main
