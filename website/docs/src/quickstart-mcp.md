@@ -24,7 +24,8 @@ In a new terminal, run this to find an existing installation. It checks PATH
 first, then the home install above. For Cargo installs, it checks
 `$CARGO_INSTALL_ROOT/bin` and `$CARGO_HOME/bin` when those variables
 are set, then `$HOME/.cargo/bin`.
-The lookup leaves your terminal’s PATH unchanged.
+The lookup converts relative paths to absolute paths so the client can
+start the engine from another directory. Your terminal’s PATH stays unchanged.
 
 ```bash
 unset plasmate_bin
@@ -32,9 +33,13 @@ candidate=$(
   PATH="$PATH:$HOME/.local/bin"
   PATH="$PATH${CARGO_INSTALL_ROOT:+:$CARGO_INSTALL_ROOT/bin}"
   PATH="$PATH${CARGO_HOME:+:$CARGO_HOME/bin}:$HOME/.cargo/bin"
-  command -v plasmate
+  found=$(command -v plasmate) || exit 1
+  case "$found" in
+    (/*) printf '%s\n' "$found" ;;
+    (*/plasmate) printf '%s/%s\n' "$PWD" "$found" ;;
+    (*) exit 1 ;;
+  esac
 ) &&
-  [ "${candidate#/}" != "$candidate" ] &&
   "$candidate" --version &&
   plasmate_bin="$candidate" &&
   printf '%s\n' "$plasmate_bin"

@@ -474,15 +474,20 @@ PATH differs from your terminal. The npm and PyPI packages are client SDKs.</p>
 first, then the home install above. For Cargo installs, it checks
 <code>$CARGO_INSTALL_ROOT/bin</code> and <code>$CARGO_HOME/bin</code> when those variables
 are set, then <code>$HOME/.cargo/bin</code>.
-The lookup leaves your terminal’s PATH unchanged.</p>
+The lookup converts relative paths to absolute paths so the client can
+start the engine from another directory. Your terminal’s PATH stays unchanged.</p>
 <pre><code class="language-bash">unset plasmate_bin
 candidate=$(
   PATH=&quot;$PATH:$HOME/.local/bin&quot;
   PATH=&quot;$PATH${CARGO_INSTALL_ROOT:+:$CARGO_INSTALL_ROOT/bin}&quot;
   PATH=&quot;$PATH${CARGO_HOME:+:$CARGO_HOME/bin}:$HOME/.cargo/bin&quot;
-  command -v plasmate
+  found=$(command -v plasmate) || exit 1
+  case &quot;$found&quot; in
+    (/*) printf &#39;%s\n&#39; &quot;$found&quot; ;;
+    (*/plasmate) printf &#39;%s/%s\n&#39; &quot;$PWD&quot; &quot;$found&quot; ;;
+    (*) exit 1 ;;
+  esac
 ) &amp;&amp;
-  [ &quot;${candidate#/}&quot; != &quot;$candidate&quot; ] &amp;&amp;
   &quot;$candidate&quot; --version &amp;&amp;
   plasmate_bin=&quot;$candidate&quot; &amp;&amp;
   printf &#39;%s\n&#39; &quot;$plasmate_bin&quot;
