@@ -469,11 +469,15 @@ otherwise. If it prints a PATH command, run that command in your current
 shell and add it to your shell profile for future sessions.</p>
 <p>If your CI runner has a read-only home directory, set <code>PLASMATE_INSTALL_DIR</code>
 to an absolute path in a writable workspace. The installer creates the directory.
-Pass the variable to <code>sh</code> on the receiving side of the pipe. Run the binary
-directly so the job uses the version it just installed, even when the workspace
+Check the download and installation before running the version check so a
+cached binary cannot mask a failure. Use the full path even when the workspace
 path contains a colon that would split a <code>PATH</code> entry.</p>
-<pre><code class="language-sh">curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR=&quot;$PWD/.tools/bin&quot; sh
-&quot;$PWD/.tools/bin/plasmate&quot; --version
+<pre><code class="language-sh">(
+  installer=$(curl -fsSL https://plasmate.app/install.sh) &amp;&amp;
+    [ -n &quot;$installer&quot; ] &amp;&amp;
+    PLASMATE_INSTALL_DIR=&quot;$PWD/.tools/bin&quot; sh -c &quot;$installer&quot; &amp;&amp;
+    &quot;$PWD/.tools/bin/plasmate&quot; --version
+)
 </code></pre>
 <p>For a manual install, choose the <a href="quickstart#from-github-releases">release binary for your platform</a>.
 If you have a Rust toolchain, you can also build and install the CLI with
