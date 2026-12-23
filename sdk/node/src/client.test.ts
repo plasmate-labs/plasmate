@@ -23,6 +23,7 @@ describe('SDK version', () => {
 describe('compileHtml, compileFile and compileStream', () => {
   it('finds Cargo and home installs in a fresh shell but prefers PATH', () => {
     const home = mkdtempSync(join(tmpdir(), 'plasmate home '));
+    const system = join(home, 'usr', 'local', 'bin');
     const local = join(home, '.local', 'bin');
     const bin = join(home, 'bin');
     const cargo = join(home, '.cargo', 'bin');
@@ -39,9 +40,20 @@ echo '{"title":"${title}","regions":[]}'
       const compile = (env: NodeJS.ProcessEnv = {}) => execFileSync(process.execPath, ['-e', `
         // Simulate the account directory without touching the actual user's installs.
         require('node:os').homedir = () => process.argv[1];
+        // Map the installer's system destination into the fixture for this child only.
+        const cp = require('node:child_process');
+        const exec = cp.execFile;
+        cp.execFile = (file, args, options, callback) => {
+          options.env.PATH = options.env.PATH.split(':')
+            .map(dir => dir === '/usr/local/bin' ? process.argv[2] : dir).join(':');
+          return exec(file, args, options, callback);
+        };
         const { Plasmate } = require('./index.js');
         new Plasmate().compileHtml('<main/>').then(som => console.log(som.title));
-      `, home], { cwd: __dirname, env: { HOME: home, PATH: bin, ...env }, encoding: 'utf8' }).trim();
+      `, home, system], { cwd: __dirname, env: { HOME: home, PATH: bin, ...env }, encoding: 'utf8' }).trim();
+      mkdirSync(system, { recursive: true });
+      install(system, 'System');
+      assert.equal(compile(), 'System');
       mkdirSync(cargo, { recursive: true });
       install(cargo, 'Cargo');
       assert.equal(compile(), 'Cargo');

@@ -351,7 +351,7 @@ function evaluateResult(payload: unknown): unknown {
 }
 
 export interface PlasmateOptions {
-  /** Engine path. Defaults to plasmate in an absolute PLASMATE_INSTALL_DIR, then PATH, then ~/.local/bin and Cargo bin directories on macOS and Linux. */
+  /** Engine path. Defaults to plasmate in an absolute PLASMATE_INSTALL_DIR, then PATH, then ~/.local/bin, Cargo bin directories and /usr/local/bin on macOS and Linux. */
   binary?: string;
   /** Maximum time to wait for a response, in milliseconds. Default: 30000 */
   timeout?: number;
@@ -541,7 +541,8 @@ export class Plasmate extends EventEmitter {
     const bins = roots
       .filter((root): root is string => !!root && isAbsolute(root) && !root.includes(':'))
       .map(root => join(root, 'bin'));
-    if (!bins.length) return process.env;
+    // install.sh prefers this directory when writable, even on a minimal PATH.
+    bins.push('/usr/local/bin');
     const path = PATH ?? '/usr/bin:/bin';
     return { ...process.env, PATH: [path, ...bins].filter(Boolean).join(':') };
   }
