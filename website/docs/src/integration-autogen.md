@@ -8,14 +8,15 @@ buttons marked disabled and ignores links, even when both expose a click action.
 
 [Install the native engine](install) first. In an empty directory on macOS
 or Linux with Git and Python 3.12, install AutoGen and the [Python SDK](sdk-python).
-The pinned SDK revision finds the engine in `$HOME/.local/bin` even when
-you open a new terminal without that directory on PATH.
+If Plasmate is missing from PATH, the pinned SDK checks
+`$HOME/.local/bin` and then `$HOME/.cargo/bin`, the default location
+for `cargo install plasmate`.
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install autogen-core==0.7.5 \
-  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
+  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@12056bdf8bb66adb1dd03032f0f9c58c35f3aea6#subdirectory=sdk/python'
 ```
 
 ## Run a tool without a model
