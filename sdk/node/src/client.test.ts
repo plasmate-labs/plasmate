@@ -21,10 +21,14 @@ describe('SDK version', () => {
 });
 
 describe('compileHtml, compileFile and compileStream', () => {
-  it('finds a home install in a fresh shell but prefers PATH', () => {
+  it('finds Cargo and home installs in a fresh shell but prefers PATH', () => {
     const home = mkdtempSync(join(tmpdir(), 'plasmate home '));
+    const system = join(home, 'usr', 'local', 'bin');
     const local = join(home, '.local', 'bin');
     const bin = join(home, 'bin');
+    const cargo = join(home, '.cargo', 'bin');
+    const custom = join(home, 'custom cargo');
+    const root = join(home, 'install root');
     try {
       mkdirSync(local, { recursive: true });
       mkdirSync(bin);
@@ -33,10 +37,35 @@ describe('compileHtml, compileFile and compileStream', () => {
 /bin/cat >/dev/null
 echo '{"title":"${title}","regions":[]}'
 `, { mode: 0o755 });
-      const compile = () => execFileSync(process.execPath, ['-e', `
+      const compile = (env: NodeJS.ProcessEnv = {}) => execFileSync(process.execPath, ['-e', `
+        // Simulate the account directory without touching the actual user's installs.
+        require('node:os').homedir = () => process.argv[1];
+        // Map the installer's system destination into the fixture for this child only.
+        const cp = require('node:child_process');
+        const exec = cp.execFile;
+        cp.execFile = (file, args, options, callback) => {
+          options.env.PATH = options.env.PATH.split(':')
+            .map(dir => dir === '/usr/local/bin' ? process.argv[2] : dir).join(':');
+          return exec(file, args, options, callback);
+        };
         const { Plasmate } = require('./index.js');
         new Plasmate().compileHtml('<main/>').then(som => console.log(som.title));
-      `], { cwd: __dirname, env: { HOME: home, PATH: bin }, encoding: 'utf8' }).trim();
+      `, home, system], { cwd: __dirname, env: { HOME: home, PATH: bin, ...env }, encoding: 'utf8' }).trim();
+      mkdirSync(system, { recursive: true });
+      install(system, 'System');
+      assert.equal(compile(), 'System');
+      mkdirSync(cargo, { recursive: true });
+      install(cargo, 'Cargo');
+      assert.equal(compile(), 'Cargo');
+      assert.equal(compile({ HOME: undefined }), 'Cargo');
+      mkdirSync(join(custom, 'bin'), { recursive: true });
+      // A project-specific Cargo cache may have no engine of its own.
+      assert.equal(compile({ CARGO_HOME: custom }), 'Cargo');
+      install(join(custom, 'bin'), 'Custom');
+      assert.equal(compile({ CARGO_HOME: custom }), 'Custom');
+      mkdirSync(join(root, 'bin'), { recursive: true });
+      install(join(root, 'bin'), 'Root');
+      assert.equal(compile({ CARGO_HOME: custom, CARGO_INSTALL_ROOT: root }), 'Root');
       install(local, 'Home');
       assert.equal(compile(), 'Home');
       install(bin, 'Path');

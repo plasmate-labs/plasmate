@@ -24,6 +24,7 @@
  */
 
 import { ChildProcess, execFile, spawn } from 'child_process';
+import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { createInterface, Interface } from 'readline';
 import type { Readable } from 'node:stream';
@@ -350,7 +351,7 @@ function evaluateResult(payload: unknown): unknown {
 }
 
 export interface PlasmateOptions {
-  /** Engine path. Defaults to plasmate in an absolute PLASMATE_INSTALL_DIR, then PATH, then ~/.local/bin on macOS and Linux. */
+  /** Engine path. Defaults to plasmate in an absolute PLASMATE_INSTALL_DIR, then PATH, then ~/.local/bin, Cargo bin directories and /usr/local/bin on macOS and Linux. */
   binary?: string;
   /** Maximum time to wait for a response, in milliseconds. Default: 30000 */
   timeout?: number;
@@ -520,14 +521,30 @@ export class Plasmate extends EventEmitter {
   }
 
   private engineEnv(): NodeJS.ProcessEnv {
-    const { HOME, PATH } = process.env;
-    // An installer invocation can set PLASMATE_INSTALL_DIR for just one shell command.
-    // Append only for default lookup, without changing the parent process or splitting HOME.
-    if (!this.useHomeFallback || process.platform === 'win32' ||
-        !HOME || !isAbsolute(HOME) || HOME.includes(':')) return process.env;
-    const local = join(HOME, '.local', 'bin');
+    if (!this.useHomeFallback || process.platform === 'win32') return process.env;
+    const { PATH, CARGO_HOME, CARGO_INSTALL_ROOT } = process.env;
+    let home = process.env.HOME;
+    if (home === undefined) {
+      try {
+        home = homedir();
+      } catch {
+        // Containers without an OS account can still use PATH or explicit Cargo roots.
+      }
+    }
+    const roots = [
+      home && join(home, '.local'),
+      CARGO_INSTALL_ROOT,
+      CARGO_HOME,
+      home && join(home, '.cargo'),
+    ];
+    // Keep each fallback a single absolute PATH entry in the child only.
+    const bins = roots
+      .filter((root): root is string => !!root && isAbsolute(root) && !root.includes(':'))
+      .map(root => join(root, 'bin'));
+    // install.sh prefers this directory when writable, even on a minimal PATH.
+    bins.push('/usr/local/bin');
     const path = PATH ?? '/usr/bin:/bin';
-    return { ...process.env, PATH: path ? `${path}:${local}` : local };
+    return { ...process.env, PATH: [path, ...bins].filter(Boolean).join(':') };
   }
 
   /** Whether the MCP transport is currently initialized and running. */
