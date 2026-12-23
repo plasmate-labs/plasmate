@@ -9,7 +9,7 @@ directory. In an existing Go module, skip the first line.
 
 ```bash
 go mod init example.com/plasmate-demo
-go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261221100144-b237cb98e6f5
+go get github.com/plasmate-labs/plasmate/sdk/go@v0.0.0-20261223020556-5c816f19825e
 ```
 
 Keep `go.mod` and `go.sum` to reproduce the build.
@@ -17,8 +17,9 @@ Keep `go.mod` and `go.sum` to reproduce the build.
 To fetch pages or compile HTML, [install the native engine](https://plasmate.app/docs/install).
 On macOS and Linux, `NewClient()` uses an absolute `PLASMATE_INSTALL_DIR`
 if exported. Otherwise it looks for `plasmate` on PATH, then in
-`$HOME/.local/bin`. You can run the offline example below in a new
-terminal after a home install.
+`$HOME/.local/bin`, then in Cargo’s install directory. The SDK checks
+`$CARGO_INSTALL_ROOT/bin` first, followed by `$CARGO_HOME/bin` (default
+`$HOME/.cargo/bin`). Use absolute paths for custom Cargo directories.
 
 For a custom install, export the directory before running your Go program.
 

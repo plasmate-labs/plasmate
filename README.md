@@ -74,15 +74,15 @@ failure in the PyPI release.
 ### Try the Go SDK without creating a module
 
 With Go 1.21+ and the native engine installed, run this from any empty
-directory. On macOS and Linux, the Go SDK checks `$HOME/.local/bin` if it
-can’t find `plasmate` on PATH, so the home install above works in a new
-terminal. On Windows, put `plasmate` on PATH.
+directory. On macOS and Linux, the Go SDK can find the engine in
+`$HOME/.local/bin` or `$HOME/.cargo/bin` even in a new terminal where
+neither directory is on PATH. On Windows, put `plasmate` on PATH.
 
 Go downloads the pinned [example](sdk/go/examples/compile/main.go) on first
 use. The SDK compiles the HTML locally without visiting the link.
 
 ```bash
-printf '%s' '<title>Demo</title><main><a href="/plans">Plans</a></main>' | go run github.com/plasmate-labs/plasmate/sdk/go/examples/compile@v0.0.0-20261221100144-b237cb98e6f5
+printf '%s' '<title>Demo</title><main><a href="/plans">Plans</a></main>' | go run github.com/plasmate-labs/plasmate/sdk/go/examples/compile@v0.0.0-20261223020556-5c816f19825e
 ```
 
 Expect `Title: Demo` and `Links: 1`. To use the typed document in your own
