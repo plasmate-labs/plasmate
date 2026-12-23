@@ -470,10 +470,12 @@ directory is on PATH.</p>
 Links: 1
 </code></pre>
 <p>To print link destinations on macOS or Linux, pipe the compiler’s SOM
-output to the Go links example. This command looks in the exported
-<code>PLASMATE_INSTALL_DIR</code> or the default home install directory before
-searching PATH. It leaves your shell and module dependencies unchanged.</p>
-<pre><code class="language-sh">printf &#39;%s&#39; &#39;&lt;main&gt;&lt;a href=&quot;/plans&quot;&gt;Plans&lt;/a&gt;&lt;/main&gt;&#39; | PATH=&quot;${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH&quot; plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
+output to the Go links example. The compiler command checks
+<code>PLASMATE_INSTALL_DIR</code> (default <code>$HOME/.local/bin</code>), then PATH, then
+Cargo’s bin directory. The PATH change applies only to <code>plasmate compile</code>.</p>
+<pre><code class="language-sh">printf &#39;%s&#39; &#39;&lt;main&gt;&lt;a href=&quot;/plans&quot;&gt;Plans&lt;/a&gt;&lt;/main&gt;&#39; |
+  PATH=&quot;${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH:${CARGO_INSTALL_ROOT:+$CARGO_INSTALL_ROOT/bin:}${CARGO_HOME:-$HOME/.cargo}/bin&quot; plasmate compile |
+  go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
 </code></pre>
 <p>Expect <code>/plans</code>. To read a saved page, remove the <code>printf</code> command and
 the first pipe, then replace <code>plasmate compile</code> with

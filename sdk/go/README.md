@@ -85,12 +85,14 @@ stable IDs even when working offline.
 ## Extract links from local HTML
 
 To print link destinations on macOS or Linux, pipe the compiler’s SOM
-output to the [Go links example](examples/links/main.go). This command looks in the exported
-`PLASMATE_INSTALL_DIR` or the default home install directory before
-searching PATH. It leaves your shell and module dependencies unchanged.
+output to the [Go links example](examples/links/main.go). The compiler command checks
+`PLASMATE_INSTALL_DIR` (default `$HOME/.local/bin`), then PATH, then
+Cargo’s bin directory. The PATH change applies only to `plasmate compile`.
 
 ```sh
-printf '%s' '<main><a href="/plans">Plans</a></main>' | PATH="${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH" plasmate compile | go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
+printf '%s' '<main><a href="/plans">Plans</a></main>' |
+  PATH="${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH:${CARGO_INSTALL_ROOT:+$CARGO_INSTALL_ROOT/bin:}${CARGO_HOME:-$HOME/.cargo}/bin" plasmate compile |
+  go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
 ```
 
 Expect `/plans`. To read a saved page, remove the `printf` command and
