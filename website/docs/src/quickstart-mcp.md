@@ -1,29 +1,66 @@
 # Install the Native MCP Server
 
-On macOS or Linux, install the native engine and print its full path.
-Desktop clients can start with a different PATH from your terminal.
+On macOS or Linux, choose one of the two paths below. Both print the
+engine version and the full path your MCP client will use, even when its
+PATH differs from your terminal. The npm and PyPI packages are client SDKs.
+
+## New installation
 
 ```bash
-curl -fsSL https://plasmate.app/install.sh | PLASMATE_INSTALL_DIR="$HOME/.local/bin" sh
-export PATH="$HOME/.local/bin:$PATH"
-plasmate --version
-command -v plasmate
+unset plasmate_bin
+(
+  installer=$(curl -fsSL https://plasmate.app/install.sh) &&
+    [ -n "$installer" ] &&
+    PLASMATE_INSTALL_DIR="$HOME/.local/bin" sh -c "$installer"
+) &&
+  "$HOME/.local/bin/plasmate" --version &&
+  plasmate_bin="$HOME/.local/bin/plasmate" &&
+  printf '%s\n' "$plasmate_bin"
 ```
 
-If you already installed the engine with Cargo, run just the last two
-commands in a shell where the engine is available. The npm and PyPI
-packages named `plasmate` are client SDKs.
+## Existing installation
+
+In a new terminal, run this to find an existing installation. It checks PATH
+first, then the home install above. For Cargo installs, it checks
+`$CARGO_INSTALL_ROOT/bin` and `$CARGO_HOME/bin` when those variables
+are set, then `$HOME/.cargo/bin`.
+The lookup converts relative paths to absolute paths so the client can
+start the engine from another directory. Your terminal’s PATH stays unchanged.
+
+```bash
+unset plasmate_bin
+candidate=$(
+  PATH="$PATH:$HOME/.local/bin"
+  PATH="$PATH${CARGO_INSTALL_ROOT:+:$CARGO_INSTALL_ROOT/bin}"
+  PATH="$PATH${CARGO_HOME:+:$CARGO_HOME/bin}:$HOME/.cargo/bin"
+  found=$(command -v plasmate) || exit 1
+  case "$found" in
+    (/*) printf '%s\n' "$found" ;;
+    (*/plasmate) printf '%s/%s\n' "$PWD" "$found" ;;
+    (*) exit 1 ;;
+  esac
+) &&
+  "$candidate" --version &&
+  plasmate_bin="$candidate" &&
+  printf '%s\n' "$plasmate_bin"
+```
+
+Continue only if the last line is an absolute path. If the existing
+installation check prints nothing, put the directory containing the
+executable on PATH using its full path and try again.
 
 ## Claude Code
 
+Run this in the same terminal as the successful check.
+
 ```bash
-claude mcp add plasmate -- "$(command -v plasmate)" mcp
+[ -n "${plasmate_bin:-}" ] && claude mcp add plasmate -- "$plasmate_bin" mcp
 ```
 
 ## Cursor, Claude Desktop, Windsurf, and other MCP clients
 
-Replace `/absolute/path/to/plasmate` with the full path printed by
-`command -v plasmate`. Use the literal path in JSON, without `~` or `$HOME`.
+Replace `/absolute/path/to/plasmate` with the full path printed above.
+Use the literal path in JSON, without `~` or `$HOME`.
 
 ```json
 {
