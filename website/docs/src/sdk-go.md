@@ -28,7 +28,7 @@ Cargo’s bin directory. The PATH change applies only to `plasmate compile`.
 
 ```sh
 printf '%s' '<main><a href="/plans">Plans</a></main>' |
-  PATH="${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH:${CARGO_INSTALL_ROOT:+$CARGO_INSTALL_ROOT/bin:}${CARGO_HOME:-$HOME/.cargo}/bin" plasmate compile |
+  PATH="${PLASMATE_INSTALL_DIR:-$HOME/.local/bin}:$PATH:${CARGO_INSTALL_ROOT:+$CARGO_INSTALL_ROOT/bin:}${CARGO_HOME:+$CARGO_HOME/bin:}$HOME/.cargo/bin" plasmate compile |
   go run github.com/plasmate-labs/plasmate/sdk/go/examples/links@v0.0.0-20261217150016-16a288fcfd77
 ```
 
