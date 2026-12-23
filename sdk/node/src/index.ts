@@ -24,6 +24,7 @@
  */
 
 import { ChildProcess, execFile, spawn } from 'child_process';
+import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { createInterface, Interface } from 'readline';
 import type { Readable } from 'node:stream';
@@ -521,11 +522,19 @@ export class Plasmate extends EventEmitter {
 
   private engineEnv(): NodeJS.ProcessEnv {
     if (!this.useHomeFallback || process.platform === 'win32') return process.env;
-    const { HOME, PATH, CARGO_HOME, CARGO_INSTALL_ROOT } = process.env;
+    const { PATH, CARGO_HOME, CARGO_INSTALL_ROOT } = process.env;
+    let home = process.env.HOME;
+    if (home === undefined) {
+      try {
+        home = homedir();
+      } catch {
+        // Containers without an OS account can still use PATH or explicit Cargo roots.
+      }
+    }
     const roots = [
-      HOME && join(HOME, '.local'),
+      home && join(home, '.local'),
       CARGO_INSTALL_ROOT,
-      CARGO_HOME || (HOME && join(HOME, '.cargo')),
+      CARGO_HOME || (home && join(home, '.cargo')),
     ];
     // Keep each fallback a single absolute PATH entry in the child only.
     const bins = roots

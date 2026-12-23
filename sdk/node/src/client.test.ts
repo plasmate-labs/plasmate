@@ -37,12 +37,15 @@ describe('compileHtml, compileFile and compileStream', () => {
 echo '{"title":"${title}","regions":[]}'
 `, { mode: 0o755 });
       const compile = (env: NodeJS.ProcessEnv = {}) => execFileSync(process.execPath, ['-e', `
+        // Simulate the account directory without touching the actual user's installs.
+        require('node:os').homedir = () => process.argv[1];
         const { Plasmate } = require('./index.js');
         new Plasmate().compileHtml('<main/>').then(som => console.log(som.title));
-      `], { cwd: __dirname, env: { HOME: home, PATH: bin, ...env }, encoding: 'utf8' }).trim();
+      `, home], { cwd: __dirname, env: { HOME: home, PATH: bin, ...env }, encoding: 'utf8' }).trim();
       mkdirSync(cargo, { recursive: true });
       install(cargo, 'Cargo');
       assert.equal(compile(), 'Cargo');
+      assert.equal(compile({ HOME: undefined }), 'Cargo');
       mkdirSync(join(custom, 'bin'), { recursive: true });
       install(join(custom, 'bin'), 'Custom');
       assert.equal(compile({ CARGO_HOME: custom }), 'Custom');
