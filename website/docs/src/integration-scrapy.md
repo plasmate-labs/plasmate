@@ -10,7 +10,8 @@ Scrapy. Start with local HTML, then use the same spider with the
 or Linux, use Git and Python 3.11 or later to set up a fresh virtual environment.
 
 The command uses the same SDK revision as the [offline Python quick start](sdk-python#query-local-html),
-which finds the engine in `$HOME/.local/bin` even in a new terminal. The PyPI
+which finds the engine in `$HOME/.local/bin` or `$HOME/.cargo/bin`
+even when neither directory is on `PATH`. The PyPI
 release of plasmate 0.4.1 can mistake the MCP initialization reply for the
 page and leave the feed empty. Both builds report the same version, so use
 a new environment even if you already have the SDK.
@@ -19,7 +20,7 @@ a new environment even if you already have the SDK.
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install scrapy==2.20.0 \
-  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
+  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@12056bdf8bb66adb1dd03032f0f9c58c35f3aea6#subdirectory=sdk/python'
 ```
 
 ## Quick Start

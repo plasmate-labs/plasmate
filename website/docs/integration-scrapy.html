@@ -463,14 +463,15 @@ Scrapy. Start with local HTML, then use the same spider with the
 <h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. In an empty directory on macOS
 or Linux, use Git and Python 3.11 or later to set up a fresh virtual environment.</p>
 <p>The command uses the same SDK revision as the <a href="sdk-python#query-local-html">offline Python quick start</a>,
-which finds the engine in <code>$HOME/.local/bin</code> even in a new terminal. The PyPI
+which finds the engine in <code>$HOME/.local/bin</code> or <code>$HOME/.cargo/bin</code>
+even when neither directory is on <code>PATH</code>. The PyPI
 release of plasmate 0.4.1 can mistake the MCP initialization reply for the
 page and leave the feed empty. Both builds report the same version, so use
 a new environment even if you already have the SDK.</p>
 <pre><code class="language-bash">python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install scrapy==2.20.0 \
-  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python&#39;
+  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@12056bdf8bb66adb1dd03032f0f9c58c35f3aea6#subdirectory=sdk/python&#39;
 </code></pre>
 <h2 id="quick-start">Quick Start</h2><p>Save this as <code>example_spider.py</code>. The asynchronous
 <code>start()</code> method can yield items directly. Leave out <code>start_urls</code>
