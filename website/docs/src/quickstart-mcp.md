@@ -21,12 +21,19 @@ unset plasmate_bin
 ## Existing installation
 
 In a new terminal, run this to find an existing installation. It checks PATH
-first, then the home install above and Cargo’s default bin directory.
+first, then the home install above. For Cargo installs, it checks
+`$CARGO_INSTALL_ROOT/bin` and `$CARGO_HOME/bin` when those variables
+are set, then `$HOME/.cargo/bin`.
 The lookup leaves your terminal’s PATH unchanged.
 
 ```bash
 unset plasmate_bin
-candidate=$(PATH="$PATH:$HOME/.local/bin:$HOME/.cargo/bin" command -v plasmate) &&
+candidate=$(
+  PATH="$PATH:$HOME/.local/bin"
+  PATH="$PATH${CARGO_INSTALL_ROOT:+:$CARGO_INSTALL_ROOT/bin}"
+  PATH="$PATH${CARGO_HOME:+:$CARGO_HOME/bin}:$HOME/.cargo/bin"
+  command -v plasmate
+) &&
   [ "${candidate#/}" != "$candidate" ] &&
   "$candidate" --version &&
   plasmate_bin="$candidate" &&
