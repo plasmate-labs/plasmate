@@ -78,6 +78,10 @@ directory. On macOS and Linux, the Go SDK can find the engine in
 `$HOME/.local/bin` or `$HOME/.cargo/bin` even in a new terminal where
 neither directory is on PATH. On Windows, put `plasmate` on PATH.
 
+If your project sets `CARGO_HOME` but you installed Plasmate in
+`$HOME/.cargo/bin`, run `export PLASMATE_INSTALL_DIR="$HOME/.cargo/bin"`
+in the same shell before using the pinned SDK.
+
 Go downloads the pinned [example](sdk/go/examples/compile/main.go) on first
 use. The SDK compiles the HTML locally without visiting the link.
 

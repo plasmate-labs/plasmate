@@ -10,6 +10,10 @@ without creating a `go.mod` file. On macOS and Linux, the SDK can find
 `plasmate` in `$HOME/.local/bin` or `$HOME/.cargo/bin` even when neither
 directory is on PATH.
 
+If your project sets `CARGO_HOME` but you installed Plasmate in
+`$HOME/.cargo/bin`, run `export PLASMATE_INSTALL_DIR="$HOME/.cargo/bin"`
+in the same shell before using the pinned SDK.
+
 ```sh
 printf '%s' '<title>Demo</title><main><a href="/plans">Plans</a></main>' | go run github.com/plasmate-labs/plasmate/sdk/go/examples/compile@v0.0.0-20261223020556-5c816f19825e
 ```

@@ -21,6 +21,10 @@ if exported. Otherwise it looks for `plasmate` on PATH, then in
 `$CARGO_INSTALL_ROOT/bin` first, followed by `$CARGO_HOME/bin` (default
 `$HOME/.cargo/bin`). Use absolute paths for custom Cargo directories.
 
+If your project sets `CARGO_HOME` but you installed Plasmate in
+`$HOME/.cargo/bin`, run `export PLASMATE_INSTALL_DIR="$HOME/.cargo/bin"`
+in the same shell before using the pinned SDK.
+
 For a custom install, export the directory before running your Go program.
 
 ```bash

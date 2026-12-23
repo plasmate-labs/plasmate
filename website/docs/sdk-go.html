@@ -463,6 +463,9 @@ installed, run this in an empty directory. Go downloads the pinned example
 without creating a <code>go.mod</code> file. On macOS and Linux, the SDK can find
 <code>plasmate</code> in <code>$HOME/.local/bin</code> or <code>$HOME/.cargo/bin</code> even when neither
 directory is on PATH.</p>
+<p>If your project sets <code>CARGO_HOME</code> but you installed Plasmate in
+<code>$HOME/.cargo/bin</code>, run <code>export PLASMATE_INSTALL_DIR="$HOME/.cargo/bin"</code>
+in the same shell before using the pinned SDK.</p>
 <pre><code class="language-sh">printf &#39;%s&#39; &#39;&lt;title&gt;Demo&lt;/title&gt;&lt;main&gt;&lt;a href=&quot;/plans&quot;&gt;Plans&lt;/a&gt;&lt;/main&gt;&#39; | go run github.com/plasmate-labs/plasmate/sdk/go/examples/compile@v0.0.0-20261223020556-5c816f19825e
 </code></pre>
 <p>The SDK compiles the HTML locally. Expect two lines:</p>
