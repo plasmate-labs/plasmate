@@ -71,7 +71,7 @@ with the standalone example before setting up a project.
 ### Python virtual environment
 
 Already using an older 0.4.1 build? [Upgrade your existing environment](sdk-python#upgrade-an-existing-041-environment)
-if Python cannot import `compile_html` or find the engine in `$HOME/.local/bin`.
+if Python cannot import `compile_html` or find the engine after a home or Cargo install.
 
 From a new project directory on macOS or Linux, install the SDK without
 modifying the Python installation managed by your operating system or Homebrew.
@@ -83,7 +83,7 @@ builds report version 0.4.1, so start with a fresh virtual environment.
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@12056bdf8bb66adb1dd03032f0f9c58c35f3aea6#subdirectory=sdk/python'
 ```
 
 Keep this shell open and [query local HTML](sdk-python#query-local-html)

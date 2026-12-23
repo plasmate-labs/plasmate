@@ -16,13 +16,14 @@ Both builds report version 0.4.1.
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
+python -m pip install 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@12056bdf8bb66adb1dd03032f0f9c58c35f3aea6#subdirectory=sdk/python'
 ```
 
 In a new terminal, run `. .venv/bin/activate` again. The pinned SDK checks
 an exported absolute `PLASMATE_INSTALL_DIR`, then `PATH`, then
-`$HOME/.local/bin`. If you installed there, Python can run the engine even
-when your shell cannot find `plasmate`.
+`$HOME/.local/bin`. If you used `cargo install plasmate` with the default
+settings, Python also checks `$HOME/.cargo/bin` even when that directory
+is missing from `PATH`.
 
 ### Upgrade an existing 0.4.1 environment
 
@@ -33,7 +34,7 @@ home-installed engine, activate that environment and replace just the SDK
 while keeping its dependencies.
 
 ```sh
-python -m pip install --force-reinstall --no-deps 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
+python -m pip install --force-reinstall --no-deps 'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@12056bdf8bb66adb1dd03032f0f9c58c35f3aea6#subdirectory=sdk/python'
 ```
 
 ## Quick Start

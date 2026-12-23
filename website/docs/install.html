@@ -516,7 +516,7 @@ client for your language.</p>
 <p>If you don’t have a Go module yet, <a href="sdk-go#try-the-sdk-before-creating-a-project">extract links from local HTML</a>
 with the standalone example before setting up a project.</p>
 <h3 id="python-virtual-environment">Python virtual environment</h3><p>Already using an older 0.4.1 build? <a href="sdk-python#upgrade-an-existing-041-environment">Upgrade your existing environment</a>
-if Python cannot import <code>compile_html</code> or find the engine in <code>$HOME/.local/bin</code>.</p>
+if Python cannot import <code>compile_html</code> or find the engine after a home or Cargo install.</p>
 <p>From a new project directory on macOS or Linux, install the SDK without
 modifying the Python installation managed by your operating system or Homebrew.</p>
 <p>You&#39;ll need Git for this install. The pinned SDK fixes a problem in the
@@ -524,7 +524,7 @@ PyPI release that can make the first <code>fetch_page()</code> return <code>None
 builds report version 0.4.1, so start with a fresh virtual environment.</p>
 <pre><code class="language-sh">python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python&#39;
+python -m pip install &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@12056bdf8bb66adb1dd03032f0f9c58c35f3aea6#subdirectory=sdk/python&#39;
 </code></pre>
 <p>Keep this shell open and <a href="sdk-python#query-local-html">query local HTML</a>
 to check that the SDK can read a snapshot from the native engine.</p>
