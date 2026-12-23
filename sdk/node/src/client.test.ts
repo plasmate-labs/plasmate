@@ -47,6 +47,8 @@ echo '{"title":"${title}","regions":[]}'
       assert.equal(compile(), 'Cargo');
       assert.equal(compile({ HOME: undefined }), 'Cargo');
       mkdirSync(join(custom, 'bin'), { recursive: true });
+      // A project-specific Cargo cache may have no engine of its own.
+      assert.equal(compile({ CARGO_HOME: custom }), 'Cargo');
       install(join(custom, 'bin'), 'Custom');
       assert.equal(compile({ CARGO_HOME: custom }), 'Custom');
       mkdirSync(join(root, 'bin'), { recursive: true });

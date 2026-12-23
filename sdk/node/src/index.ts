@@ -534,7 +534,8 @@ export class Plasmate extends EventEmitter {
     const roots = [
       home && join(home, '.local'),
       CARGO_INSTALL_ROOT,
-      CARGO_HOME || (home && join(home, '.cargo')),
+      CARGO_HOME,
+      home && join(home, '.cargo'),
     ];
     // Keep each fallback a single absolute PATH entry in the child only.
     const bins = roots

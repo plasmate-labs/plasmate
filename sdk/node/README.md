@@ -60,8 +60,9 @@ app installs the built package without needing TypeScript.
 
 On macOS and Linux, the source SDK checks PATH, then `~/.local/bin`, then
 Cargo installs. For `cargo install plasmate`, it checks `$CARGO_INSTALL_ROOT/bin`
-if set, followed by `$CARGO_HOME/bin` (default `~/.cargo/bin`). Use absolute
-paths for these directories. To override PATH, export an absolute
+if set, then `$CARGO_HOME/bin` if set, and finally `~/.cargo/bin`. This lets
+projects with a separate Cargo cache use an engine installed in your home
+directory. Use absolute paths for these directories. To override PATH, export an absolute
 `PLASMATE_INSTALL_DIR`. Passing `new Plasmate({ binary: "/path/to/plasmate" })`
 takes precedence over all other settings.
 
