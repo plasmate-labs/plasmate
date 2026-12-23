@@ -463,12 +463,12 @@ match. Plasmate separates the main content from the menu before LlamaIndex
 indexes it.</p>
 <h2 id="installation">Installation</h2><p><a href="install">Install the native engine</a> first. In a new directory on macOS or
 Linux with Git and Python 3.12, install LlamaIndex and the pinned Python SDK.
-The SDK finds a home install in <code>$HOME/.local/bin</code> even when that directory
-is missing from PATH.</p>
+If Plasmate is missing from PATH, the SDK also checks <code>$HOME/.local/bin</code>
+and Cargo’s default directory, <code>$HOME/.cargo/bin</code>.</p>
 <pre><code class="language-sh">python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install llama-index-core==0.14.26 \
-  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python&#39;
+  &#39;plasmate @ git+https://github.com/plasmate-labs/plasmate.git@12056bdf8bb66adb1dd03032f0f9c58c35f3aea6#subdirectory=sdk/python&#39;
 </code></pre>
 <h2 id="retrieve-a-policy-locally">Retrieve a policy locally</h2><p>Run this in the same shell. The SDK compiles both pages locally. The simple
 keyword index and retriever work without embeddings or a model API key.</p>

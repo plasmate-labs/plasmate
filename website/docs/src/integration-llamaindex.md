@@ -9,14 +9,14 @@ indexes it.
 
 [Install the native engine](install) first. In a new directory on macOS or
 Linux with Git and Python 3.12, install LlamaIndex and the pinned Python SDK.
-The SDK finds a home install in `$HOME/.local/bin` even when that directory
-is missing from PATH.
+If Plasmate is missing from PATH, the SDK also checks `$HOME/.local/bin`
+and Cargo’s default directory, `$HOME/.cargo/bin`.
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install llama-index-core==0.14.26 \
-  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@a12eed7cf9047e4e465303b7beeaf69ecf908945#subdirectory=sdk/python'
+  'plasmate @ git+https://github.com/plasmate-labs/plasmate.git@12056bdf8bb66adb1dd03032f0f9c58c35f3aea6#subdirectory=sdk/python'
 ```
 
 ## Retrieve a policy locally
