@@ -21,10 +21,13 @@ describe('SDK version', () => {
 });
 
 describe('compileHtml, compileFile and compileStream', () => {
-  it('finds a home install in a fresh shell but prefers PATH', () => {
+  it('finds Cargo and home installs in a fresh shell but prefers PATH', () => {
     const home = mkdtempSync(join(tmpdir(), 'plasmate home '));
     const local = join(home, '.local', 'bin');
     const bin = join(home, 'bin');
+    const cargo = join(home, '.cargo', 'bin');
+    const custom = join(home, 'custom cargo');
+    const root = join(home, 'install root');
     try {
       mkdirSync(local, { recursive: true });
       mkdirSync(bin);
@@ -33,10 +36,19 @@ describe('compileHtml, compileFile and compileStream', () => {
 /bin/cat >/dev/null
 echo '{"title":"${title}","regions":[]}'
 `, { mode: 0o755 });
-      const compile = () => execFileSync(process.execPath, ['-e', `
+      const compile = (env: NodeJS.ProcessEnv = {}) => execFileSync(process.execPath, ['-e', `
         const { Plasmate } = require('./index.js');
         new Plasmate().compileHtml('<main/>').then(som => console.log(som.title));
-      `], { cwd: __dirname, env: { HOME: home, PATH: bin }, encoding: 'utf8' }).trim();
+      `], { cwd: __dirname, env: { HOME: home, PATH: bin, ...env }, encoding: 'utf8' }).trim();
+      mkdirSync(cargo, { recursive: true });
+      install(cargo, 'Cargo');
+      assert.equal(compile(), 'Cargo');
+      mkdirSync(join(custom, 'bin'), { recursive: true });
+      install(join(custom, 'bin'), 'Custom');
+      assert.equal(compile({ CARGO_HOME: custom }), 'Custom');
+      mkdirSync(join(root, 'bin'), { recursive: true });
+      install(join(root, 'bin'), 'Root');
+      assert.equal(compile({ CARGO_HOME: custom, CARGO_INSTALL_ROOT: root }), 'Root');
       install(local, 'Home');
       assert.equal(compile(), 'Home');
       install(bin, 'Path');

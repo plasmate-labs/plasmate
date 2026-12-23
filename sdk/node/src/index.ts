@@ -350,7 +350,7 @@ function evaluateResult(payload: unknown): unknown {
 }
 
 export interface PlasmateOptions {
-  /** Engine path. Defaults to plasmate in an absolute PLASMATE_INSTALL_DIR, then PATH, then ~/.local/bin on macOS and Linux. */
+  /** Engine path. Defaults to plasmate in an absolute PLASMATE_INSTALL_DIR, then PATH, then ~/.local/bin and Cargo bin directories on macOS and Linux. */
   binary?: string;
   /** Maximum time to wait for a response, in milliseconds. Default: 30000 */
   timeout?: number;
@@ -520,14 +520,20 @@ export class Plasmate extends EventEmitter {
   }
 
   private engineEnv(): NodeJS.ProcessEnv {
-    const { HOME, PATH } = process.env;
-    // An installer invocation can set PLASMATE_INSTALL_DIR for just one shell command.
-    // Append only for default lookup, without changing the parent process or splitting HOME.
-    if (!this.useHomeFallback || process.platform === 'win32' ||
-        !HOME || !isAbsolute(HOME) || HOME.includes(':')) return process.env;
-    const local = join(HOME, '.local', 'bin');
+    if (!this.useHomeFallback || process.platform === 'win32') return process.env;
+    const { HOME, PATH, CARGO_HOME, CARGO_INSTALL_ROOT } = process.env;
+    const roots = [
+      HOME && join(HOME, '.local'),
+      CARGO_INSTALL_ROOT,
+      CARGO_HOME || (HOME && join(HOME, '.cargo')),
+    ];
+    // Keep each fallback a single absolute PATH entry in the child only.
+    const bins = roots
+      .filter((root): root is string => !!root && isAbsolute(root) && !root.includes(':'))
+      .map(root => join(root, 'bin'));
+    if (!bins.length) return process.env;
     const path = PATH ?? '/usr/bin:/bin';
-    return { ...process.env, PATH: path ? `${path}:${local}` : local };
+    return { ...process.env, PATH: [path, ...bins].filter(Boolean).join(':') };
   }
 
   /** Whether the MCP transport is currently initialized and running. */

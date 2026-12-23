@@ -58,10 +58,12 @@ start at the repository root. Use `--include=dev` to install the TypeScript
 compiler for the SDK build even when `NODE_ENV=production`. The example
 app installs the built package without needing TypeScript.
 
-In a new terminal on macOS or Linux, the source SDK checks PATH and then
-`~/.local/bin` for the engine installed above. For a custom install, export
-an absolute `PLASMATE_INSTALL_DIR` to override PATH. Passing
-`new Plasmate({ binary: "/path/to/plasmate" })` takes precedence over both.
+On macOS and Linux, the source SDK checks PATH, then `~/.local/bin`, then
+Cargo installs. For `cargo install plasmate`, it checks `$CARGO_INSTALL_ROOT/bin`
+if set, followed by `$CARGO_HOME/bin` (default `~/.cargo/bin`). Use absolute
+paths for these directories. To override PATH, export an absolute
+`PLASMATE_INSTALL_DIR`. Passing `new Plasmate({ binary: "/path/to/plasmate" })`
+takes precedence over all other settings.
 
 ```bash
 npm ci --include=dev --prefix sdk/node
